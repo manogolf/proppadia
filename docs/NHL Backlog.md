@@ -3515,7 +3515,7 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     them the same way as Utah (boxscores for 469 games), if the operator
     wants.
 
-### P2.61 Two-sided market includes broken exchange pairs (SOG)
+### P2.61 Two-sided market includes exchange placeholder sides (SOG)
 
 - Status: **OPEN (defect found 2026-11-17; fix not applied)**. Found while
   checking the operator's 11-17 searches: the input watch showed SOG 1.5
@@ -3524,6 +3524,11 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   an Over of -475; each book's own no-vig (Over / (Over + Under)) then gives
   about 46%, and with only two or three books quoting both sides the median
   takes it. The 8rain export itself is correct (McDavid 1.5 Over -408).
+- Not a data error (operator 2026-11-17): prediction markets and exchanges
+  must show both sides, so where a traditional book would drop a side, an
+  exchange shows a thin resting order at an extreme price (Under about
+  -14,000). That side is effectively not offered and should be treated like a
+  side a book dropped (the line is one-sided for that venue), not as a price.
 - Source: book pairs whose implied probabilities sum far above 1, almost all
   ProphetX (1,679 SOG pairs 2026-10-25..11-16) and Novig (373), a few Hard
   Rock; Points is barely affected (Kalshi 89, ProphetX 136).
