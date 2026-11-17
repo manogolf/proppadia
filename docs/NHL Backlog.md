@@ -3515,6 +3515,40 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     them the same way as Utah (boxscores for 469 games), if the operator
     wants.
 
+### P2.61 Two-sided market includes broken exchange pairs (SOG)
+
+- Status: **OPEN (defect found 2026-11-17; fix not applied)**. Found while
+  checking the operator's 11-17 searches: the input watch showed SOG 1.5
+  "market 46%" for stars (McDavid, Kempe, Forsberg; model 80%+). The morning
+  observation has two books quoting their 1.5 Under at about -14,000 against
+  an Over of -475; each book's own no-vig (Over / (Over + Under)) then gives
+  about 46%, and with only two or three books quoting both sides the median
+  takes it. The 8rain export itself is correct (McDavid 1.5 Over -408).
+- Source: book pairs whose implied probabilities sum far above 1, almost all
+  ProphetX (1,679 SOG pairs 2026-10-25..11-16) and Novig (373), a few Hard
+  Rock; Points is barely affected (Kalshi 89, ProphetX 136).
+- Size (pair sum above 1.15 treated as broken, `two_sided_lines` keys
+  2026-10-25..11-16): SOG 5,413 two-sided keys; 393 exist only because of a
+  broken pair and 207 more move over 2 points. Points 7,132 keys; 15 lost,
+  28 move.
+- Effect on measurements: SOG V2 vs market on clean pairs (4,638 rows) is
+  V2 0.6132, market 0.6143, V2 minus market -1.11 x1000 [-4.33, 2.40]; by
+  line 1.5 -0.88, 2.5 +2.36, 3.5 -7.21 [-12.7, -0.67]. The "V2 0.6023 beats
+  market 0.6049" reading (P2.51, P2.59, P2.60) came largely from the broken
+  rows: V2 is about even with the market, not ahead. P2.59 retirements were
+  judged against V2, so they stand. Points readings are essentially
+  unaffected.
+- Affected code: `backend/nhl/two_sided_lines.py` `load_evidence` (weekly
+  evaluation, search table, shadow grades) and `backend/nhl/input_watch.py`
+  `_market`; neither drops broken pairs. Proposed fix: drop a book's pair
+  when its two implied probabilities sum above a hold cap before the no-vig
+  median (cap to be confirmed), and say so in the weekly evaluation contract.
+- Same check: 11-17 SOG search counts were normal for an 11-game slate
+  (morning prices at BetOnline / Novig / Kalshi / Pinnacle: 7 Over 1.5 at
+  edge 6+, 1 Under 1.5 at edge 10+, 0 Over 2.5 at edge 4+; other 11-game
+  slates 6-14 Over 1.5). Median Over 1.5 edge was -2.1 points, among the
+  lowest this season, so prices sat closer to the model than usual.
+
 ### P2.60 SOG: listed-player gap, game lines and PP unit (research, 2026-11-16)
 
 - Status: **OPEN (research done; no shadow started)**. Operator "proceed" (SOG
