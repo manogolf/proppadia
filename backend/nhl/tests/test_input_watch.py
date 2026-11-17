@@ -482,5 +482,19 @@ class GoalieTests(unittest.TestCase):
             highlights = "\n".join(watch.render_highlights({"goalies": self._section(root, names)}))
             self.assertIn("TBL (model favorite): Brayden Point F2, Ryan McDonagh D2", highlights)
 
+class MarketPlaceholderTest(unittest.TestCase):
+    def test_exchange_placeholder_pair_is_dropped(self):
+        def q(book, side, imp, price):
+            return {"candidate_key": "k", "sportsbook_key": book, "quote_side": side, "selected_side": "OVER",
+                    "implied_probability": imp, "american_price": price}
+        quotes = [q("a", "OVER", 0.80, -400), q("a", "UNDER", 0.27, 270),
+                  q("x", "OVER", 0.826, -475), q("x", "UNDER", 0.993, -14000)]
+        market = watch._market(quotes)
+        self.assertEqual(int(market.books[0]), 1)
+        self.assertAlmostEqual(float(market.market_p[0]), 0.80 / 1.07)
+        only_placeholder = watch._market(quotes[2:])
+        self.assertTrue(only_placeholder.empty)
+
+
 if __name__ == "__main__":
     unittest.main()

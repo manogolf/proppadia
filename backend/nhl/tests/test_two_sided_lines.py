@@ -62,6 +62,32 @@ class TwoSidedLevelTest(unittest.TestCase):
         # No production Points candidates: no evidence, not zero two-sided lines.
         self.assertIsNone(evidence["keys"]["points"])
 
+    def test_exchange_placeholder_pair_is_not_two_sided_or_a_price(self):
+        candidate = {"slate_date": "2026-11-17", "market_key": "shots_on_goal", "model_role": "PRODUCTION"}
+
+        def quote(player, book, side, implied):
+            return {"market_key": "shots_on_goal", "game_id": "1", "player_id": str(player), "market_line": "1.5",
+                    "sportsbook_key": book, "quote_side": side, "implied_probability": implied}
+        quotes = [
+            # Player 10: an ordinary book (pair sum 1.07) and an exchange placeholder
+            # (Over -475 = 0.826, Under -14000 = 0.993; sum 1.82).
+            quote(10, "a", "OVER", 0.80), quote(10, "a", "UNDER", 0.27),
+            quote(10, "x", "OVER", 0.826), quote(10, "x", "UNDER", 0.993),
+            # Player 11: only the placeholder quotes both sides.
+            quote(11, "x", "OVER", 0.826), quote(11, "x", "UNDER", 0.993),
+        ]
+        export = two_sided_lines.candidate_export
+        with mock.patch.object(export, "load_candidates", return_value=([candidate], [])), \
+                mock.patch.object(export, "add_captured_sog_arms", side_effect=lambda rows, *_: rows), \
+                mock.patch.object(export, "scope_regular_season_pregame", side_effect=lambda rows: (rows, {})), \
+                mock.patch.object(export, "deduplicate_candidates", side_effect=lambda rows: rows), \
+                mock.patch.object(export, "load_retained_quotes", return_value=(quotes, [])), \
+                mock.patch.object(export, "deduplicate_quotes", side_effect=lambda rows: rows):
+            evidence = two_sided_lines.load_evidence("unused", "2026-11-17")
+        self.assertEqual(evidence["keys"]["sog"], {(1, 10, 1.5)})
+        self.assertAlmostEqual(evidence["market_p_over"]["sog"][(1, 10, 1.5)], 0.80 / 1.07)
+        self.assertNotIn((1, 11, 1.5), evidence["market_p_over"]["sog"])
+
     def test_two_sided_level_does_not_change_grade_projection(self):
         with_level = {"models": {"sog": {"reference": {"overall": {"wins": 1},
                                                        "two_sided_lines": {"status": "AVAILABLE"}}}}}

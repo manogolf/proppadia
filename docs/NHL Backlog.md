@@ -3517,7 +3517,7 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
 
 ### P2.61 Two-sided market includes exchange placeholder sides (SOG)
 
-- Status: **OPEN (defect found 2026-11-17; fix not applied)**. Found while
+- Status: **FIXED 2026-11-17 (operator: "Yes, apply it"; going forward only)**. Found while
   checking the operator's 11-17 searches: the input watch showed SOG 1.5
   "market 46%" for stars (McDavid, Kempe, Forsberg; model 80%+). The morning
   observation has two books quoting their 1.5 Under at about -14,000 against
@@ -3548,6 +3548,15 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   `_market`; neither drops broken pairs. Proposed fix: drop a book's pair
   when its two implied probabilities sum above a hold cap before the no-vig
   median (cap to be confirmed), and say so in the weekly evaluation contract.
+- Fix applied 2026-11-17: `two_sided_lines.HOLD_CAP = 1.15`. `load_evidence`
+  drops a book's pair above the cap from both the two-sided keys and the
+  no-vig median (weekly evaluation, daily summary two-sided level, search
+  table, shadow grades); `input_watch._market` drops it from every watch
+  market figure. A key whose only both-sides book is a placeholder is no
+  longer two-sided. Daily Capture Contract updated (two-sided level and
+  input watch). Saved reports are not restated; past readings were already
+  corrected above. Tests in `test_two_sided_lines.py` and
+  `test_input_watch.py`.
 - Same check: 11-17 SOG search counts were normal for an 11-game slate
   (morning prices at BetOnline / Novig / Kalshi / Pinnacle: 7 Over 1.5 at
   edge 6+, 1 Under 1.5 at edge 10+, 0 Over 2.5 at edge 4+; other 11-game

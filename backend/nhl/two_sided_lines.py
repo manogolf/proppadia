@@ -24,6 +24,11 @@ MARKETS = {"sog": "shots_on_goal", "points": "player_points"}
 DEFINITION = ("same book or prediction market quoted both Over and Under at the exact line, "
               "in an EARLY/FINAL_PREGAME snapshot whose quote and observation precede the prediction")
 KEY_COLUMNS = ("game_id", "player_id", "line")
+# A book's Over/Under pair whose implied probabilities sum above this is an exchange
+# placeholder (a thin resting order at an extreme price, e.g. Under -14000 against Over -475):
+# that side is effectively not offered, so the pair is neither two-sided nor a market price
+# (NHL Backlog P2.61; ordinary book pairs sum to about 1.04-1.10).
+HOLD_CAP = 1.15
 
 
 def load_evidence(operational_root: Path, slate_date: str, *,
@@ -33,6 +38,8 @@ def load_evidence(operational_root: Path, slate_date: str, *,
 
     ``market_p_over`` is the median across books of each book's own no-vig
     P(over) (its Over implied probability over the sum of its Over and Under).
+    A book whose pair sums above ``HOLD_CAP`` is an exchange placeholder: it counts
+    toward neither the two-sided keys nor the market.
 
     ``candidates`` lets a multi-slate caller load the export candidates once.
     """
@@ -49,15 +56,18 @@ def load_evidence(operational_root: Path, slate_date: str, *,
         except (TypeError, ValueError):
             pass
     by_line: dict[tuple, list[float]] = {}
+    placeholder: set[tuple] = set()
     for key, values in implied.items():
         if values.get("OVER") and values.get("UNDER"):
             over, under = float(np.mean(values["OVER"])), float(np.mean(values["UNDER"]))
-            if over + under > 0:
+            if over + under > HOLD_CAP:
+                placeholder.add(key)
+            elif over + under > 0:
                 by_line.setdefault(key[:4], []).append(over / (over + under))
     # A lane with no production candidates has no evidence, not zero two-sided lines.
     present = {row["market_key"] for row in candidates}
     keys = {lane: ({key[1:4] for key, quoted in sides.items()
-                    if key[0] == market and {"OVER", "UNDER"} <= quoted}
+                    if key[0] == market and {"OVER", "UNDER"} <= quoted and key not in placeholder}
                    if market in present else None)
             for lane, market in MARKETS.items()}
     market_p_over = {lane: ({key[1:4]: float(np.median(values)) for key, values in by_line.items()

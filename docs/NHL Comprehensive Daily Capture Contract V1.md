@@ -850,7 +850,9 @@ frozen model's training p01-p99
 flag when any impossible value appears or more than 10% of players are out of
 range or missing (2% for substituted attempts); (2) the ten largest gaps per
 lane between model P(selected side) and the median same-book no-vig market
-probability on two-sided lines observed before the watch ran (quote matching
+probability on two-sided lines observed before the watch ran (pairs summing
+above 1.15 are exchange placeholders and dropped from every watch market
+figure from 2026-11-17, P2.61; quote matching
 reuses `export_nhl_all_candidate_evaluation.load_retained_quotes`), each with
 reasons: rule reasons from P2.29/P2.37 and inputs at least 1.5 standard
 deviations from players the market prices within 5 points on the same line;
@@ -970,7 +972,12 @@ by line and side for only the graded predictions whose exact line had a
 two-sided quote: the same book or prediction market quoted both Over and Under
 in a retained EARLY/FINAL_PREGAME snapshot (CLOSING excluded) whose quote and
 observation precede the prediction, which precedes the scheduled start. One
-side quoted, or Over and Under from different books, does not count. Matching
+side quoted, or Over and Under from different books, does not count. From
+2026-11-17 a book's pair whose two implied probabilities sum above 1.15
+(`two_sided_lines.HOLD_CAP`) also does not count, toward the two-sided keys or
+the market no-vig median: it is an exchange placeholder (a thin resting order
+at an extreme price, e.g. Under -14000 against Over -475), a side not offered
+(NHL Backlog P2.61). Saved summaries and reports are not restated. Matching
 reuses `export_nhl_all_candidate_evaluation` (`--price-both-sides`) through
 `backend/nhl/two_sided_lines.py`; SOG rows are the summary's own production
 grade rows, Points rows are the export's HGB production rows and are shown only

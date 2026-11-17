@@ -60,6 +60,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from backend.nhl import two_sided_lines
 from backend.nhl.scripts import export_nhl_all_candidate_evaluation as candidate_export
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -186,7 +187,8 @@ def sog_sanity(features: pd.DataFrame, ranges: dict[str, Any] | None = None) -> 
 
 
 def _market(quotes: list[dict[str, Any]]) -> pd.DataFrame:
-    """Median same-book no-vig P(selected) per candidate on two-sided lines."""
+    """Median same-book no-vig P(selected) per candidate on two-sided lines (pairs summing
+    above ``two_sided_lines.HOLD_CAP`` are exchange placeholders and dropped)."""
     if not quotes:
         return pd.DataFrame(columns=["candidate_key", "market_p", "books", "selected_price"])
     q = pd.DataFrame(quotes)
@@ -197,6 +199,10 @@ def _market(quotes: list[dict[str, Any]]) -> pd.DataFrame:
     if wide.empty:
         return pd.DataFrame(columns=["candidate_key", "market_p", "books", "selected_price"])
     wide.columns = [f"{a}_{'sel' if b else 'opp'}" for a, b in wide.columns]
+    # Exchange placeholder pairs (P2.61) are a side not offered, not a price.
+    wide = wide[wide.imp_sel + wide.imp_opp <= two_sided_lines.HOLD_CAP]
+    if wide.empty:
+        return pd.DataFrame(columns=["candidate_key", "market_p", "books", "selected_price"])
     wide["nv"] = wide.imp_sel / (wide.imp_sel + wide.imp_opp)
     return wide.groupby("candidate_key").agg(
         market_p=("nv", "median"), books=("nv", "size"),
