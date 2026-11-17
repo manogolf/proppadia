@@ -288,8 +288,11 @@ cannot read are dropped, never filed under the previous game (fixed
 and readers re-parse `page.html` with the current parser). Names match the slate's
 `backend/nhl/exports/daily/names/names_<d>.csv` within the team: full name,
 then a unique last name, then a unique last-name prefix of 4+ letters
-(`LAST_NAME_PREFIX`, for typos); anything else is `UNMATCHED`, never
-guessed. Output per run:
+(`LAST_NAME_PREFIX`, for typos), then a unique player with the same first
+name whose last name is 1-2 letters off a 5+ letter listed last name
+(`NEAR_SPELLING`, from 2026-11-17, for typos such as "David Pastrnl");
+anything else is `UNMATCHED`, never guessed. The input watch re-matches
+saved rows with the current rules. Output per run:
 `artifacts/operational/nhl/projected_lineups/season=<s>/slate_date=<d>/observation=<utc>/`
 (`page.html`, `lineups.csv`, `observation_summary.json` with the article's
 `dateModified`, slate games vs games with lineups, lineup players matched,

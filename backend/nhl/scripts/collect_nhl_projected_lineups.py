@@ -189,9 +189,30 @@ def parse(html: str) -> list[dict]:
     return rows
 
 
+def _edits(a: str, b: str) -> int:
+    """Levenshtein distance (insert, delete, substitute)."""
+    row = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        prev, row[0] = row[0], i
+        for j, cb in enumerate(b, 1):
+            prev, row[j] = row[j], min(row[j] + 1, row[j - 1] + 1, prev + (ca != cb))
+    return row[-1]
+
+
+def _near_spelling(key: str, team_names: pd.DataFrame) -> list:
+    """Team players with the same first name whose last name is 1-2 letters off a 5+ letter
+    listed last name (NHL.com typos such as "David Pastrnl", "Michael Eyssiont")."""
+    first, _, listed_last = key.partition(" ")
+    if len(listed_last) < 5:
+        return []
+    return [p for k, last, p in zip(team_names.key, team_names["last"], team_names.player_id)
+            if k.split(" ")[0] == first and _edits(listed_last, last) <= 2]
+
+
 def match_names(rows: pd.DataFrame, names: pd.DataFrame) -> pd.DataFrame:
     """Team-scoped match: full name, then a unique last name on that team, then a unique
-    last name starting with the listed one (4+ letters; catches typos such as "Troub")."""
+    last name starting with the listed one (4+ letters; catches typos such as "Troub"), then a
+    unique same-first-name player whose last name is 1-2 letters off (typos such as "Pastrnl")."""
     names = names.assign(key=names.full_name.map(norm), last=names.last_name.map(norm))
     full = {(t, k): p for t, k, p in zip(names.team_code, names.key, names.player_id)}
     last_counts = names.groupby(["team_code", "last"]).player_id.nunique()
@@ -207,6 +228,8 @@ def match_names(rows: pd.DataFrame, names: pd.DataFrame) -> pd.DataFrame:
         elif len(stem := key.split(" ")[-1]) >= 4 and len(hits := names[names.team_code.eq(team)
                                                                        & names["last"].str.startswith(stem)]) == 1:
             ids.append(hits.player_id.iloc[0]); how.append("LAST_NAME_PREFIX")
+        elif len(near := _near_spelling(key, names[names.team_code.eq(team)])) == 1:
+            ids.append(near[0]); how.append("NEAR_SPELLING")
         else:
             ids.append(None); how.append("UNMATCHED")
     return rows.assign(player_id=pd.array(ids, dtype="Int64"), match=how)

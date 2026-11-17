@@ -201,6 +201,16 @@ class MatchTests(unittest.TestCase):
         self.assertEqual(int(matched.player_id[2]), 18)   # Trouba, by unique prefix on his team
         # Two Quinns on Buffalo, and Kent Johnson is not a Sabre: never guessed.
 
+    def test_near_spelling(self):
+        rows = pd.DataFrame([{"team_code": t, "name": n} for t, n in
+                             (("BUF", "Rasmus Dahlen"), ("BUF", "Rasmus Dahlinn"), ("BUF", "Mattias Samuelson"),
+                              ("BUF", "Ryan Krebz"), ("CBJ", "Rasmus Dahlen"), ("BUF", "Jack Quin"))])
+        matched = lineups.match_names(rows, names())
+        self.assertEqual(matched.match.tolist(),
+                         ["NEAR_SPELLING", "NEAR_SPELLING", "NEAR_SPELLING", "UNMATCHED", "UNMATCHED", "UNMATCHED"])
+        self.assertEqual(matched.player_id[:3].astype(int).tolist(), [14, 14, 15])   # Dahlin, Dahlin, Samuelsson
+        # Different first name, another team, or a last name under 5 letters: never guessed.
+
 
 if __name__ == "__main__":
     unittest.main()
