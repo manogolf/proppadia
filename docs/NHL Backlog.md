@@ -4182,6 +4182,15 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   SOG with his linemates' combined residual, against a shuffled-line
   baseline. A negative link supports "turns"; none or positive (lines hot
   together) means the misses are chance.
+- Defect, not fixed (2026-11-17): a misspelled last name reads a dressed
+  regular as out. The 11-17 19:30Z article listed "David Pastrnl" (BOS F1)
+  and "Michael Eyssiont" (BOS F2); both stayed UNMATCHED, and
+  `input_watch.regulars_out` (ID match or exact last name) reported
+  Pastrnak "not in lineup" against the BOS moneyline favorite. Prefix
+  matching (the "Jacob Troub" case) does not cover a wrong letter. Narrow
+  fix when approved: count an unmatched listed name on the same team as the
+  regular when the first name matches and the last names differ by one or
+  two letters.
 
 ### P2.46 Points: tests to close the role-change gap with the market
 
