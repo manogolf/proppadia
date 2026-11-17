@@ -3553,6 +3553,21 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   edge 6+, 1 Under 1.5 at edge 10+, 0 Over 2.5 at edge 4+; other 11-game
   slates 6-14 Over 1.5). Median Over 1.5 edge was -2.1 points, among the
   lowest this season, so prices sat closer to the model than usual.
+- SOG 1.5 W/L by edge band at the operator's books (operator: "Yes, run it";
+  `research_nhl_sog_edge_band_wl.py`, `sog_edge_band_wl_2026-11-17/`; V2
+  2026-10-25..11-14, best of BetOnline / Novig / Kalshi / Pinnacle, model in
+  the search's fair window; two-sided = 2+ other books with pair sums at or
+  under 1.15). Over 1.5 at 1 PM prices (21 slates), all priced, won vs price
+  implied: 2-4 points 61.8% vs 64.5% (173 plays); 4-6 66.7% vs 61.2% (102);
+  6-8 62.3% vs 57.8% (61); 8-10 63.3% vs 58.3% (30); 10+ 50.0% vs 55.1% (28).
+  Two-sided only: 2-4 54.1% vs 59.8%; 4-6 64.6% vs 58.7%; 6-8 63.0% vs 56.1%;
+  8-10 60.7% vs 57.4%; 10+ 48.1% vs 54.6%. Morning prices (14 slates): 4-6
+  60.0% vs 61.7% (70); 6-8 78.9% vs 59.5% (38); 10+ 42.1% vs 56.4% (19).
+  Reading: 4-6 is about even with 6-10 at 1 PM but not at the morning price;
+  each band is 30-100 plays (win-rate se 5-9 points), so no threshold change
+  is supported yet. 10+ lost to its price at both times (the largest
+  disagreements are where the model misses something). Revisit at the
+  11-28 filter review with more slates.
 
 ### P2.60 SOG: listed-player gap, game lines and PP unit (research, 2026-11-16)
 
