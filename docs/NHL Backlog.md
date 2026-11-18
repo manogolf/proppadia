@@ -3552,7 +3552,7 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   play's own book moved (exchange -4.8, 164 plays) or did not (-7.4, 191). Spread distortion
   (`tmp/move_tight.py`): limiting exchange pairs to hold <= 1.05 leaves -6.0 on 286 plays, and
   hold changed alike in every group. By side, the toward losses sit mostly in Unders (Points
-  Under 0.5-line set -13.9 on 100, SOG Under -5.6 on 167; SOG Over -4.9 on 138, Points Over
+  Under, lines 0.5 and 1.5, -13.9 on 100, SOG Under -5.6 on 167; SOG Over -4.9 on 138, Points Over
   -2.2 on 72). Cause unknown; one reading is that exchange moves toward a side are retail money
   that overshoots, not information.
 - Open: regrade at the 11-28 review with more slates before any skip rule is proposed.
