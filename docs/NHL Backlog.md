@@ -3546,8 +3546,15 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   bets 10-25..11-14 (Novig 368), 250 matched to priced plays. The operator bet 9% of the
   exchange-toward plays (44 of 477) against 7% of the rest. Plays they did **not** bet still
   lost in that group (433 plays, 46.9% vs price 53.7%, -6.8), so their own bets do not explain
-  the effect. Their bets in it: 44 plays, -5.0 (away +5.8, flat +4.1). Still unexplained: other
-  model-following money (other 8rain users, not visible to us) or a stale best price.
+  the effect. Their bets in it: 44 plays, -5.0 (away +5.8, flat +4.1).
+- Other explanations ruled out (2026-11-18): the one other user of the model bets near puck drop,
+  after the 1 PM window (operator). Stale price (`tmp/move_stale.py`): losses hold whether the
+  play's own book moved (exchange -4.8, 164 plays) or did not (-7.4, 191). Spread distortion
+  (`tmp/move_tight.py`): limiting exchange pairs to hold <= 1.05 leaves -6.0 on 286 plays, and
+  hold changed alike in every group. By side, the toward losses sit mostly in Unders (Points
+  Under 0.5-line set -13.9 on 100, SOG Under -5.6 on 167; SOG Over -4.9 on 138, Points Over
+  -2.2 on 72). Cause unknown; one reading is that exchange moves toward a side are retail money
+  that overshoots, not information.
 - Open: regrade at the 11-28 review with more slates before any skip rule is proposed.
 
 ### P2.61 Two-sided market includes exchange placeholder sides (SOG)
