@@ -3541,8 +3541,14 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
 - Unverified explanations: thin exchange liquidity moved by model-following money (the
   operator's own Novig bets fall inside the window, as may other 8rain users'), so the move is
   not information; or the 1 PM best price is a book that did not move.
-- Open: check with the operator's station history whether the exchange moves follow their own
-  bets; regrade at the 11-28 review with more slates before any skip rule is proposed.
+- Own-bets check (operator: "Yes, check it"; scratch `tmp/move_vs_my_bets.py`, station history
+  `tmp/betonline_history/8rainstation_2024_01_to_2026_11_16_graded.csv`): 492 NHL SOG/Points
+  bets 10-25..11-14 (Novig 368), 250 matched to priced plays. The operator bet 9% of the
+  exchange-toward plays (44 of 477) against 7% of the rest. Plays they did **not** bet still
+  lost in that group (433 plays, 46.9% vs price 53.7%, -6.8), so their own bets do not explain
+  the effect. Their bets in it: 44 plays, -5.0 (away +5.8, flat +4.1). Still unexplained: other
+  model-following money (other 8rain users, not visible to us) or a stale best price.
+- Open: regrade at the 11-28 review with more slates before any skip rule is proposed.
 
 ### P2.61 Two-sided market includes exchange placeholder sides (SOG)
 
