@@ -3515,6 +3515,35 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     them the same way as Utah (boxscores for 469 games), if the operator
     wants.
 
+### P2.62 Morning-to-afternoon market move vs the model's results (research, 2026-11-18)
+
+- Status: **OPEN, research only; no rule or model change.** Operator asked whether line
+  movement could stand in for lineup news ("sudden jumps or big ev/edge changes"), then "run the
+  test", and added "exchanges may move quicker than books".
+- Script: `backend/nhl/scripts/research_nhl_market_move_vs_model.py` (reuses
+  `research_nhl_qualified_plays_vs_market` rows, quotes, books and search filters; placeholder
+  pairs dropped at `two_sided_lines.HOLD_CAP`). Output
+  `artifacts/analysis/nhl/market_move_vs_model_2026-11-18/`. P2.28 measured how prices move
+  through the day; this grades plays by the direction of the move. Morning = quotes to 06:30 PT,
+  play priced at the best operator book at 1 PM PT. SOG V2 14 slates, Points c940ae2f 9 slates
+  (both times quoted). Groups: toward the model's side (>= +1 point), flat, away (<= -1).
+- Hypothesis "edge grew during the day = market moved away on news = plays lose": **not
+  supported.** Away plays matched their price (every positive edge, two-sided: 474 plays, win
+  48.9% vs price 48.9%); in the searches they did better (32 plays, 68.8% vs 54.8%, small).
+- The losing group is the other one: market moved **toward** the model's side. Every positive
+  edge, two-sided: 380 plays, win 49.7% vs price 55.4% (-5.7 points, about 2 SE); searches 27
+  plays, -9.3.
+- Split by venue (scratch `tmp/move_by_venue.py`; exchanges novig, kalshi, prophetx,
+  betopenly): exchanges move more (mean 1.13 vs 0.91 points) and track the sportsbooks loosely
+  (correlation 0.35). Exchange moved toward the model: 461 plays, 46.6% vs 54.0% (-7.4, about 3
+  SE); searches 44 plays, -10.3. Sportsbooks moved toward the model: 392 plays, -0.3. Exchange
+  toward with books flat: 286 plays, -9.2.
+- Unverified explanations: thin exchange liquidity moved by model-following money (the
+  operator's own Novig bets fall inside the window, as may other 8rain users'), so the move is
+  not information; or the 1 PM best price is a book that did not move.
+- Open: check with the operator's station history whether the exchange moves follow their own
+  bets; regrade at the 11-28 review with more slates before any skip rule is proposed.
+
 ### P2.61 Two-sided market includes exchange placeholder sides (SOG)
 
 - Status: **FIXED 2026-11-17 (operator: "Yes, apply it"; going forward only)**. Found while
