@@ -1571,3 +1571,24 @@ consumers keep full verification. Open items:
     problems (wrong or opener starter, return from injury, pitch limits); regularize the
     model (longer windows, larger leaves) to cut overconfidence. Blending with the market
     is the calibration-like step that needs operator approval.
+- Disagreement audit, 2026-11-20 (operator: "Audit disagreements"; scratch
+  `tmp/mlb_k_disagree.py`, 2025-26 main lines):
+  - The larger the model-market gap, the more often the start is workload-uncertain:
+    15+ point gaps vs under 5: first three starts of the season 28% vs 13%, last-3
+    pitch count under 70 13% vs 4%, no prior season 18% vs 12%, opener-length
+    outings 5% vs 2%. The largest gaps are openers and bulk relievers (Cole Sands,
+    DL Hall), returns from long absences (River Ryan 772 days, Ohtani 663), debuts and
+    relievers converted to starting (Perkins, Ashcraft, Patrick), and short planned
+    final starts. The market's line (1.5-2.5) already prices these; the model does not
+    see them.
+  - Defects found: (a) a debut or converted starter gets start share 0 or missing, so
+    the batters-faced model predicts a reliever's 9-13 batters for a listed starter;
+    (b) long absences are read as ordinary rest; (c) one- and two-start windows drive
+    extreme rates (Yesavage's second start: rate 0.10 after a 0.45 debut).
+  - Split, two-part model minus market x1000: 2025 workload-uncertain starts (38%)
+    +19.9 [7.7, 32.3], established starters +10.7 [4.1, 17.2]; 2026 April-July +3.8
+    [-6.6, 14.2] and +4.4 [-2.7, 11.9]. Workload explains the larger part of the gap,
+    not all of it.
+  - Proposed (operator to choose): fix (a)-(c) in the inputs (no new data); pull MLB
+    transactions 2021-2026 (injured-list placements and activations, call-ups; free
+    StatsAPI) under the backfill-first rule, for return-from-injury and role inputs.
