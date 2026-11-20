@@ -1455,3 +1455,37 @@ consumers keep full verification. Open items:
     of its source manifests changed after the report was frozen. The committed
     report is unchanged; a rerun would no longer list 823490 as a gap.
 
+
+## 2027 off-season model building: pitcher props first (2026-11-20)
+
+- Status: **OPEN — phase 1 (decide and audit) started 2026-11-20.** Operator: "start
+  with the pitcher props." No predictive output changes:
+  `backend/mlb/config/model_authority.json` stays `NO_QUALIFIED_MLB_MODEL` until a
+  model passes a review the operator approves.
+- Goal (operator, 2026-11-20): every 2026 shadow, test and analysis reached the same
+  conclusion: the model's W/L record could not return ROI. First make the model as
+  good as the market; once it is, find where it differs from the market and use
+  those differences to challenge it. 2026 ran out of season before getting far.
+- Evidence it starts from: 2026 prop models had worse Brier scores than BetOnline
+  on Hits (0.2448 vs 0.2391, n=7,564), Total Bases (0.2539 vs 0.2456, n=6,114) and
+  Pitcher Strikeouts (0.2548 vs 0.2441, n=80)
+  (`artifacts/analysis/model_development/mlb_prop_betonline_predictive_parity_benchmark_v1/2026-08-14`).
+  Moneyline log5 positive-EV picks returned -4.4% against Pinnacle; RAW Totals tied
+  its baselines with an under-forecast bias.
+- Approach: the NHL recipe (count models, HGB Poisson on strict-prior inputs; graded
+  by log loss against the median no-vig price on two-sided lines; shadow first;
+  promotion only on operator approval).
+- Phases:
+  1. Late Nov to early Dec: markets (pitcher strikeouts first, then outs and hits
+     allowed); success criteria written before training (champion-challenger spec
+     §10-11); audit of prop-line coverage by book and month; training data check.
+  2. December: strikeout count model trained on 2022-2025, tested on the 2026 season
+     against the lines; then outs and hits allowed. The starter skill/workload lane's
+     `MODELING_READINESS_DECISION_DUE` (71 slates) is decided here, as groundwork for
+     outs and hits allowed.
+  3. January: freeze candidates; daily pipeline dry run before spring training.
+     Moneyline and Totals stay parked unless new evidence appears.
+  4. Spring training to May: live shadow (spring games test the pipeline, not the
+     model); promotion review on the pre-written criteria.
+- 2027 spring training and Opening Day dates are not recorded in the repo yet.
+- Batter Hits and Total Bases are revisited only after pitcher props show parity.
