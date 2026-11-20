@@ -1638,3 +1638,21 @@ consumers keep full verification. Open items:
     pitch quality from pitch physics (velocity, movement, extension, spin by pitch
     type), team and manager workload norms, home-plate umpire, catcher framing; plus a
     morning-line grade so 2025 and 2026 compare like with like.
+- Pitch quality, 2026-11-20 (operator: "Pitch quality first"; same script, inputs
+  FEATURES3 + six stuff inputs). Per-pitch whiff and called-plus-swinging-strike models
+  from physics only (type, velocity, movement, spin and axis, extension, release point
+  mirrored for left-handers, same-side matchup, differences from the pitcher's fastball
+  in the game; no location), each season fitted on the two previous seasons (800,000
+  pitches sampled); averaged over earlier games: season to date, last 3 starts, prior
+  season. Coverage 95% of starts (prior season from 2023). Strikeout double plays now
+  count (diligence check 1), which moves every grade slightly.
+  - Result: **VALID_NO_IMPROVEMENT**. Main line x1000 vs market: 2025 +16.0 [9.2, 22.7]
+    (same-run rebuild +15.9); 2026 April-July +3.5 [-2.1, 9.5]; August-September +8.7
+    [-0.2, 17.6].
+  - The stuff inputs carry signal but no new signal: 2025 starts after 5 or more starts,
+    correlation with the start's K/BF: expected whiff 0.26 vs observed whiff 0.33,
+    season K/BF 0.35. What stuff predicts, the results-based rates already hold.
+  - Pattern across all builds: 2025 (midday local lines) about +14 to +16; 2026
+    April-July (2026 snapshots plus the closing backfill) +3.5 to +6, interval
+    including zero. The two seasons are graded against different market times, so the
+    gap between them cannot be read yet.

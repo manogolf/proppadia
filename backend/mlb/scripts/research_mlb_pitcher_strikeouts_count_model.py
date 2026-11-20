@@ -99,12 +99,13 @@ def norm(name) -> str:
 
 def pitcher_games() -> tuple[pd.DataFrame, pd.DataFrame]:
     pa = parts("plate_appearances", ["game_pk", "game_date", "game_type", "batter", "pitcher", "p_throws", "home_team",
-                                     "away_team", "inning_topbot", "at_bat_number", "strikeout"])
+                                     "away_team", "inning_topbot", "at_bat_number", "strikeout", "events"])
     pa = pa[pa.game_type.eq("R")].copy()
     pa["game_date"] = pd.to_datetime(pa.game_date)
     pa["season"] = pa.game_date.dt.year
     pa["fielding_home"] = pa.inning_topbot.eq("Top")
-    pa["k"] = pa.strikeout.astype(float).fillna(0)
+    # The plate-appearance `strikeout` flag leaves strikeout double plays at 0 (diligence 2026-11-20).
+    pa["k"] = (pa.strikeout.astype(float).fillna(0).eq(1) | pa.events.astype(str).eq("strikeout_double_play")).astype(float)
     pt = parts("pitches", ["game_pk", "game_type", "pitcher", "description", "zone", "pitch_type", "release_speed"])
     pt = pt[pt.game_type.eq("R")]
     d = pt.description.astype(str)
@@ -314,6 +315,86 @@ def two_part_p_over(frame: pd.DataFrame, lines: np.ndarray, parts_) -> tuple[np.
     return p_over, mu, p
 
 
+# Pitch quality (operator 2026-11-20: "Pitch quality first"). Per pitch, a whiff model and a
+# called-plus-swinging-strike model from physics only (no location): pitch type, velocity, movement,
+# spin, spin axis, extension and release point (arm side mirrored for left-handers), same-side
+# matchup, and differences from the pitcher's fastball in the same game. For each season the models
+# are fitted on the two previous seasons only, so a pitch's expected value never uses its own season;
+# pitcher inputs then average them over earlier games (season to date, last 3 starts, prior season).
+PHYS = ["release_speed", "pfx_x", "pfx_z", "release_spin_rate", "release_extension", "release_pos_x", "release_pos_z",
+        "spin_axis"]
+PITCH_CODES = {t: i for i, t in enumerate(["FF", "SI", "FC", "SL", "ST", "SV", "CU", "KC", "CS", "CH", "FS", "FO", "SC", "KN", "EP", "FA"])}
+STUFF_IN = ["ptype", "release_speed", "pfx_x", "pfx_z", "release_spin_rate", "release_extension", "release_pos_x",
+            "release_pos_z", "spin_axis", "same_side", "d_velo", "d_pfx_x", "d_pfx_z"]
+STUFF_KW = dict(max_iter=150, max_leaf_nodes=31, learning_rate=0.1, early_stopping=False, random_state=42)
+STUFF_TRAIN_ROWS = 800_000
+FEATURES4_ADD = ["xwhiff_season", "xwhiff_l3", "xwhiff_prior", "xcsw_season", "xcsw_l3", "xcsw_prior"]
+
+
+def stuff_pitches() -> pd.DataFrame:
+    cols = ["game_pk", "game_type", "pitcher", "p_throws", "stand", "pitch_type", "description"] + PHYS
+    pt = parts("pitches", cols)
+    pt = pt[pt.game_type.eq("R")].drop(columns="game_type")
+    for c in PHYS:
+        pt[c] = pd.to_numeric(pt[c], errors="coerce")
+    left = pt.p_throws.eq("L")
+    pt.loc[left, "pfx_x"] *= -1
+    pt.loc[left, "release_pos_x"] *= -1
+    pt.loc[left, "spin_axis"] = 360 - pt.loc[left, "spin_axis"]
+    pt["ptype"] = pt.pitch_type.map(PITCH_CODES).astype(float)
+    pt["same_side"] = pt.p_throws.eq(pt.stand).astype(float)
+    fb = pt[pt.pitch_type.isin(FASTBALLS)].groupby(["game_pk", "pitcher"])[["release_speed", "pfx_x", "pfx_z"]].mean()
+    fb.columns = ["fb_v", "fb_x", "fb_z"]
+    pt = pt.merge(fb.reset_index(), on=["game_pk", "pitcher"], how="left")
+    pt["d_velo"], pt["d_pfx_x"], pt["d_pfx_z"] = pt.release_speed - pt.fb_v, pt.pfx_x - pt.fb_x, pt.pfx_z - pt.fb_z
+    d = pt.description.astype(str)
+    pt["y_whiff"] = d.isin(WHIFFS).astype(int)
+    pt["y_csw"] = (d.isin(WHIFFS) | d.isin(CALLED)).astype(int)
+    return pt.drop(columns=["fb_v", "fb_x", "fb_z", "description", "pitch_type", "stand"])
+
+
+def stuff_scores(pt: pd.DataFrame, game_season: pd.Series) -> pd.DataFrame:
+    from sklearn.ensemble import HistGradientBoostingClassifier
+    pt = pt.assign(season=pt.game_pk.map(game_season))
+    out = []
+    for season in sorted(pt.season.dropna().unique()):
+        season = int(season)
+        if season < 2022:
+            continue
+        hist = pt[pt.season.between(season - 2, season - 1)]
+        hist = hist.sample(min(len(hist), STUFF_TRAIN_ROWS), random_state=season)
+        cur = pt[pt.season.eq(season)]
+        row = {"game_pk": cur.game_pk.to_numpy(), "pitcher": cur.pitcher.to_numpy()}
+        for target in ("y_whiff", "y_csw"):
+            m = HistGradientBoostingClassifier(**STUFF_KW).fit(hist[STUFF_IN].to_numpy(float), hist[target].to_numpy())
+            row["x" + target[2:]] = m.predict_proba(cur[STUFF_IN].to_numpy(float))[:, 1]
+        out.append(pd.DataFrame(row))
+    sc = pd.concat(out, ignore_index=True)
+    return sc.groupby(["game_pk", "pitcher"]).agg(xwhiff_sum=("xwhiff", "sum"), xcsw_sum=("xcsw", "sum"),
+                                                  xn=("xwhiff", "size")).reset_index()
+
+
+def stuff_inputs(starts: pd.DataFrame, pg: pd.DataFrame) -> pd.DataFrame:
+    game_season = pg.drop_duplicates("game_pk").set_index("game_pk").season
+    sc = stuff_scores(stuff_pitches(), game_season)
+    g = pg[["game_pk", "pitcher", "game_date", "season", "is_start"]].merge(sc, on=["game_pk", "pitcher"], how="inner")
+    g = g.sort_values(["pitcher", "game_date", "game_pk"])
+    gs = g.groupby(["pitcher", "season"], sort=False)
+    for c in ("xwhiff_sum", "xcsw_sum", "xn"):
+        g[c + "_cum"] = gs[c].cumsum() - g[c]
+    g["xwhiff_season"] = g.xwhiff_sum_cum / g.xn_cum.replace(0, np.nan)
+    g["xcsw_season"] = g.xcsw_sum_cum / g.xn_cum.replace(0, np.nan)
+    st = g[g.is_start].copy()
+    gst = st.groupby("pitcher", sort=False)
+    r = lambda c: gst[c].transform(lambda x: x.shift(1).rolling(3, min_periods=1).sum())  # noqa: E731
+    st["xwhiff_l3"], st["xcsw_l3"] = r("xwhiff_sum") / r("xn"), r("xcsw_sum") / r("xn")
+    prior = g.groupby(["pitcher", "season"]).agg(a=("xwhiff_sum", "sum"), b=("xcsw_sum", "sum"), n=("xn", "sum")).reset_index()
+    prior["xwhiff_prior"], prior["xcsw_prior"] = prior.a / prior.n, prior.b / prior.n
+    prior["season"] += 1
+    st = st.merge(prior[["pitcher", "season", "xwhiff_prior", "xcsw_prior"]], on=["pitcher", "season"], how="left")
+    return st[["game_pk", "pitcher"] + FEATURES4_ADD]
+
+
 def transaction_inputs(starts: pd.DataFrame) -> pd.DataFrame:
     rows = []
     for f in sorted(TRANSACTIONS.glob("*/*-*.json")):
@@ -348,6 +429,15 @@ def transaction_inputs(starts: pd.DataFrame) -> pd.DataFrame:
     return out[["game_pk", "pitcher", "days_since_il_return", "il_stint_days", "days_since_callup"]]
 
 
+def _with_features(cols, fn, *args):
+    global FEATURES2
+    saved, FEATURES2 = FEATURES2, cols
+    try:
+        return fn(*args)
+    finally:
+        FEATURES2 = saved
+
+
 def fit_two_part_v3(train: pd.DataFrame):
     global FEATURES2
     saved, FEATURES2 = FEATURES2, FEATURES3
@@ -373,6 +463,8 @@ def main() -> int:
     starts = starts.merge(opponent_inputs(pa, starts), on=["game_pk", "fielding_home"], how="left")
     starts["pitcher"] = starts.pitcher.astype("int64")
     starts = starts.merge(transaction_inputs(starts), on=["game_pk", "pitcher"], how="left")
+    pg["pitcher"] = pg.pitcher.astype("int64")
+    starts = starts.merge(stuff_inputs(starts, pg), on=["game_pk", "pitcher"], how="left")
     starts = starts[starts.season.ge(2022)].copy()
     ok = starts.k_bf_shrunk.notna()
     train = starts[ok & starts.season.between(2022, 2024)]
@@ -384,10 +476,13 @@ def main() -> int:
     starts["lam_two"] = starts.bf_mu * starts.k_rate
     three = fit_two_part_v3(train)
     _, starts["bf_mu3"], starts["k_rate3"] = p_over_v3(starts, np.full(len(starts), 4.5), three)
+    features4 = FEATURES3 + FEATURES4_ADD
+    four = _with_features(features4, fit_two_part, train)
+    _, starts["bf_mu4"], starts["k_rate4"] = _with_features(features4, two_part_p_over, starts, np.full(len(starts), 4.5), four)
     starts.drop(columns=[c for c in starts.columns if c.endswith("_cum")]).to_csv(OUT / "starts.csv.gz", index=False)
 
     mk = market_rows()
-    rows = mk.merge(starts[["game_pk", "game_date", "pitcher", "season", "k", "lam_model", "lam_base"] + sorted(set(FEATURES2) | set(FEATURES3))],
+    rows = mk.merge(starts[["game_pk", "game_date", "pitcher", "season", "k", "lam_model", "lam_base"] + sorted(set(FEATURES2) | set(FEATURES3) | set(FEATURES4_ADD))],
                     on=["game_date", "pitcher"], how="inner")
     rows["y"] = (rows.k > rows.point).astype(float)
     th = np.floor(rows.point).astype(int).to_numpy()
@@ -395,7 +490,8 @@ def main() -> int:
     rows["p_base"] = poisson.sf(th, rows.lam_base.to_numpy())
     rows["p_two"] = two_part_p_over(rows, rows.point.to_numpy(float), two)[0]
     rows["p_three"] = p_over_v3(rows, rows.point.to_numpy(float), three)[0]
-    rows = rows.drop(columns=[c for c in set(FEATURES2) | set(FEATURES3) if c in rows])
+    rows["p_four"] = _with_features(features4, two_part_p_over, rows, rows.point.to_numpy(float), four)[0]
+    rows = rows.drop(columns=[c for c in set(FEATURES2) | set(FEATURES3) | set(FEATURES4_ADD) if c in rows])
     rows["main"] = rows.books.eq(rows.groupby(["game_date", "pitcher"]).books.transform("max"))
     rows.to_csv(OUT / "market_rows.csv.gz", index=False)
 
@@ -411,8 +507,8 @@ def main() -> int:
                 continue
             y = g.y.to_numpy()
             lm, lk, lb = log_loss(g.market_p_over, y), log_loss(g.p_model, y), log_loss(g.p_base, y)
-            lt, l3 = log_loss(g.p_two, y), log_loss(g.p_three, y)
-            d, d2, d3 = lk - lm, lt - lm, l3 - lm
+            lt, l3, l4 = log_loss(g.p_two, y), log_loss(g.p_three, y), log_loss(g.p_four, y)
+            d, d2, d3, d4 = lk - lm, lt - lm, l3 - lm, l4 - lm
             out.append({"window": name, "lines": lines, "rows": len(g), "pitchers": g.pitcher.nunique(),
                         "dates": g.game_date.nunique(), "market": lm.mean(), "model": lk.mean(), "baseline": lb.mean(),
                         "model_minus_market_x1000": 1e3 * d.mean(),
@@ -423,6 +519,9 @@ def main() -> int:
                         "rebuild": l3.mean(), "rebuild_minus_market_x1000": 1e3 * d3.mean(),
                         "rebuild_ci95_x1000": [round(1e3 * c, 2) for c in clustered(d3, g.game_date.to_numpy())],
                         "rebuild_mean_p": g.p_three.mean(),
+                        "stuff": l4.mean(), "stuff_minus_market_x1000": 1e3 * d4.mean(),
+                        "stuff_ci95_x1000": [round(1e3 * c, 2) for c in clustered(d4, g.game_date.to_numpy())],
+                        "stuff_mean_p": g.p_four.mean(), "stuff_gap_sd": float((g.p_four - g.market_p_over).std()),
                         "over_rate": y.mean(), "market_mean_p": g.market_p_over.mean(), "model_mean_p": g.p_model.mean()})
     t = pd.DataFrame(out)
     t.to_csv(OUT / "grades.csv", index=False)
