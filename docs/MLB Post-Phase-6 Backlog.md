@@ -1888,3 +1888,16 @@ consumers keep full verification. Open items:
     the market, -19.5 log loss, 96 starts, CI includes zero).
   - The opposing-offense effect is real but small (0.12 batters per sd) and does not move
     the grade. Five workload input sets tested; none reaches parity on 2025.
+- Parity before 2025, 2026-11-20 (operator: "where is parity for seasons prior to 2025?").
+  Scratch `tmp/mlb_k_2024_oos.py`. Market lines exist for all of 2024 (4,688 main lines),
+  none earlier. 2024 is in the 2022-24 training seasons, so its -40.9 is in-sample. The
+  pitch-quality two-part model refitted on 2022-23 only, main lines, x1000 vs market:
+  2024 +16.2 [10.2, 22.4] (Apr-Jul +17.8, Aug-Sep +12.6); 2025 +16.2; 2026 Apr-Jul +8.0;
+  Aug-Sep +12.1. With 2022-24 training: 2025 +16.0, 2026 Apr-Jul +3.5 [-2.1, 9.5], Aug-Sep
+  +8.7.
+  - 2025 is the typical out-of-sample year, not an outlier: two full seasons graded out
+    of sample sit at +16. Parity has been met only on 2026 Apr-Jul with the newer fit;
+    the extra training season helped 2026 (+8.0 -> +3.5) but not 2025.
+  - In-sample vs out-of-sample on 2024 differ by about 57 points: the boosted model fits
+    its training seasons far better than new ones, so in-training windows are never
+    evidence.
