@@ -1656,3 +1656,10 @@ consumers keep full verification. Open items:
     April-July (2026 snapshots plus the closing backfill) +3.5 to +6, interval
     including zero. The two seasons are graded against different market times, so the
     gap between them cannot be read yet.
+- 2025 closing lines (operator 2026-11-20: "Yes, closing 2025"): Odds API historical,
+  pitcher strikeouts only, first pitch minus 60 minutes, 10 books. Pulled 2026-11-20 to
+  the 20,000-credit floor: 2025-03-27..05-01, 466 games (balance 20,008). **Resume on
+  or after the 2026-12-01 reset** (resumable, skips saved games; about 1,960 games,
+  about 19,600 credits):
+  `./bin/python backend/mlb/scripts/acquire_mlb_oddsapi_historical_player_props.py --start 2025-03-27 --end 2025-09-28 --markets pitcher_strikeouts --snapshot close --credit-floor 30000`
+  Then regrade 2025 against these closing lines (all builds) before any new inputs.
