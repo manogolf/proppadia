@@ -1592,3 +1592,21 @@ consumers keep full verification. Open items:
   - Proposed (operator to choose): fix (a)-(c) in the inputs (no new data); pull MLB
     transactions 2021-2026 (injured-list placements and activations, call-ups; free
     StatsAPI) under the backfill-first rule, for return-from-injury and role inputs.
+- Pull, fix, rebuild, 2026-11-20 (operator: "Pull, fix, rebuild"):
+  - Transactions: `backend/mlb/scripts/acquire_mlb_statsapi_transactions.py`, 2021-01..
+    2026-10, one file per month under `backend/mlb/data/external/statsapi/transactions/`
+    (about 300-5,000 a month).
+  - Rebuild (same script, inputs `FEATURES3`): defects (a)-(c) fixed (start share over
+    the last 10 appearances, pitches of the last appearance, rest capped at 30 with a
+    long-absence flag, last-3/5 windows missing under 3 earlier starts with the count)
+    and transaction inputs (days since injured-list activation and the stint length,
+    days since a recall or selection; same-day moves count).
+  - Result: **VALID_NO_IMPROVEMENT**, no change. Main line x1000 vs market: 2025 +14.7
+    [7.7, 21.7]; 2026 April-July +4.7 [-1.3, 10.8]; August-September +16.4 [7.6, 25.4].
+    2025 workload-uncertain starts +23.2 (two-part +20.8), established +9.5 (+10.5).
+  - Reading: the inputs were not the limit. In the training season (2024) the model is
+    39 x1000 better than the market, out of sample 14 worse: the model fits noise, and
+    its gaps from the market (sd 9 points) are about seven times what the outcomes
+    support. Next (operator to choose): regularization chosen on an inner validation
+    season (fit 2022-2023, validate on 2024 lines), then refit 2022-2024 and test 2025
+    once.

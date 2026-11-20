@@ -69,6 +69,20 @@ FEATURES2 = FEATURES + ["start_share"]
 RATE_KW = dict(loss="squared_error", max_iter=100, max_leaf_nodes=15, l2_regularization=1.0, early_stopping=False,
                random_state=42)
 QUANTILES = np.linspace(0.01, 0.99, 50)
+# Rebuild after the disagreement audit (operator 2026-11-20: "Pull, fix, rebuild"). Same two-part
+# structure, inputs FEATURES3:
+#  fixes  (a) role: start share over the last 10 appearances (missing when none) and the pitch count
+#             of the last appearance in any role; (b) long absences: rest capped at 30 plus days since
+#             the last appearance as a separate flag over 30; (c) thin windows: last-3/last-5 start
+#             windows are missing when fewer than 3 earlier starts, with the count of earlier starts;
+#  new    MLB transactions (StatsAPI): days since activation from the injured list and that stint's
+#         length, days since a recall or selection. Same-day moves count (they are announced before
+#         the game); later-dated ones never do.
+TRANSACTIONS = ROOT / "backend/mlb/data/external/statsapi/transactions"
+FEATURES3 = [c for c in FEATURES2 if c not in ("start_share", "rest_days")] + [
+    "k_bf_l5_m", "bf_l3_m", "bf_l5_m", "pitches_l3_m", "pitches_l5_m", "whiff_l5_m", "csw_l5_m", "chase_l5_m",
+    "prior_starts_l5", "start_share_l10", "pitches_last_app", "rest_capped", "long_absence",
+    "days_since_il_return", "il_stint_days", "days_since_callup"]
 
 
 def parts(table: str, columns: list[str]) -> pd.DataFrame:
@@ -150,6 +164,8 @@ def pitcher_inputs(pg: pd.DataFrame) -> pd.DataFrame:
     pg = pg.sort_values(["pitcher", "game_date", "game_pk"]).copy()
     by = pg.groupby("pitcher", sort=False)
     pg["rest_days"] = (pg.game_date - by.game_date.shift(1)).dt.days
+    pg["pitches_last_app"] = by.pitches.shift(1)
+    pg["start_share_l10"] = by.is_start.transform(lambda x: x.astype(float).shift(1).rolling(10, min_periods=1).mean())
     s = pg[pg.is_start].copy()
     gs = s.groupby("pitcher", sort=False)
 
@@ -173,8 +189,8 @@ def pitcher_inputs(pg: pd.DataFrame) -> pd.DataFrame:
     pg["start_cum"] = gss.is_start.cumsum() - pg.is_start.astype(int)
     pg["app_cum"] = gss.cumcount()
     keep = ["game_pk", "pitcher", "start_cum", "app_cum", "k_cum", "bf_cum", "pitches_cum", "whiffs_cum", "swings_cum", "csws_cum",
-            "chases_cum", "out_zone_cum", "velo_season", "rest_days"]
-    s = s.drop(columns=["rest_days"]).merge(pg[keep], on=["game_pk", "pitcher"], how="left")
+            "chases_cum", "out_zone_cum", "velo_season", "rest_days", "pitches_last_app", "start_share_l10"]
+    s = s.drop(columns=["rest_days", "pitches_last_app", "start_share_l10"]).merge(pg[keep], on=["game_pk", "pitcher"], how="left")
     s["starts_season"] = s.groupby(["pitcher", "season"]).cumcount()
     s["bf_season"] = (s.groupby(["pitcher", "season"]).bf.cumsum() - s.bf) / s.starts_season.replace(0, np.nan)
     s["k_bf_season"] = s.k_cum / s.bf_cum.replace(0, np.nan)
@@ -190,6 +206,12 @@ def pitcher_inputs(pg: pd.DataFrame) -> pd.DataFrame:
     s["start_share"] = (s.start_cum.fillna(0) + s.starts_p.fillna(0)) / (s.app_cum.fillna(0) + s.apps_p.fillna(0)).replace(0, np.nan)
     s["k_bf_shrunk"] = (s.k_cum.fillna(0) + 0.5 * s.k_p.fillna(0) + LEAGUE_K * SHRINK_PA) / (
         s.bf_cum.fillna(0) + 0.5 * s.bf_p.fillna(0) + SHRINK_PA)
+    s["prior_starts_l5"] = s.cnt5.fillna(0)
+    thin = s.prior_starts_l5 < 3
+    for c in ("k_bf_l5", "bf_l3", "bf_l5", "pitches_l3", "pitches_l5", "whiff_l5", "csw_l5", "chase_l5"):
+        s[f"{c}_m"] = s[c].where(~thin)
+    s["rest_capped"] = s.rest_days.clip(upper=30)
+    s["long_absence"] = (s.rest_days > 30).astype(float)
     s["is_home"] = s.fielding_home.astype(float)
     s["throws_r"] = s.throws.eq("R").astype(float)
     # Park factor: home park K/BF over the prior season relative to the league.
@@ -292,11 +314,65 @@ def two_part_p_over(frame: pd.DataFrame, lines: np.ndarray, parts_) -> tuple[np.
     return p_over, mu, p
 
 
+def transaction_inputs(starts: pd.DataFrame) -> pd.DataFrame:
+    rows = []
+    for f in sorted(TRANSACTIONS.glob("*/*-*.json")):
+        if f.name.endswith(".meta.json"):
+            continue
+        for t in json.load(open(f)).get("transactions", []):
+            p, d = (t.get("person") or {}).get("id"), t.get("date")
+            desc = str(t.get("description", "")).lower()
+            if not p or not d:
+                continue
+            kind = ("il_out" if "placed" in desc and "injured list" in desc else
+                    "il_back" if "activated" in desc and "injured list" in desc else
+                    "callup" if t.get("typeCode") in ("CU", "SE") or "recalled" in desc or "selected the contract" in desc
+                    else None)
+            if kind:
+                rows.append((int(p), pd.Timestamp(d), kind))
+    tx = pd.DataFrame(rows, columns=["pitcher", "date", "kind"]).drop_duplicates().sort_values("date")
+    out = starts[["game_pk", "pitcher", "game_date"]].sort_values("game_date").copy()
+    out["pitcher"] = out.pitcher.astype("int64")
+
+    def last(kind, name):
+        k = tx[tx.kind.eq(kind)][["pitcher", "date"]].rename(columns={"date": name})
+        return pd.merge_asof(out, k, left_on="game_date", right_on=name, by="pitcher", direction="backward")[name]
+    out["back"], out["call"] = last("il_back", "back").to_numpy(), last("callup", "call").to_numpy()
+    outs = tx[tx.kind.eq("il_out")][["pitcher", "date"]].rename(columns={"date": "out_date"})
+    b = out[["pitcher", "back"]].dropna().drop_duplicates().sort_values("back")
+    b = pd.merge_asof(b, outs.sort_values("out_date"), left_on="back", right_on="out_date", by="pitcher", direction="backward")
+    out = out.merge(b, on=["pitcher", "back"], how="left")
+    out["days_since_il_return"] = (out.game_date - out.back).dt.days.clip(upper=60)
+    out["il_stint_days"] = (out.back - out.out_date).dt.days.clip(upper=120).where(out.days_since_il_return.le(30))
+    out["days_since_callup"] = (out.game_date - out.call).dt.days.clip(upper=60)
+    return out[["game_pk", "pitcher", "days_since_il_return", "il_stint_days", "days_since_callup"]]
+
+
+def fit_two_part_v3(train: pd.DataFrame):
+    global FEATURES2
+    saved, FEATURES2 = FEATURES2, FEATURES3
+    try:
+        return fit_two_part(train)
+    finally:
+        FEATURES2 = saved
+
+
+def p_over_v3(frame, lines, parts_):
+    global FEATURES2
+    saved, FEATURES2 = FEATURES2, FEATURES3
+    try:
+        return two_part_p_over(frame, lines, parts_)
+    finally:
+        FEATURES2 = saved
+
+
 def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     pg, pa = pitcher_games()
     starts = pitcher_inputs(pg)
     starts = starts.merge(opponent_inputs(pa, starts), on=["game_pk", "fielding_home"], how="left")
+    starts["pitcher"] = starts.pitcher.astype("int64")
+    starts = starts.merge(transaction_inputs(starts), on=["game_pk", "pitcher"], how="left")
     starts = starts[starts.season.ge(2022)].copy()
     ok = starts.k_bf_shrunk.notna()
     train = starts[ok & starts.season.between(2022, 2024)]
@@ -306,17 +382,20 @@ def main() -> int:
     two = fit_two_part(train)
     _, starts["bf_mu"], starts["k_rate"] = two_part_p_over(starts, np.full(len(starts), 4.5), two)
     starts["lam_two"] = starts.bf_mu * starts.k_rate
+    three = fit_two_part_v3(train)
+    _, starts["bf_mu3"], starts["k_rate3"] = p_over_v3(starts, np.full(len(starts), 4.5), three)
     starts.drop(columns=[c for c in starts.columns if c.endswith("_cum")]).to_csv(OUT / "starts.csv.gz", index=False)
 
     mk = market_rows()
-    rows = mk.merge(starts[["game_pk", "game_date", "pitcher", "season", "k", "lam_model", "lam_base"] + FEATURES2],
+    rows = mk.merge(starts[["game_pk", "game_date", "pitcher", "season", "k", "lam_model", "lam_base"] + sorted(set(FEATURES2) | set(FEATURES3))],
                     on=["game_date", "pitcher"], how="inner")
     rows["y"] = (rows.k > rows.point).astype(float)
     th = np.floor(rows.point).astype(int).to_numpy()
     rows["p_model"] = poisson.sf(th, rows.lam_model.to_numpy())
     rows["p_base"] = poisson.sf(th, rows.lam_base.to_numpy())
     rows["p_two"] = two_part_p_over(rows, rows.point.to_numpy(float), two)[0]
-    rows = rows.drop(columns=[c for c in FEATURES2 if c in rows])
+    rows["p_three"] = p_over_v3(rows, rows.point.to_numpy(float), three)[0]
+    rows = rows.drop(columns=[c for c in set(FEATURES2) | set(FEATURES3) if c in rows])
     rows["main"] = rows.books.eq(rows.groupby(["game_date", "pitcher"]).books.transform("max"))
     rows.to_csv(OUT / "market_rows.csv.gz", index=False)
 
@@ -332,8 +411,8 @@ def main() -> int:
                 continue
             y = g.y.to_numpy()
             lm, lk, lb = log_loss(g.market_p_over, y), log_loss(g.p_model, y), log_loss(g.p_base, y)
-            lt = log_loss(g.p_two, y)
-            d, d2 = lk - lm, lt - lm
+            lt, l3 = log_loss(g.p_two, y), log_loss(g.p_three, y)
+            d, d2, d3 = lk - lm, lt - lm, l3 - lm
             out.append({"window": name, "lines": lines, "rows": len(g), "pitchers": g.pitcher.nunique(),
                         "dates": g.game_date.nunique(), "market": lm.mean(), "model": lk.mean(), "baseline": lb.mean(),
                         "model_minus_market_x1000": 1e3 * d.mean(),
@@ -341,6 +420,9 @@ def main() -> int:
                         "two_part": lt.mean(), "two_part_minus_market_x1000": 1e3 * d2.mean(),
                         "two_part_ci95_x1000": [round(1e3 * c, 2) for c in clustered(d2, g.game_date.to_numpy())],
                         "two_part_mean_p": g.p_two.mean(),
+                        "rebuild": l3.mean(), "rebuild_minus_market_x1000": 1e3 * d3.mean(),
+                        "rebuild_ci95_x1000": [round(1e3 * c, 2) for c in clustered(d3, g.game_date.to_numpy())],
+                        "rebuild_mean_p": g.p_three.mean(),
                         "over_rate": y.mean(), "market_mean_p": g.market_p_over.mean(), "model_mean_p": g.p_model.mean()})
     t = pd.DataFrame(out)
     t.to_csv(OUT / "grades.csv", index=False)
@@ -349,7 +431,7 @@ def main() -> int:
              "starts_by_season": starts.groupby("season").size().to_dict(),
              "mean_k_by_season": starts.groupby("season").k.mean().round(3).to_dict()}
     (OUT / "summary.json").write_text(json.dumps({"match": match, "features": FEATURES, "hyperparameters": KW,
-                                                  "features_two_part": FEATURES2, "grades": out}, indent=1, default=str) + "\n")
+                                                  "features_two_part": FEATURES2, "features_rebuild": FEATURES3, "grades": out}, indent=1, default=str) + "\n")
     pd.set_option("display.width", 250)
     print(json.dumps(match))
     print(t.round(4).to_string(index=False))
