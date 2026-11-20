@@ -21,7 +21,7 @@ def write(df,table,season,part):
  tab=pa.Table.from_pandas(df,preserve_index=False);pq.write_table(tab,tmp,compression='zstd',compression_level=3,use_dictionary=True);tmp.replace(p);return p
 def main():
  global NORM
- ap=argparse.ArgumentParser();ap.add_argument('--rebuild',action='store_true');ap.add_argument('--output-root',type=Path,default=NORM);ap.add_argument('--measure-memory',action='store_true');a=ap.parse_args();NORM=a.output_root.resolve();NORM.mkdir(parents=True,exist_ok=True);start=time.time()
+ ap=argparse.ArgumentParser();ap.add_argument('--rebuild',action='store_true');ap.add_argument('--output-root',type=Path,default=NORM);ap.add_argument('--measure-memory',action='store_true');ap.add_argument('--first-retrosheet-season',type=int,default=2022,help='first Retrosheet season (2021 adds prior-season rows for 2022; 2026-11-20)');a=ap.parse_args();NORM=a.output_root.resolve();NORM.mkdir(parents=True,exist_ok=True);start=time.time()
  if a.measure_memory:tracemalloc.start()
  files=[];reports=[];games=[];players={};pa_total=bb_total=pitch_total=0
  metas=[]
@@ -73,7 +73,7 @@ def main():
  # Exact documented player crosswalk.
  ch=pd.read_csv(CH,dtype=str,low_memory=False);cw=ch[ch.key_mlbam.notna()&ch.key_retro.notna()][['key_mlbam','key_retro','key_person','name_first','name_last']].copy();cw['mlb_player_id']=pd.to_numeric(cw.key_mlbam,errors='coerce').astype('Int64');cw=cw[cw.mlb_player_id.notna()];cw['crosswalk_status']='EXACT_DOCUMENTED';cw['evidence_path']=str(CH.relative_to(ROOT));cw['evidence_sha256']=sha(CH);q=write(cw,'player_identity_crosswalk','all','000');files.append(('player_identity_crosswalk',q,len(cw),str(CH.relative_to(ROOT)),sha(CH)));retro_to_mlb=dict(zip(cw.key_retro,cw.mlb_player_id))
  # Retrosheet exact unique game matching by date/team; doubleheaders remain candidates.
- gi=pd.read_csv(RS/'gameinfo.csv',dtype=str,low_memory=False);gi=gi[(gi.season.astype(int).between(2022,2025))&gi.gametype.eq('regular')].copy();gi['game_date']=pd.to_datetime(gi.date).dt.strftime('%Y-%m-%d');gi['home_mlb']=gi.hometeam.map(lambda x:TEAM.get(x,x));gi['away_mlb']=gi.visteam.map(lambda x:TEAM.get(x,x))
+ gi=pd.read_csv(RS/'gameinfo.csv',dtype=str,low_memory=False);gi=gi[(gi.season.astype(int).between(a.first_retrosheet_season,2025))&gi.gametype.eq('regular')].copy();gi['game_date']=pd.to_datetime(gi.date).dt.strftime('%Y-%m-%d');gi['home_mlb']=gi.hometeam.map(lambda x:TEAM.get(x,x));gi['away_mlb']=gi.visteam.map(lambda x:TEAM.get(x,x))
  gdf=pd.DataFrame(games).sort_values(['game_pk','source']).drop_duplicates('game_pk',keep='last');gdf['pair']=gdf.game_date.astype(str)+'|'+gdf.home_team.astype(str)+'|'+gdf.away_team.astype(str);gi['pair']=gi.game_date+'|'+gi.home_mlb+'|'+gi.away_mlb
  gp=gdf.groupby('pair').game_pk.agg(list);rp=gi.groupby('pair').gid.agg(list);cross=[]
  for pair,gids in gp.items():
@@ -87,7 +87,7 @@ def main():
  # 2026 lineups and outcomes.
  for name,data in [('starting_lineups',lineups),('player_game_batting',batout),('player_game_pitching',pitout)]:
   df=pd.DataFrame(data);q=write(df,name,2026,'000');files.append((name,q,len(df),'STATSAPI_2026',''))
- # Retrosheet 2022-25 lineups and player-game outcomes, exact game and player mappings only.
+ # Retrosheet (first season..2025, default 2022) lineups and player-game outcomes, exact game and player mappings only.
  ts=pd.read_csv(RS/'teamstats.csv',dtype=str,low_memory=False);ts=ts[ts.gid.isin(gidmap)&ts.gametype.eq('regular')];rl=[]
  for r in ts.itertuples():
   for n in range(1,10):

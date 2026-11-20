@@ -89,6 +89,7 @@ If the question is “what is the active runtime path right now?”:
 - `docs/MLB Season Kickoff Checklist.md`: one-command opening-day readiness bundle and execution order.
 - `docs/MLB Slate Output Contract.md`: canonical model-only MLB daily slate artifact for market board + book upload consumers.
 - `docs/MLB Metrics Validation.md`: metrics API-vs-DB validation details.
+- MLB 2027 off-season training data (2026-11-20, MLB backlog "2027 off-season model building"): normalized external tables 2021-2026 at `backend/mlb/data/external/normalized/v2/` (`build_mlb_external_normalized_platform_v1.py --first-retrosheet-season 2021 --output-root ...`; `v1` stays as built for its frozen consumers); historical prop odds from `backend/mlb/scripts/acquire_mlb_oddsapi_historical_player_props.py` under `backend/mlb/data/external/oddsapi_historical/player_props/` (closing or ET clock-time snapshots; credit floor; resumable).
 - `docs/MLB OpenAPI Review.md`: OpenAPI snapshot and drift process.
 - `docs/openapi/openapi.snapshot.json`: OpenAPI contract snapshot.
 - Season activation quick path:

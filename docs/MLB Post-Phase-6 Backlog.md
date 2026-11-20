@@ -1516,3 +1516,21 @@ consumers keep full verification. Open items:
 - Data rule (operator 2026-11-20): complete every data backfill before any build.
   For NHL the source had to be revisited more than once; once the dataset is built
   it grows slate by slate, not from history. Get everything needed first.
+- Backfill run 2026-11-20 (operator: "Run the free pulls and November's pitcher odds now"):
+  - Statcast 2026-07-28..09-28: 21 chunks validated; 2021 season: 62 chunks (one empty,
+    the All-Star break). StatsAPI final feeds 2026-07-28..09-28: 836 games.
+  - Normalized tables rebuilt to `backend/mlb/data/external/normalized/v2/` (2021-2026;
+    4.28M pitches, 1.10M plate appearances, 14,572 games; 2026 now 2,428 games with
+    pitching and lineups). Retrosheet seasons map to game_pk only where matched (2021:
+    1,995 games, the same share as 2022-2025 in v1). `v1` is unchanged.
+  - Odds API historical, pitcher strikeouts/outs/hits allowed, closing snapshot (first
+    pitch minus 60 min), 10 books: 2026-03-25..05-31 and 07-28..09-27, 1,734 calls,
+    1,723 with lines (mean 9.2 books; 12 HTTP 404), about 51,000 credits; balance
+    24,624 on 11-20 (resets to 100k on the 1st; NHL needs about 1,000 a day).
+  - Morning lines are available from the historical endpoint: a 10:00 ET snapshot
+    (2026-05-15) returned 9 books at morning prices. Credit plan by month: December
+    batter hits, total bases, hits+runs+RBIs, strikeouts (about 66,000) or morning
+    pitcher snapshots (about 50,000), operator to choose; January list (batter runs,
+    RBIs, singles, doubles, walks; pitcher walks, earned runs) kept but likely not run.
+  - Remaining before the strikeout build: none for the approved criteria (2024-25 lines
+    in the local odds history, 2026 now filled).
