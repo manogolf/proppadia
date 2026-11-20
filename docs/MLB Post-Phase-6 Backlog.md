@@ -1729,3 +1729,18 @@ consumers keep full verification. Open items:
     is contact quality (34%), then strikeouts (through contact amount) and short
     outings, both already central to the strikeout work. Hits allowed should be built
     on the strikeout and workload pieces, with contact quality as its own input.
+- Minor-league pitching backfill, 2026-11-20 (operator: "Pull minor-league data"; the
+  biggest model-market gaps are debuts, young pitchers and starts without a prior MLB
+  season; the challenge system demotes umpire and framing, operator 2026-11-20).
+  `backend/mlb/scripts/acquire_mlb_statsapi_minor_league_pitching.py` (free StatsAPI,
+  resumable), under `backend/mlb/data/external/statsapi/minor_league_pitching/`:
+  - Season totals, AAA/AA/High-A/Low-A, 2018-2026 (no 2020 season): 32 files, about
+    850-1,500 pitchers per level and season.
+  - Game logs for same-season call-ups (an MLB start in 2022-2026 and minor-league
+    innings that season, rehab included): 1,711 pitcher-season-level files, 14,583 games,
+    so minor-league work counts only before each MLB start.
+  - Coverage: 74-86% of MLB starts have the pitcher in the minors within the prior three
+    seasons; of the 3,473 starts without a prior MLB season, 88% have prior-season and
+    95% prior- or same-season minor-league data.
+  - Next: minor-league strikeout and workload priors (level-adjusted) as inputs, then
+    regrade; the 2025 closing-line regrade still waits for the 12-01 credit reset.
