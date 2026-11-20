@@ -1489,3 +1489,18 @@ consumers keep full verification. Open items:
      model); promotion review on the pre-written criteria.
 - 2027 spring training and Opening Day dates are not recorded in the repo yet.
 - Batter Hits and Total Bases are revisited only after pitcher props show parity.
+- Phase 1 audit, 2026-11-20 (scratch `tmp/mlb_k_line_audit.py`, read-only):
+  - Prop lines in `backend/mlb/exports/odds_history` (592 dates, 2024-03-28..2026-10-29),
+    pregame quotes only (2024-25 files have no capture time; each market's
+    `last_update` before first pitch is used, so those are close to closing prices).
+    Pitcher strikeouts, two-sided lines quoted by 2+ books: about 2,000-2,500 a month
+    in 2024 and 2025 (2-3 books median, about 190 pitchers a month); 2026 April-May
+    mostly one book, June on 5-6 books, August-September thin (about 150-280). Outs
+    from 2024-08; hits allowed all three seasons. BetOnline quotes strikeouts (12,511
+    rows) and outs; Pinnacle is not in the prop history.
+  - Training data: Retrosheet pitcher box scores 2022-2025 complete; 2026 from game
+    feeds through 09-22; Statcast pitch level 2022..2026-07-27 (August-September 2026
+    not pulled).
+  - Consequence: the first strikeout test can train on 2022-2024 and test on the full
+    2025 season against two-sided lines without any new data; 2026 April-July is a
+    second out-of-sample check.
