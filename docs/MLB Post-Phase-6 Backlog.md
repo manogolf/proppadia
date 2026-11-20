@@ -1846,3 +1846,24 @@ consumers keep full verification. Open items:
     workload) already meets criterion 1 on starts with an outs line: 2025 +7.2 [-2.7, 16.0]
     (1,481 starts), 2026 +2.3 [-2.3, 6.8] (4,300). Using the market's workload is a design
     choice for the operator, not adopted.
+- Source of the market's workload difference, 2026-11-20 (operator: what don't we hold,
+  pitchers or batters? news and limits matter less in today's game except soreness and
+  injury). Scratch `tmp/mlb_wl_source.py`, `tmp/mlb_wl_game_part.py`; 5,781 starts 2025-26
+  with an outs line; difference = market batters faced minus the model's (sd 1.23).
+  - By grouping (split-half r, share of variance between groups): pitcher-season 0.77 /
+    38%; team-season 0.79 / 11%; opponent-season 0.73 / 7%; park 0.72 / 6%. Out of half,
+    pitcher + team + opponent effects explain 28%; without the pitcher 12%.
+  - Is it right? Actual minus model batters faced on the pitcher's usual market difference
+    (other half) and the game's departure from it: 0.37 (se 0.07) and 0.70 (se 0.05). The
+    pitcher-level part is mostly reputation (aces longer: Skubal, Skenes, Gilbert, Woo;
+    back-end and Rockies arms shorter: Sugano, Lorenzen, Gordon) and is right only about a
+    third of the way; the game-to-game part is mostly right.
+  - Game-to-game, within pitcher-season, per sd: the opposing offense's wOBA (strict prior,
+    team, half last season) moves the market -0.22 batters and actual -0.12 (se 0.05); the
+    model has no opponent hitting input (its opponent inputs are strikeout rates). Last
+    appearance's pitch count: market -0.15, actual -0.31 (the model underweights it). Park:
+    market -0.04, actual +0.18 (hitter parks add batters per inning). These explain 9% of
+    the game-level market difference.
+  - Reading: batter side, and it is data we hold but do not use: opposing lineup hitting
+    quality. Next test: lineup wOBA / expected wOBA vs the pitcher's hand (strict prior,
+    order-weighted) and a park run factor as workload inputs.
