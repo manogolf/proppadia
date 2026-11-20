@@ -1783,3 +1783,29 @@ consumers keep full verification. Open items:
     deep starts is 23.7 vs the model's 23.2 (actual 25.9); with the market's workload the
     7th+ gap drops to +5.2. Split by outcome, so descriptive: the market's edge is
     spotting who will go deep, not who will leave early.
+- Leash test, 2026-11-20 (operator: "Run the test"): VALID_NO_IMPROVEMENT, and the
+  "deep starts" reading above is corrected. `backend/mlb/scripts/research_mlb_strikeout_leash_test.py`,
+  output `.../mlb_pitcher_strikeouts_count_model/2026-11-20/leash_test/`; scratch `tmp/mlb_deep_auc.py`.
+  - Inputs, strictly before the game: pitcher share of last 10 starts reaching the 7th and
+    100 pitches, most pitches in last 5, pitches per batter (last 5, season), season share
+    reaching the 7th; fielding team's starters season to date (share reaching the 7th,
+    pitches, batters faced) and previous season; bullpen relief pitches day before and
+    three days before. Coverage 92-100%.
+  - Main lines, log loss x1000 vs market (pitch-quality model -> with leash inputs):
+    2025 +16.0 -> +14.5 (change -1.5, CI -4.5 to +1.4); 2026 Apr-Jul +3.5 -> +5.3;
+    Aug-Sep +8.7 -> +9.8. Starts that reached the 7th: 2025 +27.1 -> +29.8, 2026 Apr-Jul
+    +23.8 -> +23.9; predicted batters faced for them unchanged (23.2; actual 25.9).
+  - Pregame separation of starts reaching the 7th (AUC): model 0.674 / 0.663 (2025 / 2026),
+    with leash 0.683 / 0.667, market outs line 0.687 / 0.697. Close; the market's workload
+    is more spread (sd 1.56-1.88 vs 1.30-1.50 batters).
+  - Correction: by the market-minus-model workload difference (2025-26, fifths), the
+    market is right at the short end, not the deep end. Where the market is lowest
+    (model 22.5, market 21.0) the actual is 21.3; where it is highest (model 22.2, market
+    24.0) the actual is 22.9, nearer the model. The 7th-inning split above was by outcome
+    and mostly reflects pitchers going deep because they were striking batters out.
+  - The short-outing edge is not explained by our flags: of the lowest fifth, 757 of
+    1,157 starts have no injured-list return, call-up, thin history, relief role, low
+    last pitch count or first start of season, and there the market (21.5) still beats
+    the model (22.9; actual 21.7). Untested pregame candidates: the opposing lineup's
+    patience (pitches per plate appearance, walk rate; our opponent inputs are strikeout
+    rates only) and announced pitch limits (news, not in our data).
