@@ -1534,3 +1534,22 @@ consumers keep full verification. Open items:
     RBIs, singles, doubles, walks; pitcher walks, earned runs) kept but likely not run.
   - Remaining before the strikeout build: none for the approved criteria (2024-25 lines
     in the local odds history, 2026 now filled).
+- Strikeout count model, first build 2026-11-20 (operator: "Start the build";
+  `backend/mlb/scripts/research_mlb_pitcher_strikeouts_count_model.py`, output
+  `artifacts/analysis/model_development/mlb_pitcher_strikeouts_count_model/2026-11-20/`):
+  HGB Poisson (NHL SOG recipe) on 14,570 starts 2022-2024; 24 strict-prior inputs
+  (pitcher K/BF windows, workload, whiff/CSW/chase, velocity, rest, opposing starting
+  nine's K rate vs hand, park). Market: 35,151 two-sided strikeout lines (2+ books),
+  34,178 matched to a start (151 names unmatched).
+  - Result: **VALID_NO_IMPROVEMENT** (criterion 1 not met). Log loss x1000, model minus
+    market, main line: 2025 +14.4 [7.4, 21.1] (4,661 lines; market 0.6876, model 0.7020,
+    rate x workload baseline 0.7244); 2026 April-July +6.3 [0.0, 12.9]; 2026
+    August-September +11.2 [1.6, 21.3]. Every line: 2025 +12.9 [7.5, 18.1].
+  - Diagnosis: on 2025 main lines the model's P(Over) is 2.5-3 points below the actual
+    Over rate in every market-probability bucket (model 0.467, actual 0.492, market
+    0.494); the market tracks results within about 1 point. About half is level
+    (lined starts averaged 4.83 strikeouts vs 4.75 predicted), the rest the Poisson
+    shape at half-point lines; overall dispersion is about 1.0.
+  - Next (operator to choose; nothing run): model batters faced and strikeouts per
+    batter faced separately (strikeouts as a binomial on batters faced; the workload
+    part also serves outs), and train on regular starters with an opener/bulk flag.

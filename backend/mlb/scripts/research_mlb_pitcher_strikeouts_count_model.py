@@ -1,0 +1,309 @@
+#!/usr/bin/env python3
+"""MLB starting-pitcher strikeouts: count model vs the market (MLB backlog "2027 off-season model building").
+
+Research only, read-only (operator 2026-11-20: "Start the build"; criteria approved the same day
+before training). Goal (operator): first make the model as good as the market.
+
+Data: `backend/mlb/data/external/normalized/v2` (Statcast pitches and plate appearances 2021-2026).
+Rows: every regular-season start (the pitcher of his team's first plate appearance against).
+Target: strikeouts in the start. Inputs, all strictly before the game date:
+  pitcher  K per batter faced (last 5 starts, season to date, prior season, shrunk career),
+           batters faced and pitches per start (last 3 / 5, season), whiff, called+swinging strike
+           and chase rates (last 5 starts, season), four-seam/sinker velocity (last 3 starts vs
+           season), days of rest, starts this season, throwing hand, home/away;
+  opponent the game's starting nine (first nine batters to bat) strikeout rate against the
+           pitcher's hand (season to date + half of prior season, shrunk to the league), mean and
+           batting-order weighted; park strikeout factor (prior season).
+Model: HistGradientBoosting Poisson (the NHL SOG recipe, BASE_KW) fitted on 2022-2024 starts; a
+reference "rate x workload" baseline (shrunk K/BF x mean BF of last 5 starts).
+
+Market: two-sided pitcher-strikeout lines, last pregame quote per book (2024-25 local odds
+history; 2026 local history plus the 2026-11-20 closing backfill, which wins where both exist);
+pairs above a 1.15 implied sum dropped; median no-vig P(Over) across 2+ books; only when the
+listed pitcher started. Grades (criteria approved 2026-11-20): log loss model vs market on 2025
+(parity / beats) and 2026 April-July (confirmation), 95% interval by date-clustered bootstrap.
+No calibration layer.
+"""
+from __future__ import annotations
+
+import glob
+import json
+import sys
+import unicodedata
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from scipy.stats import poisson
+from sklearn.ensemble import HistGradientBoostingRegressor
+
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT))
+NORM = ROOT / "backend/mlb/data/external/normalized/v2"
+OUT = ROOT / "artifacts/analysis/model_development/mlb_pitcher_strikeouts_count_model/2026-11-20"
+LOCAL_LINES = ROOT / "tmp/mlb_k_line_audit_rows.csv.gz"   # regenerate with tmp/mlb_k_line_audit.py
+BACKFILL = ROOT / "backend/mlb/data/external/oddsapi_historical/player_props"
+CHADWICK = ROOT / "backend/mlb/data/raw/retrosheet/chadwick_register/people.csv"
+STATSAPI = ROOT / "backend/mlb/data/external/statsapi/raw/2026"
+KW = dict(loss="poisson", max_iter=100, max_leaf_nodes=15, l2_regularization=1.0, early_stopping=False,
+          random_state=42)
+HOLD_CAP = 1.15
+LEAGUE_K = 0.225
+SHRINK_PA = 120.0
+SWINGS = {"swinging_strike", "swinging_strike_blocked", "foul", "foul_tip", "hit_into_play", "foul_bunt",
+          "missed_bunt", "bunt_foul_tip"}
+WHIFFS = {"swinging_strike", "swinging_strike_blocked", "foul_tip", "missed_bunt"}
+CALLED = {"called_strike"}
+FASTBALLS = {"FF", "SI"}
+ORDER_W = np.array([4.65, 4.55, 4.45, 4.35, 4.25, 4.15, 4.05, 3.95, 3.85])
+FEATURES = ["k_bf_l5", "k_bf_season", "k_bf_prior", "k_bf_shrunk", "bf_l3", "bf_l5", "bf_season", "pitches_l3",
+            "pitches_l5", "whiff_l5", "whiff_season", "csw_l5", "csw_season", "chase_l5", "chase_season",
+            "velo_l3", "velo_delta", "rest_days", "starts_season", "is_home", "throws_r", "opp_k_mean",
+            "opp_k_weighted", "park_k_factor"]
+
+
+def parts(table: str, columns: list[str]) -> pd.DataFrame:
+    fs = sorted(glob.glob(str(NORM / table / "season=*" / "**" / "*.parquet"), recursive=True))
+    return pd.concat([pd.read_parquet(f, columns=columns) for f in fs], ignore_index=True)
+
+
+def norm(name) -> str:
+    s = unicodedata.normalize("NFKD", str(name)).encode("ascii", "ignore").decode().lower()
+    return " ".join(s.replace(".", " ").replace("-", " ").replace("'", "").split())
+
+
+# ------------------------------------------------------------------------------- frames
+
+def pitcher_games() -> tuple[pd.DataFrame, pd.DataFrame]:
+    pa = parts("plate_appearances", ["game_pk", "game_date", "game_type", "batter", "pitcher", "p_throws", "home_team",
+                                     "away_team", "inning_topbot", "at_bat_number", "strikeout"])
+    pa = pa[pa.game_type.eq("R")].copy()
+    pa["game_date"] = pd.to_datetime(pa.game_date)
+    pa["season"] = pa.game_date.dt.year
+    pa["fielding_home"] = pa.inning_topbot.eq("Top")
+    pa["k"] = pa.strikeout.astype(float).fillna(0)
+    pt = parts("pitches", ["game_pk", "game_type", "pitcher", "description", "zone", "pitch_type", "release_speed"])
+    pt = pt[pt.game_type.eq("R")]
+    d = pt.description.astype(str)
+    zone = pd.to_numeric(pt.zone, errors="coerce")
+    agg = pd.DataFrame({"game_pk": pt.game_pk, "pitcher": pt.pitcher, "n": 1.0,
+                        "swing": d.isin(SWINGS).astype(float), "whiff": d.isin(WHIFFS).astype(float),
+                        "csw": (d.isin(WHIFFS) | d.isin(CALLED)).astype(float),
+                        "out_zone": (zone >= 11).astype(float),
+                        "chase": ((zone >= 11) & d.isin(SWINGS)).astype(float),
+                        "fb_v": np.where(pt.pitch_type.isin(FASTBALLS), pd.to_numeric(pt.release_speed, errors="coerce"), np.nan)})
+    pg_p = agg.groupby(["game_pk", "pitcher"]).agg(pitches=("n", "sum"), swings=("swing", "sum"), whiffs=("whiff", "sum"),
+                                                   csws=("csw", "sum"), out_zone=("out_zone", "sum"), chases=("chase", "sum"),
+                                                   fb_v=("fb_v", "mean")).reset_index()
+    pg = pa.groupby(["game_pk", "pitcher"]).agg(game_date=("game_date", "first"), season=("season", "first"),
+                                                bf=("k", "size"), k=("k", "sum"), throws=("p_throws", "first"),
+                                                fielding_home=("fielding_home", "first"), home_team=("home_team", "first"),
+                                                first_ab=("at_bat_number", "min")).reset_index()
+    first = pa.sort_values("at_bat_number").groupby(["game_pk", "fielding_home"]).pitcher.first().reset_index(name="starter")
+    pg = pg.merge(first, on=["game_pk", "fielding_home"], how="left")
+    pg["is_start"] = pg.pitcher.eq(pg.starter)
+    pg = pg.merge(pg_p, on=["game_pk", "pitcher"], how="left")
+    return pg.drop(columns="starter"), pa
+
+
+def batter_k_rates(pa: pd.DataFrame) -> pd.DataFrame:
+    """Strict-prior strikeout rate per batter vs each pitcher hand: season to date + half the prior season, shrunk."""
+    b = pa.groupby(["batter", "p_throws", "season", "game_date"]).agg(k=("k", "sum"), n=("k", "size")).reset_index()
+    b = b.sort_values(["batter", "p_throws", "game_date"])
+    g = b.groupby(["batter", "p_throws", "season"])
+    b["k_cur"] = g.k.cumsum() - b.k
+    b["n_cur"] = g.n.cumsum() - b.n
+    tot = b.groupby(["batter", "p_throws", "season"]).agg(k_s=("k", "sum"), n_s=("n", "sum")).reset_index()
+    tot["season"] += 1
+    b = b.merge(tot, on=["batter", "p_throws", "season"], how="left").fillna({"k_s": 0, "n_s": 0})
+    b["rate"] = (b.k_cur + 0.5 * b.k_s + LEAGUE_K * SHRINK_PA) / (b.n_cur + 0.5 * b.n_s + SHRINK_PA)
+    return b[["batter", "p_throws", "game_date", "rate"]]
+
+
+def opponent_inputs(pa: pd.DataFrame, starts: pd.DataFrame) -> pd.DataFrame:
+    """The opposing starting nine (first nine batters to bat) and their strict-prior K rates vs the hand."""
+    lineup = (pa.sort_values("at_bat_number").drop_duplicates(["game_pk", "fielding_home", "batter"])
+              .groupby(["game_pk", "fielding_home"]).head(9))
+    lineup = lineup.assign(order=lineup.groupby(["game_pk", "fielding_home"]).cumcount())
+    rates = batter_k_rates(pa)
+    # Rate as of the game date (strictly prior: computed from earlier dates only).
+    lineup = lineup.merge(starts[["game_pk", "fielding_home", "throws", "game_date"]].rename(columns={"throws": "hand"}),
+                          on=["game_pk", "fielding_home", "game_date"], how="inner")
+    m = lineup.merge(rates.rename(columns={"p_throws": "hand"}), on=["batter", "hand", "game_date"], how="left")
+    m["rate"] = m.rate.fillna(LEAGUE_K)
+    m["w"] = ORDER_W[m.order.clip(0, 8).to_numpy()]
+    return m.groupby(["game_pk", "fielding_home"]).apply(
+        lambda x: pd.Series({"opp_k_mean": x.rate.mean(), "opp_k_weighted": np.average(x.rate, weights=x.w)}),
+        include_groups=False).reset_index()
+
+
+def pitcher_inputs(pg: pd.DataFrame) -> pd.DataFrame:
+    pg = pg.sort_values(["pitcher", "game_date", "game_pk"]).copy()
+    by = pg.groupby("pitcher", sort=False)
+    pg["rest_days"] = (pg.game_date - by.game_date.shift(1)).dt.days
+    s = pg[pg.is_start].copy()
+    gs = s.groupby("pitcher", sort=False)
+
+    def roll(col, n):
+        return gs[col].transform(lambda x: x.shift(1).rolling(n, min_periods=1).sum())
+    for n in (3, 5):
+        s[f"bf_sum{n}"], s[f"pitches_sum{n}"] = roll("bf", n), roll("pitches", n)
+        s[f"cnt{n}"] = gs.bf.transform(lambda x: x.shift(1).rolling(n, min_periods=1).count())
+    s["k_bf_l5"] = roll("k", 5) / s.bf_sum5
+    s["bf_l3"], s["bf_l5"] = s.bf_sum3 / s.cnt3, s.bf_sum5 / s.cnt5
+    s["pitches_l3"], s["pitches_l5"] = s.pitches_sum3 / s.cnt3, s.pitches_sum5 / s.cnt5
+    s["whiff_l5"] = roll("whiffs", 5) / roll("swings", 5)
+    s["csw_l5"] = roll("csws", 5) / s.pitches_sum5
+    s["chase_l5"] = roll("chases", 5) / roll("out_zone", 5)
+    s["velo_l3"] = gs.fb_v.transform(lambda x: x.shift(1).rolling(3, min_periods=1).mean())
+    # Season to date over all appearances (starts and relief), strictly before the game.
+    gss = pg.groupby(["pitcher", "season"], sort=False)
+    for c in ("k", "bf", "pitches", "whiffs", "swings", "csws", "chases", "out_zone"):
+        pg[f"{c}_cum"] = gss[c].cumsum() - pg[c].fillna(0)
+    pg["velo_season"] = gss.fb_v.transform(lambda x: x.shift(1).expanding().mean())
+    keep = ["game_pk", "pitcher", "k_cum", "bf_cum", "pitches_cum", "whiffs_cum", "swings_cum", "csws_cum",
+            "chases_cum", "out_zone_cum", "velo_season", "rest_days"]
+    s = s.drop(columns=["rest_days"]).merge(pg[keep], on=["game_pk", "pitcher"], how="left")
+    s["starts_season"] = s.groupby(["pitcher", "season"]).cumcount()
+    s["bf_season"] = (s.groupby(["pitcher", "season"]).bf.cumsum() - s.bf) / s.starts_season.replace(0, np.nan)
+    s["k_bf_season"] = s.k_cum / s.bf_cum.replace(0, np.nan)
+    s["whiff_season"] = s.whiffs_cum / s.swings_cum.replace(0, np.nan)
+    s["csw_season"] = s.csws_cum / s.pitches_cum.replace(0, np.nan)
+    s["chase_season"] = s.chases_cum / s.out_zone_cum.replace(0, np.nan)
+    s["velo_delta"] = s.velo_l3 - s.velo_season
+    prior = pg.groupby(["pitcher", "season"]).agg(k_p=("k", "sum"), bf_p=("bf", "sum")).reset_index()
+    prior["season"] += 1
+    s = s.merge(prior, on=["pitcher", "season"], how="left")
+    s["k_bf_prior"] = s.k_p / s.bf_p
+    s["k_bf_shrunk"] = (s.k_cum.fillna(0) + 0.5 * s.k_p.fillna(0) + LEAGUE_K * SHRINK_PA) / (
+        s.bf_cum.fillna(0) + 0.5 * s.bf_p.fillna(0) + SHRINK_PA)
+    s["is_home"] = s.fielding_home.astype(float)
+    s["throws_r"] = s.throws.eq("R").astype(float)
+    # Park factor: home park K/BF over the prior season relative to the league.
+    park = pg.groupby(["home_team", "season"]).agg(k=("k", "sum"), bf=("bf", "sum")).reset_index()
+    lg = pg.groupby("season").agg(k=("k", "sum"), bf=("bf", "sum"))
+    park["park_k_factor"] = (park.k / park.bf) / park.season.map(lg.k / lg.bf)
+    park["season"] += 1
+    return s.merge(park[["home_team", "season", "park_k_factor"]], on=["home_team", "season"], how="left")
+
+
+# ------------------------------------------------------------------------------- market
+
+def name_map() -> dict[str, int]:
+    c = pd.read_csv(CHADWICK, usecols=["key_mlbam", "name_first", "name_last", "mlb_played_last"], dtype=str)
+    c = c[c.key_mlbam.notna() & c.mlb_played_last.fillna("0").astype(float).ge(2018)]
+    out = {norm(f"{a} {b}"): int(k) for k, a, b in zip(c.key_mlbam, c.name_first, c.name_last)}
+    for f in glob.glob(str(STATSAPI / "*" / "feed_live.json")):
+        for p in json.load(open(f))["gameData"]["players"].values():
+            out.setdefault(norm(p["fullName"]), int(p["id"]))
+    return out
+
+
+def market_rows() -> pd.DataFrame:
+    local = pd.read_csv(LOCAL_LINES)
+    local = local[local.market.eq("pitcher_strikeouts")].assign(source="local_history")
+    rows = []
+    for f in glob.glob(str(BACKFILL / "2026" / "*" / "*__close.json")):
+        j = json.load(open(f))
+        e = j.get("data") or {}
+        for b in e.get("bookmakers", []):
+            for m in b.get("markets", []):
+                if m["key"] != "pitcher_strikeouts":
+                    continue
+                for o in m["outcomes"]:
+                    rows.append((Path(f).parent.name, e["commence_time"], b["key"], o.get("description"), o["name"],
+                                 o.get("point"), o.get("price")))
+    back = pd.DataFrame(rows, columns=["date", "commence", "book", "pitcher", "side", "point", "price"]).assign(source="backfill_close")
+    q = pd.concat([local[back.columns], back], ignore_index=True)
+    q["commence"] = pd.to_datetime(q.commence, utc=True)
+    q["game_date"] = q.commence.dt.tz_convert("America/New_York").dt.normalize().dt.tz_localize(None)
+    # Backfill wins for a pitcher-date it covers.
+    have = set(zip(q[q.source.eq("backfill_close")].game_date, q[q.source.eq("backfill_close")].pitcher.map(norm)))
+    q["who"] = q.pitcher.map(norm)
+    q = q[q.source.eq("backfill_close") | ~pd.Series(list(zip(q.game_date, q.who))).isin(have).to_numpy()]
+    q["dec"] = np.where(q.price > 0, 1 + q.price / 100, 1 + 100 / -q.price)
+    two = q.pivot_table(index=["game_date", "who", "point", "book"], columns="side", values="dec", aggfunc="last")
+    two = two.dropna(subset=["Over", "Under"]).reset_index()
+    io, iu = 1 / two.Over, 1 / two.Under
+    two = two.assign(p_over=io / (io + iu))[(io + iu) <= HOLD_CAP]
+    mk = two.groupby(["game_date", "who", "point"]).agg(market_p_over=("p_over", "median"),
+                                                        books=("book", "nunique")).reset_index()
+    mk = mk[mk.books >= 2]
+    mk["pitcher"] = mk.who.map(name_map())
+    return mk
+
+
+# ------------------------------------------------------------------------------- scoring
+
+def log_loss(p, y):
+    p = np.clip(np.asarray(p, float), 1e-6, 1 - 1e-6)
+    return -(y * np.log(p) + (1 - y) * np.log(1 - p))
+
+
+def clustered(diff: np.ndarray, dates: np.ndarray, n: int = 2000, seed: int = 7) -> list[float]:
+    rng = np.random.default_rng(seed)
+    days = pd.Series(diff).groupby(dates)
+    sums, counts = days.sum().to_numpy(), days.size().to_numpy()
+    k = len(sums)
+    draws = rng.integers(0, k, size=(n, k))
+    est = sums[draws].sum(axis=1) / counts[draws].sum(axis=1)
+    return [float(np.quantile(est, 0.025)), float(np.quantile(est, 0.975))]
+
+
+def main() -> int:
+    OUT.mkdir(parents=True, exist_ok=True)
+    pg, pa = pitcher_games()
+    starts = pitcher_inputs(pg)
+    starts = starts.merge(opponent_inputs(pa, starts), on=["game_pk", "fielding_home"], how="left")
+    starts = starts[starts.season.ge(2022)].copy()
+    ok = starts.k_bf_shrunk.notna()
+    train = starts[ok & starts.season.between(2022, 2024)]
+    model = HistGradientBoostingRegressor(**KW).fit(train[FEATURES].astype(float).to_numpy(), train.k.to_numpy(int))
+    starts["lam_model"] = model.predict(starts[FEATURES].astype(float).to_numpy())
+    starts["lam_base"] = starts.k_bf_shrunk * starts.bf_l5.fillna(starts.bf_season).fillna(22.0)
+    starts.drop(columns=[c for c in starts.columns if c.endswith("_cum")]).to_csv(OUT / "starts.csv.gz", index=False)
+
+    mk = market_rows()
+    rows = mk.merge(starts[["game_pk", "game_date", "pitcher", "season", "k", "lam_model", "lam_base"]],
+                    on=["game_date", "pitcher"], how="inner")
+    rows["y"] = (rows.k > rows.point).astype(float)
+    th = np.floor(rows.point).astype(int).to_numpy()
+    rows["p_model"] = poisson.sf(th, rows.lam_model.to_numpy())
+    rows["p_base"] = poisson.sf(th, rows.lam_base.to_numpy())
+    rows["main"] = rows.books.eq(rows.groupby(["game_date", "pitcher"]).books.transform("max"))
+    rows.to_csv(OUT / "market_rows.csv.gz", index=False)
+
+    out = []
+    windows = {"2025 (criteria 1-2)": rows.season.eq(2025),
+               "2026 Apr-Jul (criterion 3)": rows.game_date.between("2026-03-01", "2026-07-31"),
+               "2026 Aug-Sep": rows.game_date.between("2026-08-01", "2026-09-30"),
+               "2024 (in training)": rows.season.eq(2024)}
+    for name, w in windows.items():
+        for lines, sub in (("main line", w & rows.main), ("every line", w)):
+            g = rows[sub]
+            if g.empty:
+                continue
+            y = g.y.to_numpy()
+            lm, lk, lb = log_loss(g.market_p_over, y), log_loss(g.p_model, y), log_loss(g.p_base, y)
+            d = lk - lm
+            out.append({"window": name, "lines": lines, "rows": len(g), "pitchers": g.pitcher.nunique(),
+                        "dates": g.game_date.nunique(), "market": lm.mean(), "model": lk.mean(), "baseline": lb.mean(),
+                        "model_minus_market_x1000": 1e3 * d.mean(),
+                        "ci95_x1000": [round(1e3 * c, 2) for c in clustered(d, g.game_date.to_numpy())],
+                        "over_rate": y.mean(), "market_mean_p": g.market_p_over.mean(), "model_mean_p": g.p_model.mean()})
+    t = pd.DataFrame(out)
+    t.to_csv(OUT / "grades.csv", index=False)
+    match = {"market_lines_2plus_books": int(len(mk)), "pitcher_name_unmatched": int(mk.pitcher.isna().sum()),
+             "matched_to_a_start": int(len(rows)), "train_starts": int(len(train)),
+             "starts_by_season": starts.groupby("season").size().to_dict(),
+             "mean_k_by_season": starts.groupby("season").k.mean().round(3).to_dict()}
+    (OUT / "summary.json").write_text(json.dumps({"match": match, "features": FEATURES, "hyperparameters": KW,
+                                                  "grades": out}, indent=1, default=str) + "\n")
+    pd.set_option("display.width", 250)
+    print(json.dumps(match))
+    print(t.round(4).to_string(index=False))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
