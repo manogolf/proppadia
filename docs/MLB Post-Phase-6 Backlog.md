@@ -1768,3 +1768,18 @@ consumers keep full verification. Open items:
     tell the model about Ohtani's ramp-up or a returning veteran's leash.
   - Kept as research inputs; not in any build. The 2025 closing-line regrade still waits
     for the 12-01 credit reset.
+- Line timing and outing length, 2026-11-20 (operator: midday vs close will not differ
+  much; most starters are pulled in the 5th-6th). Scratch `tmp/mlb_k_close_vs_midday.py`.
+  - Same starts, same line, midday quote vs closing backfill (pitch-quality model, main
+    lines): 2025 Mar 27-May 1, 879 starts: model minus midday +10.0, minus close +10.6;
+    2026, 1,938 starts: -1.3 vs -0.7. Close and midday differ by 0.5 points on average
+    and grade the same (close minus midday -0.6 both years). The midday 2025 grades stand;
+    the 12-01 closing pull is confirmation, not a correction.
+  - Starter's last inning, 2023-2026: 1st-3rd 8-11%, 4th 9-11%, 5th 26-29%, 6th 35-36%,
+    7th 14-17%, 8th+ about 3%.
+  - Gap to market by when the starter left (2025-26 main lines with an outs line, model
+    without the market's workload): 4th or earlier -1.6 (933 starts), 5th-6th +4.4 (3,787),
+    7th or later +23.7 (1,061; 62% of the total gap). The market's batters faced for the
+    deep starts is 23.7 vs the model's 23.2 (actual 25.9); with the market's workload the
+    7th+ gap drops to +5.2. Split by outcome, so descriptive: the market's edge is
+    spotting who will go deep, not who will leave early.
