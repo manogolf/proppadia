@@ -353,7 +353,7 @@ def stuff_pitches() -> pd.DataFrame:
     return pt.drop(columns=["fb_v", "fb_x", "fb_z", "description", "pitch_type", "stand"])
 
 
-def stuff_scores(pt: pd.DataFrame, game_season: pd.Series) -> pd.DataFrame:
+def stuff_scores(pt: pd.DataFrame, game_season: pd.Series, per_pitch: bool = False) -> pd.DataFrame:
     from sklearn.ensemble import HistGradientBoostingClassifier
     pt = pt.assign(season=pt.game_pk.map(game_season))
     out = []
@@ -364,12 +364,14 @@ def stuff_scores(pt: pd.DataFrame, game_season: pd.Series) -> pd.DataFrame:
         hist = pt[pt.season.between(season - 2, season - 1)]
         hist = hist.sample(min(len(hist), STUFF_TRAIN_ROWS), random_state=season)
         cur = pt[pt.season.eq(season)]
-        row = {"game_pk": cur.game_pk.to_numpy(), "pitcher": cur.pitcher.to_numpy()}
+        row = {"game_pk": cur.game_pk.to_numpy(), "pitcher": cur.pitcher.to_numpy(), "ptype": cur.ptype.to_numpy()}
         for target in ("y_whiff", "y_csw"):
             m = HistGradientBoostingClassifier(**STUFF_KW).fit(hist[STUFF_IN].to_numpy(float), hist[target].to_numpy())
             row["x" + target[2:]] = m.predict_proba(cur[STUFF_IN].to_numpy(float))[:, 1]
         out.append(pd.DataFrame(row))
     sc = pd.concat(out, ignore_index=True)
+    if per_pitch:
+        return sc
     return sc.groupby(["game_pk", "pitcher"]).agg(xwhiff_sum=("xwhiff", "sum"), xcsw_sum=("xcsw", "sum"),
                                                   xn=("xwhiff", "size")).reset_index()
 

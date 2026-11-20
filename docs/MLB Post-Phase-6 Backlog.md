@@ -1663,3 +1663,26 @@ consumers keep full verification. Open items:
   about 19,600 credits):
   `./bin/python backend/mlb/scripts/acquire_mlb_oddsapi_historical_player_props.py --start 2025-03-27 --end 2025-09-28 --markets pitcher_strikeouts --snapshot close --credit-floor 30000`
   Then regrade 2025 against these closing lines (all builds) before any new inputs.
+- Matchup test, 2026-11-20 (operator: "the market has matchup awareness that we are
+  unable to tap ... bvp pvb was not the answer"; then "Run the test";
+  `backend/mlb/scripts/research_mlb_strikeout_matchup_test.py`, output `matchup_test/`).
+  Batter whiff per pitch by group (fastball, breaking, offspeed; strictly prior, shrunk
+  with 300 pitches) against the pitcher's strictly prior group usage and expected whiff;
+  per start over the opposing starting nine: `matchup_edge` = this arsenal's expected
+  lineup whiff / the same lineup against a league-average mix. Coverage 99% of main lines.
+  - Test 1 (does the market price it): market minus model (logit) on matchup_edge, per
+    sd: 2025 -0.010 (se 0.007), 2026 April-July -0.034 (0.005). The market does not lean
+    toward arsenal matchups; if anything slightly away.
+  - Test 2 (does it help the model): +0.35 x1000 vs the pitch-quality model in 2025
+    [-2.5, 3.2], +0.40 in 2026 [-2.3, 3.4]. No gain.
+  - Test 3 (anything left): outcome on market logit and matchup_edge: 2025 -0.011 (se
+    0.030), 2026 -0.083 (0.033). No usable edge; the 2026 sign is the wrong way for a
+    matchup effect.
+  - Found instead: the opposing lineup's overall strikeout rate against the pitcher's
+    hand. Market minus model falls 0.10 logit per sd of it (se 0.006): the model leans on
+    it harder than the market does. Outcome on market logit plus that rate: +0.059 per sd
+    (se 0.020, 2025-2026; 2025 +0.069, 2026 +0.047), on the model logit +0.028 (se
+    0.021). Overs against high-strikeout lineups win more than the market prices; the
+    model already weights this about right. A candidate difference for the step-4 study,
+    not a rule; the model's own logit coefficient (0.27 in 2025, 0.60 in 2026) shows its
+    overconfidence again.
