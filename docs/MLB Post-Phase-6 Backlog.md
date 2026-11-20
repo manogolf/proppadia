@@ -1742,5 +1742,29 @@ consumers keep full verification. Open items:
   - Coverage: 74-86% of MLB starts have the pitcher in the minors within the prior three
     seasons; of the 3,473 starts without a prior MLB season, 88% have prior-season and
     95% prior- or same-season minor-league data.
-  - Next: minor-league strikeout and workload priors (level-adjusted) as inputs, then
+  - Next (done below): minor-league strikeout and workload priors (level-adjusted) as inputs, then
     regrade; the 2025 closing-line regrade still waits for the 12-01 credit reset.
+- Minor-league priors added and regraded, 2026-11-20 (operator: "Add and regrade"):
+  VALID_NO_IMPROVEMENT. `backend/mlb/scripts/research_mlb_strikeout_minor_league_priors.py`,
+  output `artifacts/analysis/model_development/mlb_pitcher_strikeouts_count_model/2026-11-20/minor_league_priors/`.
+  - Inputs, all strictly before the game: two previous seasons' minor-league K/BF,
+    walks/BF, batters per start, sample size and start share; same-season game logs
+    before the MLB date (K/BF, batters per start, last appearance's pitch count, days
+    since); the shrunk K/BF anchored on the minor-league rate instead of league average.
+  - Level translation chained through adjacent levels, seasons up to 2024 (1,039-1,181
+    pitcher pairs per step); K/BF to MLB: AAA 0.81, AA 0.68, High-A 0.59, Low-A 0.51.
+    A first run with direct level-to-MLB ratios rested on 1-6 pitchers below AA and was
+    replaced; its 2025 gain (-4.3) did not survive the fix.
+  - Main lines, log loss x1000 vs market (pitch-quality model -> with minor-league inputs):
+    2025 +16.0 -> +13.5 (change -2.5, CI -5.8 to +1.0); 2026 Apr-Jul +3.5 -> +5.6;
+    2026 Aug-Sep +8.7 -> +9.4. Starts without a previous MLB season: 2025 +36.6 -> +37.6;
+    2026 Apr-Jul -5.3 -> -4.8. Batters-faced error unchanged (2.52).
+  - Diagnosis: the no-MLB-history gap is a 2025 effect, not missing information. Those
+    starts went over 54% (market 49%, model 46%) in 2025, while the same groups favoured
+    the model in 2024 (-26.5) and 2026 (-4.8). It is split between debuts (+35.2, 50
+    pitchers) and veterans back from a full-season absence (+39.2, 21 pitchers); Woodruff
+    and Ohtani alone are about a third of the 2025 sum, and the gap sits in the quarter
+    of starts where model and market differ most (+139). Minor-league records cannot
+    tell the model about Ohtani's ramp-up or a returning veteran's leash.
+  - Kept as research inputs; not in any build. The 2025 closing-line regrade still waits
+    for the 12-01 credit reset.
