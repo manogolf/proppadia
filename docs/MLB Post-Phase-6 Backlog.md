@@ -1553,3 +1553,21 @@ consumers keep full verification. Open items:
   - Next (operator to choose; nothing run): model batters faced and strikeouts per
     batter faced separately (strikeouts as a binomial on batters faced; the workload
     part also serves outs), and train on regular starters with an opener/bulk flag.
+- Two-part structure, 2026-11-20 (operator: "Yes, try it"; same script): batters faced
+  (HGB Poisson mean, out-of-fold residual spread by predicted-mean fifth) x strikeouts
+  per batter faced (HGB rate weighted by batters faced, binomial), plus a start-share
+  input (strictly prior share of appearances that were starts).
+  - Result: **VALID_NO_IMPROVEMENT**. Main line, x1000 vs market: 2025 +14.4 [7.3, 21.2];
+    2026 April-July +4.2 [-1.8, 10.4]; August-September +14.9 [4.7, 25.5]. The shape fix
+    worked (2025 mean P(Over) 0.482 vs actual 0.492; first model 0.467) but log loss did
+    not move.
+  - Diagnosis: the model is directionally informative but overconfident. 2025 main lines
+    by model-minus-market fifth: model 14 points below market -> actual 0.468 vs market
+    0.493; model 12 points above -> actual 0.513 vs 0.494. Logistic of the outcome on both
+    logits: market 0.805 (se 0.153), model 0.145 (se 0.072): the model adds information
+    beyond the market, at about one-seventh of the confidence it shows. Model-market
+    correlation 0.49.
+  - Next (operator to choose; nothing run): audit the largest disagreements for data
+    problems (wrong or opener starter, return from injury, pitch limits); regularize the
+    model (longer windows, larger leaves) to cut overconfidence. Blending with the market
+    is the calibration-like step that needs operator approval.

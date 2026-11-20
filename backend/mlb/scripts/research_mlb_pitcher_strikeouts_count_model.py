@@ -60,6 +60,15 @@ FEATURES = ["k_bf_l5", "k_bf_season", "k_bf_prior", "k_bf_shrunk", "bf_l3", "bf_
             "pitches_l5", "whiff_l5", "whiff_season", "csw_l5", "csw_season", "chase_l5", "chase_season",
             "velo_l3", "velo_delta", "rest_days", "starts_season", "is_home", "throws_r", "opp_k_mean",
             "opp_k_weighted", "park_k_factor"]
+# Second structure (operator 2026-11-20: "Yes, try it"): batters faced x strikeouts per batter faced.
+# Batters faced: HGB mean; its spread is the out-of-fold residuals of the 2022-24 starts by
+# predicted-mean fifth (part of the model's predictive distribution, fitted on training only; no
+# calibration layer on market grades). Strikeouts given batters faced: binomial with the rate from an
+# HGB regression on K/BF weighted by BF. Both use FEATURES plus the start share.
+FEATURES2 = FEATURES + ["start_share"]
+RATE_KW = dict(loss="squared_error", max_iter=100, max_leaf_nodes=15, l2_regularization=1.0, early_stopping=False,
+               random_state=42)
+QUANTILES = np.linspace(0.01, 0.99, 50)
 
 
 def parts(table: str, columns: list[str]) -> pd.DataFrame:
@@ -161,7 +170,9 @@ def pitcher_inputs(pg: pd.DataFrame) -> pd.DataFrame:
     for c in ("k", "bf", "pitches", "whiffs", "swings", "csws", "chases", "out_zone"):
         pg[f"{c}_cum"] = gss[c].cumsum() - pg[c].fillna(0)
     pg["velo_season"] = gss.fb_v.transform(lambda x: x.shift(1).expanding().mean())
-    keep = ["game_pk", "pitcher", "k_cum", "bf_cum", "pitches_cum", "whiffs_cum", "swings_cum", "csws_cum",
+    pg["start_cum"] = gss.is_start.cumsum() - pg.is_start.astype(int)
+    pg["app_cum"] = gss.cumcount()
+    keep = ["game_pk", "pitcher", "start_cum", "app_cum", "k_cum", "bf_cum", "pitches_cum", "whiffs_cum", "swings_cum", "csws_cum",
             "chases_cum", "out_zone_cum", "velo_season", "rest_days"]
     s = s.drop(columns=["rest_days"]).merge(pg[keep], on=["game_pk", "pitcher"], how="left")
     s["starts_season"] = s.groupby(["pitcher", "season"]).cumcount()
@@ -171,10 +182,12 @@ def pitcher_inputs(pg: pd.DataFrame) -> pd.DataFrame:
     s["csw_season"] = s.csws_cum / s.pitches_cum.replace(0, np.nan)
     s["chase_season"] = s.chases_cum / s.out_zone_cum.replace(0, np.nan)
     s["velo_delta"] = s.velo_l3 - s.velo_season
-    prior = pg.groupby(["pitcher", "season"]).agg(k_p=("k", "sum"), bf_p=("bf", "sum")).reset_index()
+    prior = pg.groupby(["pitcher", "season"]).agg(k_p=("k", "sum"), bf_p=("bf", "sum"), starts_p=("is_start", "sum"),
+                                                  apps_p=("is_start", "size")).reset_index()
     prior["season"] += 1
     s = s.merge(prior, on=["pitcher", "season"], how="left")
     s["k_bf_prior"] = s.k_p / s.bf_p
+    s["start_share"] = (s.start_cum.fillna(0) + s.starts_p.fillna(0)) / (s.app_cum.fillna(0) + s.apps_p.fillna(0)).replace(0, np.nan)
     s["k_bf_shrunk"] = (s.k_cum.fillna(0) + 0.5 * s.k_p.fillna(0) + LEAGUE_K * SHRINK_PA) / (
         s.bf_cum.fillna(0) + 0.5 * s.bf_p.fillna(0) + SHRINK_PA)
     s["is_home"] = s.fielding_home.astype(float)
@@ -250,6 +263,35 @@ def clustered(diff: np.ndarray, dates: np.ndarray, n: int = 2000, seed: int = 7)
     return [float(np.quantile(est, 0.025)), float(np.quantile(est, 0.975))]
 
 
+def fit_two_part(train: pd.DataFrame):
+    x = lambda f: f[FEATURES2].astype(float).to_numpy()  # noqa: E731
+    bf_model = HistGradientBoostingRegressor(**KW).fit(x(train), train.bf.to_numpy(int))
+    rate_model = HistGradientBoostingRegressor(**RATE_KW).fit(x(train), (train.k / train.bf).to_numpy(),
+                                                               sample_weight=train.bf.to_numpy(float))
+    # Out-of-fold batters-faced residuals (each season predicted by a model fitted on the other two).
+    res = []
+    for season in sorted(train.season.unique()):
+        fit_on, held = train[train.season.ne(season)], train[train.season.eq(season)]
+        m = HistGradientBoostingRegressor(**KW).fit(x(fit_on), fit_on.bf.to_numpy(int))
+        res.append(pd.DataFrame({"mu": m.predict(x(held)), "r": held.bf.to_numpy(float) - m.predict(x(held))}))
+    res = pd.concat(res, ignore_index=True)
+    edges = np.quantile(res.mu, [0.2, 0.4, 0.6, 0.8])
+    res["bin"] = np.searchsorted(edges, res.mu)
+    spread = np.vstack([np.quantile(res[res.bin.eq(b)].r, QUANTILES) for b in range(5)])
+    return bf_model, rate_model, edges, spread
+
+
+def two_part_p_over(frame: pd.DataFrame, lines: np.ndarray, parts_) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    from scipy.stats import binom
+    bf_model, rate_model, edges, spread = parts_
+    x = frame[FEATURES2].astype(float).to_numpy()
+    mu = bf_model.predict(x)
+    p = np.clip(rate_model.predict(x), 0.02, 0.6)
+    bf = np.clip(np.rint(mu[:, None] + spread[np.searchsorted(edges, mu)]), 1, 40)
+    p_over = binom.sf(np.floor(lines)[:, None], bf, p[:, None]).mean(axis=1)
+    return p_over, mu, p
+
+
 def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     pg, pa = pitcher_games()
@@ -261,15 +303,20 @@ def main() -> int:
     model = HistGradientBoostingRegressor(**KW).fit(train[FEATURES].astype(float).to_numpy(), train.k.to_numpy(int))
     starts["lam_model"] = model.predict(starts[FEATURES].astype(float).to_numpy())
     starts["lam_base"] = starts.k_bf_shrunk * starts.bf_l5.fillna(starts.bf_season).fillna(22.0)
+    two = fit_two_part(train)
+    _, starts["bf_mu"], starts["k_rate"] = two_part_p_over(starts, np.full(len(starts), 4.5), two)
+    starts["lam_two"] = starts.bf_mu * starts.k_rate
     starts.drop(columns=[c for c in starts.columns if c.endswith("_cum")]).to_csv(OUT / "starts.csv.gz", index=False)
 
     mk = market_rows()
-    rows = mk.merge(starts[["game_pk", "game_date", "pitcher", "season", "k", "lam_model", "lam_base"]],
+    rows = mk.merge(starts[["game_pk", "game_date", "pitcher", "season", "k", "lam_model", "lam_base"] + FEATURES2],
                     on=["game_date", "pitcher"], how="inner")
     rows["y"] = (rows.k > rows.point).astype(float)
     th = np.floor(rows.point).astype(int).to_numpy()
     rows["p_model"] = poisson.sf(th, rows.lam_model.to_numpy())
     rows["p_base"] = poisson.sf(th, rows.lam_base.to_numpy())
+    rows["p_two"] = two_part_p_over(rows, rows.point.to_numpy(float), two)[0]
+    rows = rows.drop(columns=[c for c in FEATURES2 if c in rows])
     rows["main"] = rows.books.eq(rows.groupby(["game_date", "pitcher"]).books.transform("max"))
     rows.to_csv(OUT / "market_rows.csv.gz", index=False)
 
@@ -285,11 +332,15 @@ def main() -> int:
                 continue
             y = g.y.to_numpy()
             lm, lk, lb = log_loss(g.market_p_over, y), log_loss(g.p_model, y), log_loss(g.p_base, y)
-            d = lk - lm
+            lt = log_loss(g.p_two, y)
+            d, d2 = lk - lm, lt - lm
             out.append({"window": name, "lines": lines, "rows": len(g), "pitchers": g.pitcher.nunique(),
                         "dates": g.game_date.nunique(), "market": lm.mean(), "model": lk.mean(), "baseline": lb.mean(),
                         "model_minus_market_x1000": 1e3 * d.mean(),
                         "ci95_x1000": [round(1e3 * c, 2) for c in clustered(d, g.game_date.to_numpy())],
+                        "two_part": lt.mean(), "two_part_minus_market_x1000": 1e3 * d2.mean(),
+                        "two_part_ci95_x1000": [round(1e3 * c, 2) for c in clustered(d2, g.game_date.to_numpy())],
+                        "two_part_mean_p": g.p_two.mean(),
                         "over_rate": y.mean(), "market_mean_p": g.market_p_over.mean(), "model_mean_p": g.p_model.mean()})
     t = pd.DataFrame(out)
     t.to_csv(OUT / "grades.csv", index=False)
@@ -298,7 +349,7 @@ def main() -> int:
              "starts_by_season": starts.groupby("season").size().to_dict(),
              "mean_k_by_season": starts.groupby("season").k.mean().round(3).to_dict()}
     (OUT / "summary.json").write_text(json.dumps({"match": match, "features": FEATURES, "hyperparameters": KW,
-                                                  "grades": out}, indent=1, default=str) + "\n")
+                                                  "features_two_part": FEATURES2, "grades": out}, indent=1, default=str) + "\n")
     pd.set_option("display.width", 250)
     print(json.dumps(match))
     print(t.round(4).to_string(index=False))
