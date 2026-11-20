@@ -3640,7 +3640,8 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
 
 ### P2.60 SOG: listed-player gap, game lines and PP unit (research, 2026-11-16)
 
-- Status: **OPEN (research done; no shadow started)**. Operator "proceed" (SOG
+- Status: **SHADOW RUNNING 2026-11-20** (operator: "SOG PP-unit shadow", replacing the
+  2026-11-16 "Not now"; was OPEN, research done). Operator "proceed" (SOG
   work after P2.59). Read-only scripts; outputs under `artifacts/analysis/nhl/`.
 - Listed players (`research_nhl_sog_listed_players.py`,
   `sog_listed_players_2026-11-16/`): unlike Points (P2.55, about 3 points low
@@ -3696,6 +3697,22 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   +3.46 [0.71, 6.08] worse than V2); two-sided lines listed 0.6058, books
   0.6049, recipe 0.6053, V2 0.6023, market 0.6049. Reading: no gain live;
   not a contributor. The SOG PP-unit arm stays on hold.
+- **Shadow built 2026-11-20** (operator: "SOG PP-unit shadow"). Arms `SOG_PPU`
+  (`162db2c0…`, V2 inputs + PP unit) and `SOG_TOT_PPU` (`52d72ce8…`, + morning
+  game lines), `backend/nhl/sog_candidate_shadows.py`, freeze
+  `scripts/freeze_nhl_sog_candidate_shadows.py`, runner
+  `scripts/run_nhl_sog_candidate_shadows.py` (scheduled step 07, non-blocking),
+  grader `scripts/grade_nhl_sog_candidate_shadows.py`. Trained on V2's own
+  frozen frame (90,598 rows; V2's refit on it reproduces V2 exactly), so each
+  arm differs from V2 only by the added inputs; training coverage PP unit 98.9%,
+  game lines 100%. Live parity on the 11-15 post-correction run: 180 of 180
+  player-games equal on every input. 11-16..11-19 scored retrospectively from
+  the runs' own files (13 runs). First read, 4 slates, 1,000 player-games, x1000
+  vs V2: 1.5 PPU -0.65 / TOT_PPU -0.55; 2.5 -0.07 / -2.43; 3.5 +0.53 / +0.26.
+  Two-sided lines only 91 rows (market 0.6032 / V2 0.5694 / PPU 0.5658 / TOT_PPU
+  0.5652 at 1.5, 36 rows): far too few to read. Review at the 11-28 filter
+  review with the other month-end grades; no promotion without operator
+  approval (route A).
 
 ### P2.59 SOG shadow review: which shadows still earn their keep
 

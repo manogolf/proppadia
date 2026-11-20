@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""Grade the SOG candidate shadow arms against production V2 and the market (NHL Backlog P2.60).
+
+Per slate: the last daily run before the first puck drop that has arm predictions; V2 (production)
+from the same run's features; the market's median no-vig P(Over) on two-sided SOG lines (the weekly
+evaluation's cache); outcomes from the postgame reconciliation (participants). Log loss at 1.5 /
+2.5 / 3.5 for every arm and V2 on the same player-games, the paired difference (arm minus V2,
+negative = better), and on two-sided SOG lines the market's log loss beside them. Read-only.
+
+    ./bin/python backend/nhl/scripts/grade_nhl_sog_candidate_shadows.py --start 2026-11-16 --end 2026-11-28
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from scipy.stats import poisson
+
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT))
+from backend.nhl import sog_candidate_shadows as shadow  # noqa: E402
+
+KEYS = ["game_id", "player_id"]
+OUT = ROOT / "artifacts/analysis/nhl/sog_candidate_shadow_grades"
+POSTGAME = ROOT / "artifacts/operational/nhl/postgame_reconciliation"
+
+
+def log_loss(p: np.ndarray, y: np.ndarray) -> np.ndarray:
+    p = np.clip(p, 1e-6, 1 - 1e-6)
+    return -(y * np.log(p) + (1 - y) * np.log(1 - p))
+
+
+def slate_rows(day: str) -> pd.DataFrame:
+    stamp = lambda c: pd.Timestamp(re.search(r"captured_at=(\d{8}T\d{6})", str(c)).group(1), tz="UTC")  # noqa: E731
+    names = [a.name.split("=", 1)[1] for a in shadow.arms()]
+    caps = [c for c in shadow.runs_for(day)
+            if all((shadow.output_dir(day, shadow.run_id_of(c), n) / "predictions.csv").is_file() for n in names)]
+    if not caps:
+        return pd.DataFrame()
+    first = pd.to_datetime(pd.read_csv(caps[0] / "features.csv").game_start_utc, utc=True).min()
+    before = [c for c in caps if stamp(c) < first]
+    if not before:
+        return pd.DataFrame()
+    run_id = shadow.run_id_of(max(before, key=stamp))
+    frame = None
+    for n in names:
+        p = pd.read_csv(shadow.output_dir(day, run_id, n) / "predictions.csv")
+        if frame is None:
+            frame = p[KEYS + ["eligible", "production_expected_sog"]].rename(columns={"production_expected_sog": "V2"})
+        frame = frame.merge(p[KEYS + ["expected_sog"]].rename(columns={"expected_sog": n}), on=KEYS, how="left")
+    files = sorted((POSTGAME / day).glob("*/canonical_skater_outcomes.csv"))
+    if not files:
+        return pd.DataFrame()
+    o = pd.read_csv(files[-1])
+    o = o[o.participation_state.astype(str).str.upper().str.startswith("PARTICIPA")]
+    frame = frame.merge(o[KEYS + ["official_sog"]].astype("int64"), on=KEYS, how="inner")
+    return frame.assign(slate_date=day, run_id=run_id)
+
+
+def market(days: list[str]) -> pd.DataFrame:
+    from backend.nhl import two_sided_lines
+    from backend.nhl.scripts import build_nhl_weekly_model_evaluation as weekly
+    loaded: list = []
+
+    def lc():
+        if not loaded:
+            loaded.append(two_sided_lines.candidate_export.load_candidates(weekly.OPERATIONAL)[0])
+        return loaded[0]
+
+    rows = []
+    for day in days:
+        for g, p, line, mp in (weekly._cached_two_sided_keys(day, lc).get("sog") or []):
+            if mp is not None:
+                rows.append((int(g), int(p), float(line), float(mp)))
+    return pd.DataFrame(rows, columns=KEYS + ["line", "market_p_over"])
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--start", required=True)
+    ap.add_argument("--end", required=True)
+    args = ap.parse_args()
+    days = pd.date_range(args.start, args.end).strftime("%Y-%m-%d").tolist()
+    parts = [slate_rows(d) for d in days]
+    frame = pd.concat([p for p in parts if len(p)], ignore_index=True) if any(len(p) for p in parts) else pd.DataFrame()
+    if frame.empty:
+        print("NHL_SOG_CANDIDATE_GRADES=" + json.dumps({"status": "NO_GRADED_ROWS", "days": days}))
+        return 0
+    names = ["V2"] + [a.name.split("=", 1)[1] for a in shadow.arms()]
+    frame = frame.dropna(subset=names)
+    rows = []
+    for line in shadow.LINES:
+        y = (frame.official_sog > line).astype(float).to_numpy()
+        base = log_loss(poisson.sf(int(line), frame.V2.to_numpy()), y)
+        for k in names:
+            ll = log_loss(poisson.sf(int(line), frame[k].to_numpy()), y)
+            rows.append({"set": "all player-games", "line": line, "model": k, "n": len(frame), "log_loss": ll.mean(),
+                         "diff_vs_v2_x1000": 1e3 * (ll - base).mean()})
+    mk = frame.merge(market(sorted(frame.slate_date.unique())), on=KEYS, how="inner")
+    for line, g in mk.groupby("line"):
+        y = (g.official_sog > line).astype(float).to_numpy()
+        rows.append({"set": "two-sided lines", "line": line, "model": "MARKET", "n": len(g),
+                     "log_loss": log_loss(g.market_p_over.to_numpy(), y).mean()})
+        base = log_loss(poisson.sf(int(line), g.V2.to_numpy()), y)
+        for k in names:
+            ll = log_loss(poisson.sf(int(line), g[k].to_numpy()), y)
+            rows.append({"set": "two-sided lines", "line": line, "model": k, "n": len(g), "log_loss": ll.mean(),
+                         "diff_vs_v2_x1000": 1e3 * (ll - base).mean()})
+    t = pd.DataFrame(rows)
+    out = OUT / f"{args.start}_{args.end}"
+    out.mkdir(parents=True, exist_ok=True)
+    t.round(5).to_csv(out / "grades.csv", index=False)
+    summary = {"days": days, "slates_graded": int(frame.slate_date.nunique()), "player_games": int(len(frame)),
+               "two_sided_rows": int(len(mk)), "arms": names[1:], "runs": sorted(frame.run_id.unique().tolist())}
+    (out / "summary.json").write_text(json.dumps(summary, indent=1) + "\n")
+    print("NHL_SOG_CANDIDATE_GRADES=" + json.dumps({k: v for k, v in summary.items() if k != "runs"}))
+    print(t.round(4).to_string(index=False))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

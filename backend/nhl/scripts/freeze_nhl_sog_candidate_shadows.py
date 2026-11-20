@@ -1,0 +1,152 @@
+#!/usr/bin/env python3
+"""Freeze the SOG candidate shadow arms (NHL Backlog P2.60; operator 2026-11-20: "SOG PP-unit shadow").
+
+Arms (V2 recipe and hyperparameters, `sog_hgb_features.BASE_KW`, no calibration), trained on V2's own
+frozen training frame (2024-25 + 2025-26, `frozen_2026-11-15/training_frame.csv.gz`) plus:
+
+  SOG_PPU      PP unit
+  SOG_TOT_PPU  morning game lines + PP unit
+
+Training inputs are the research builders' (the same files the Points candidate arms were frozen
+on and the P2.60 research used). Checks before writing, else no arm is written:
+- the frame reproduces V2's recorded training_frame_sha256;
+- V2's recipe refit on the frame reproduces V2's frozen predictions exactly (so the arms differ from
+  V2 only by the added inputs);
+- each arm fitted twice gives identical predictions, and the saved artifact reloads to the same;
+- live parity: `sog_candidate_shadows.capture_inputs` on the 2026-11-15 run taken after the PP TOI
+  correction reproduces the research inputs for the same player-games (PP unit 99%+, game lines
+  within 0.01 goals on 99%+).
+Writes CONTRACT_ROOT/arm=<name>/contract.json and the artifact; refuses to overwrite.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+import joblib
+import numpy as np
+import pandas as pd
+from sklearn.ensemble import HistGradientBoostingRegressor
+
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT))
+from backend.nhl import points_candidate_shadows as pcs  # noqa: E402
+from backend.nhl import sog_candidate_shadows as shadow  # noqa: E402
+from backend.nhl.sog_hgb_count_model import MODEL_VERSIONS  # noqa: E402
+from backend.nhl.sog_hgb_features import BASE_KW, FEATURES  # noqa: E402
+
+V2_ID, V2_CONTRACT, V2_SHA = MODEL_VERSIONS["V2"]
+V2_DIR = V2_CONTRACT.parent
+PPU_INPUTS = ROOT / "artifacts/analysis/nhl/points_ppunit_game_scoring_2026-11-16/inputs.csv.gz"
+TOT_DIR = ROOT / "artifacts/analysis/nhl/points_game_totals_2026-11-16"
+KEYS = ["game_id", "player_id"]
+PARITY_DAY = "2026-11-15"
+FIRST_CORRECTED_CAPTURE = "20261115T200000"
+
+
+def research_inputs() -> pd.DataFrame:
+    pp = pd.read_csv(PPU_INPUTS)[KEYS + shadow.PPU]
+    team = pd.read_csv(TOT_DIR / "player_team.csv.gz")
+    gi = pd.read_csv(TOT_DIR / "game_inputs.csv.gz")
+    return team.merge(gi, on=["game_id", "team_id"], how="left").merge(pp, on=KEYS, how="outer")[KEYS + shadow.TOT + shadow.PPU]
+
+
+def v2_frame() -> tuple[pd.DataFrame, dict]:
+    contract = json.loads(V2_CONTRACT.read_text())
+    frame = pd.read_csv(V2_DIR / contract["training_frame_file"], float_precision="round_trip")
+    text = frame[KEYS + ["shots_on_goal"] + FEATURES].to_csv(index=False, float_format="%.17g")
+    if hashlib.sha256(text.encode()).hexdigest() != contract["training_frame_sha256"]:
+        raise SystemExit("SOG_CANDIDATE_V2_FRAME_SHA_MISMATCH")
+    if pcs.sha256(V2_DIR / contract["fitted_artifact"]) != V2_SHA:
+        raise SystemExit("SOG_CANDIDATE_V2_ARTIFACT_SHA_MISMATCH")
+    return frame, contract
+
+
+def fit(train: pd.DataFrame, columns: list[str]) -> HistGradientBoostingRegressor:
+    return HistGradientBoostingRegressor(**BASE_KW).fit(train[columns].astype(float).to_numpy(),
+                                                         train.shots_on_goal.to_numpy(int))
+
+
+def parity() -> dict:
+    caps = [c for c in shadow.runs_for(PARITY_DAY)
+            if c.name.split("=", 1)[1][:15] >= FIRST_CORRECTED_CAPTURE
+            and (shadow.RUNS_ROOT / shadow.run_id_of(c) / "sog_hgb_features.csv").is_file()]
+    if not caps:
+        raise SystemExit("SOG_CANDIDATE_NO_PARITY_RUN")
+    cap = caps[-1]
+    live, _ = shadow.capture_inputs(shadow.RUNS_ROOT / shadow.run_id_of(cap), cap, PARITY_DAY)
+    m = live[KEYS + shadow.PPU + shadow.TOT].merge(research_inputs(), on=KEYS, suffixes=("", "_r"), how="inner")
+    out = {"run_id": shadow.run_id_of(cap), "live_rows": int(len(live)), "rows_compared": int(len(m))}
+    for c in shadow.PPU:
+        a, b = m[c], m[f"{c}_r"]
+        out[f"{c}_equal_share"] = float((np.isclose(a, b, atol=1e-9) | (a.isna() & b.isna())).mean())
+    for c in shadow.TOT:
+        a, b = m[c], m[f"{c}_r"]
+        both = a.notna() & b.notna()
+        out[f"{c}_within_0_01_share"] = float(((a - b).abs() <= 0.01)[both].mean()) if both.any() else None
+        out[f"{c}_live_missing_share"] = float(a.isna().mean())
+    return out
+
+
+def identity(contract: dict) -> str:
+    body = {k: v for k, v in contract.items() if k != "model_identity_sha256"}
+    return hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def main() -> int:
+    frame, v2 = v2_frame()
+    v2_model = joblib.load(V2_DIR / v2["fitted_artifact"])
+    x = frame[FEATURES].astype(float).to_numpy()
+    if not np.array_equal(fit(frame, FEATURES).predict(x), v2_model.predict(x)):
+        raise SystemExit("SOG_CANDIDATE_V2_REFIT_DIFFERS")
+    train = frame.merge(research_inputs(), on=KEYS, how="left", validate="one_to_one")
+    coverage = {c: float(train[c].notna().mean()) for c in shadow.PPU + shadow.TOT}
+    check = parity()
+    ok = (check["rows_compared"] >= 150 and all(check[f"{c}_equal_share"] >= 0.99 for c in shadow.PPU)
+          and all((check[f"{c}_within_0_01_share"] or 0) >= 0.99 for c in shadow.TOT))
+    if not ok:
+        raise SystemExit(f"SOG_CANDIDATE_PARITY_FAILED:{json.dumps(check)}")
+    for name, added in shadow.ARM_INPUTS.items():
+        columns = FEATURES + added
+        d = shadow.CONTRACT_ROOT / f"arm={name}"
+        d.mkdir(parents=True, exist_ok=False)
+        first, second = fit(train, columns), fit(train.copy(), columns)
+        art = f"nhl_sog_candidate_{name.lower()}.joblib"
+        joblib.dump(first, d / art)
+        xa = train[columns].astype(float).to_numpy()
+        p1, p2, pf = (m.predict(xa) for m in (first, second, joblib.load(d / art)))
+        if not (np.array_equal(p1, p2) and np.array_equal(p1, pf)):
+            raise SystemExit(f"SOG_CANDIDATE_NOT_REPRODUCIBLE:{name}")
+        contract = {
+            "schema_version": "NHL_SOG_CANDIDATE_SHADOW_CONTRACT_V1", "arm": name, "role": "SHADOW",
+            "production_unchanged": True, "approved": "operator 2026-11-20 (\"SOG PP-unit shadow\")",
+            "feature_columns": columns, "added_inputs": added, "hyperparameters": BASE_KW,
+            "distribution": "Poisson", "calibration_layer": "NONE",
+            "training_frame": str((V2_DIR / v2["training_frame_file"]).relative_to(ROOT)),
+            "training_frame_sha256": v2["training_frame_sha256"], "training_seasons": v2["training_seasons"],
+            "training_rows": int(len(train)), "training_input_coverage": coverage,
+            "training_mean_target": float(train.shots_on_goal.mean()), "training_mean_prediction": float(p1.mean()),
+            "fitted_artifact": art, "fitted_artifact_sha256": pcs.sha256(d / art),
+            "production_reference": {"model_id": V2_ID, "fitted_artifact_sha256": V2_SHA,
+                                     "refit_reproduces_production": True},
+            "input_module": "backend/nhl/sog_candidate_shadows.py",
+            "input_module_sha256": pcs.sha256(ROOT / "backend/nhl/sog_candidate_shadows.py"),
+            "research_inputs": {"pp_unit": str(PPU_INPUTS.relative_to(ROOT)), "pp_unit_sha256": pcs.sha256(PPU_INPUTS),
+                                "game_lines": str((TOT_DIR / "game_inputs.csv.gz").relative_to(ROOT)),
+                                "game_lines_sha256": pcs.sha256(TOT_DIR / "game_inputs.csv.gz")},
+            "prior_season_pp_units": {"path": str(pcs.PRIOR_SEASON_PP.relative_to(ROOT)),
+                                      "sha256": pcs.sha256(pcs.PRIOR_SEASON_PP)},
+            "reproducibility": {"refit_runs": 2, "status": "PASS", "scored_rows": int(len(train))},
+            "live_parity": check, "evidence": "NHL Backlog P2.60",
+        }
+        contract["model_identity_sha256"] = identity(contract)
+        (d / "contract.json").write_text(json.dumps(contract, indent=2) + "\n")
+        print(name, contract["model_identity_sha256"][:8], contract["training_rows"])
+    print(json.dumps({"coverage": coverage, "parity": check}, indent=1))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

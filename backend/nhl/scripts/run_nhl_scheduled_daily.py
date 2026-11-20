@@ -135,6 +135,10 @@ def main(argv: list[str] | None = None) -> int:
         # Shadows (P2.58): Points candidate arms (game lines + PP unit) on this slate's captures; non-blocking.
         ("06_points_candidate_shadows", [PYTHON, ROOT / "backend/nhl/scripts/run_nhl_points_candidate_shadows.py",
                                          "--slate-date", slate]),
+        # Shadows (P2.60): SOG candidate arms (PP unit; game lines + PP unit) on this slate's runs; non-blocking.
+        # After step 06 so the run's Points capture (PP unit source) exists.
+        ("07_sog_candidate_shadows", [PYTHON, ROOT / "backend/nhl/scripts/run_nhl_sog_candidate_shadows.py",
+                                      "--slate-date", slate]),
     ]
     if args.dry_run:
         print(json.dumps({"slate": slate, "steps": [[str(c) for c in cmd] for _, cmd in steps]}, indent=2))
@@ -170,6 +174,8 @@ def main(argv: list[str] | None = None) -> int:
             summary["upload_csv"] = export_csv_path(ROOT / result["log"])
         elif name == "06_points_candidate_shadows" and result["exit_code"] != 0:
             summary["points_candidate_shadows_warning"] = f"shadow exit {result['exit_code']}"
+        elif name == "07_sog_candidate_shadows" and result["exit_code"] != 0:
+            summary["sog_candidate_shadows_warning"] = f"shadow exit {result['exit_code']}"
         elif name == "00_projected_lineups_trial" and result["exit_code"] != 0:
             summary["lineups_trial_warning"] = f"collector exit {result['exit_code']}"
         write()

@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""Score the SOG candidate shadow arms for every daily run of a slate (NHL Backlog P2.60).
+
+Each daily run with V2 features and a Points capture is scored once per arm; runs already scored
+are skipped. Runs as a non-blocking step of each scheduled daily run. V2 is production from the
+2026-11-15 11:30 PT run; runs before it carry V1 features and are skipped by date (first slate
+2026-11-16; 2026-11-15 is the freeze's parity day). Rescoring a past date is retrospective (that
+run's own files and that day's morning odds observation).
+
+    ./bin/python backend/nhl/scripts/run_nhl_sog_candidate_shadows.py --slate-date 2026-11-21
+    ./bin/python backend/nhl/scripts/run_nhl_sog_candidate_shadows.py --start 2026-11-16 --end 2026-11-19
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from datetime import datetime
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT))
+from backend.nhl import sog_candidate_shadows as shadow  # noqa: E402
+
+FIRST_SLATE = "2026-11-16"
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--slate-date")
+    parser.add_argument("--start")
+    parser.add_argument("--end")
+    args = parser.parse_args()
+    if args.start and args.end:
+        days = pd.date_range(args.start, args.end).strftime("%Y-%m-%d").tolist()
+    else:
+        days = [args.slate_date or datetime.now(ZoneInfo("America/New_York")).strftime("%Y-%m-%d")]
+    days = [d for d in days if d >= FIRST_SLATE]
+    results = []
+    for day in days:
+        for cap in shadow.runs_for(day):
+            try:
+                results.append({"slate_date": day, **shadow.score_run(cap, day)})
+            except Exception as error:  # one bad run never stops the others
+                results.append({"slate_date": day, "status": "ERROR", "run_id": shadow.run_id_of(cap),
+                                "error": f"{type(error).__name__}:{error}"})
+    counts = pd.Series([r["status"] for r in results]).value_counts().to_dict() if results else {}
+    print("NHL_SOG_CANDIDATE_SHADOWS=" + json.dumps({"days": len(days), "runs": len(results), **counts}))
+    for r in results:
+        if r["status"] == "ERROR":
+            print(json.dumps(r))
+    return 1 if any(r["status"] == "ERROR" for r in results) else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

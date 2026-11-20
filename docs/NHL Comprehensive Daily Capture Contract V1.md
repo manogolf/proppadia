@@ -231,6 +231,23 @@ parity (2026-11-15 post-correction capture, 180 player-games): every input equal
 correction are not scored (first slate 2026-11-16). Grader:
 `scripts/grade_nhl_points_candidate_shadows.py`. Production is unchanged; promotion follows route A.
 
+SOG candidate shadows (2026-11-20, P2.60; operator "SOG PP-unit shadow"). Arms frozen under
+`artifacts/analysis/nhl/sog_candidate_shadows_2026-11-20/arm=<name>/` (contract + HGB Poisson artifact;
+V2's recipe, hyperparameters and own training frame, 2024-25 + 2025-26; no calibration):
+`SOG_PPU` (V2 inputs + PP unit, identity `162db2c0…`) and `SOG_TOT_PPU` (V2 inputs + game lines + PP
+unit, `52d72ce8…`). The freeze requires V2's training-frame hash and an exact refit of V2 on that frame,
+so the arms differ from V2 only by the added inputs. Inputs, built by `backend/nhl/sog_candidate_shadows.py`:
+V2's features from the run's `sog_hgb_features.csv`, and the PP unit and game lines exactly as the Points
+candidate shadows build them, from the same run's Points capture (team from `is_home`). Player-games V2
+cannot score keep production's formula fallback. Live parity (2026-11-15 post-correction run, 180
+player-games): every input equal. Step `07_sog_candidate_shadows` (after step 06) scores each daily run once
+per arm (non-blocking, `sog_candidate_shadows_warning`; output
+`artifacts/operational/nhl/sog_candidate_shadows/season=<s>/slate_date=<d>/run_id=<r>/arm=<name>/`); first
+slate 2026-11-16 (11-16..11-19 scored retrospectively from the runs' own files on 2026-11-20). Grader:
+`scripts/grade_nhl_sog_candidate_shadows.py --start --end` (last run before first puck drop; log loss vs V2 at
+1.5 / 2.5 / 3.5 and on two-sided lines beside the market). Arms are local (ignored artifacts); the freeze
+script rebuilds them deterministically. Production is unchanged; promotion follows route A.
+
 Points per-minute shadow (2026-11-06, P2.46; RETIRED 2026-11-16 by operator decision: frozen on pre-correction PP TOI and superseded; step 05 removed from the scheduled run, captures and grades kept). `backend/nhl/points_per_minute_shadow.py`
 scores every Points capture of the slate once (captures already scored are
 skipped; captures without the 2026-11-01 component rates are skipped). Model:

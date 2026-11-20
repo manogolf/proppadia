@@ -1,0 +1,156 @@
+"""SOG candidate shadows (NHL Backlog P2.60; operator 2026-11-20: "SOG PP-unit shadow").
+
+Shadow arms beside production SOG (`NHL_SOG_COUNT_HGB_V2`): V2's own inputs and training frame plus
+
+- ``SOG_PPU``      the PP unit (``pp1_last_game``, ``pp1_share_last5``, ``pp_rank_last_game``);
+- ``SOG_TOT_PPU``  the PP unit and the morning game lines (``team_implied_goals``, ``game_total``,
+                   ``team_win_p``).
+
+Both inputs are built exactly as for the Points candidate shadows (`points_candidate_shadows`:
+PP unit from the capture's skater logs with the frozen previous-season tail; game lines from the
+latest non-CLOSING odds observation by 06:30 PT). For each daily run that has a Points capture
+(same run_id) the V2 inputs come from that run's ``sog_hgb_features.csv``, so the arm sees the same
+V2 features production scored. Player-games V2 cannot score (no clean history) keep production's
+formula fallback, as V2 does.
+
+Arms are frozen by ``scripts/freeze_nhl_sog_candidate_shadows.py`` under
+``CONTRACT_ROOT/arm=<name>/``. Output per run and arm:
+``OUTPUT_ROOT/season=<s>/slate_date=<d>/run_id=<r>/arm=<name>/`` (predictions.csv, summary.json).
+Nothing reads these predictions except the grader; production is unchanged.
+"""
+from __future__ import annotations
+
+import json
+import re
+from datetime import datetime, timezone
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from scipy.stats import poisson
+
+from backend.nhl import points_candidate_shadows as pcs
+from backend.nhl.sog_hgb_features import FEATURES
+
+ROOT = Path(__file__).resolve().parents[2]
+CONTRACT_ROOT = ROOT / "artifacts/analysis/nhl/sog_candidate_shadows_2026-11-20"
+RUNS_ROOT = ROOT / "backend/nhl/data/processed/daily_runs"
+OUTPUT_ROOT = ROOT / "artifacts/operational/nhl/sog_candidate_shadows"
+SCHEMA = "NHL_SOG_CANDIDATE_SHADOW_V1"
+KEYS = ["game_id", "player_id"]
+PPU, TOT = pcs.PPU, pcs.TOT
+ARM_INPUTS = {"SOG_PPU": PPU, "SOG_TOT_PPU": TOT + PPU}
+LINES = (1.5, 2.5, 3.5)
+
+
+def arms(contract_root: Path = CONTRACT_ROOT) -> list[Path]:
+    return pcs.arms(contract_root)
+
+
+def load_arm(arm_dir: Path):
+    return pcs.load_arm(arm_dir)
+
+
+def run_id_of(capture_dir: Path) -> str:
+    return re.search(r"run_id=([^/]+)", str(capture_dir)).group(1)
+
+
+def v2_inputs(run_dir: Path) -> pd.DataFrame:
+    """The run's V2 feature rows, with the feature_ prefix removed."""
+    f = pd.read_csv(Path(run_dir) / "sog_hgb_features.csv")
+    f = f.rename(columns={f"feature_{c}": c for c in FEATURES})
+    missing = sorted(set(FEATURES + KEYS + ["hgb_expected_sog", "formula_expected_sog"]) - set(f.columns))
+    if missing:
+        raise ValueError(f"SOG_CANDIDATE_V2_FEATURES_MISSING:{missing}")
+    return f
+
+
+def capture_inputs(run_dir: Path, capture_dir: Path, slate_date: str, now: pd.Timestamp | None = None
+                   ) -> tuple[pd.DataFrame, dict]:
+    """V2 inputs of the run plus the PP unit and game lines from the same run's Points capture."""
+    frame = v2_inputs(run_dir)
+    slate = pd.read_csv(Path(capture_dir) / "source_input_00_canonical_slate.csv")
+    games = slate[["game_id", "home_team_id", "away_team_id"]].drop_duplicates("game_id")
+    frame = frame.merge(games, on="game_id", how="left", validate="many_to_one")
+    if frame.home_team_id.isna().any():
+        raise ValueError("SOG_CANDIDATE_GAME_NOT_IN_CAPTURE_SLATE")
+    frame["team_id"] = np.where(frame.is_home.astype(float).eq(1), frame.home_team_id, frame.away_team_id).astype("int64")
+    frame["game_date"] = slate_date
+    logs = pd.read_csv(Path(capture_dir) / "source_input_02_official_skater_logs.csv")
+    prior = pd.read_csv(pcs.PRIOR_SEASON_PP) if pcs.PRIOR_SEASON_PP.is_file() else None
+    frame = frame.merge(pcs.pp_unit_inputs(frame, logs, prior), on=KEYS, how="left", validate="one_to_one")
+    obs = pcs.morning_observation(slate_date, now)
+    lines = pcs.game_line_inputs(games, obs)
+    frame = frame.merge(lines, on=["game_id", "team_id"], how="left", validate="many_to_one")
+    meta = {"odds_observation": str(obs.relative_to(ROOT)) if obs else None,
+            "games_with_lines": int(lines.game_id.nunique()), "games": int(games.game_id.nunique()),
+            "coverage": {c: float(frame[c].notna().mean()) for c in PPU + TOT}}
+    return frame, meta
+
+
+def score(frame: pd.DataFrame, model, columns: list[str]) -> pd.DataFrame:
+    """Arm lambda where V2 is eligible (recent TOI and the shrunk lambda present), else production's."""
+    eligible = frame.toi_avg_10.notna() & frame.shrunk_lambda_180.notna()
+    lam = frame.hgb_expected_sog.astype(float).copy()
+    if eligible.any():
+        lam.loc[eligible] = model.predict(frame.loc[eligible, columns].astype(float).to_numpy())
+    if not np.isfinite(lam).all() or lam.lt(0).any():
+        raise ValueError("SOG_CANDIDATE_LAMBDA_INVALID")
+    out = frame[KEYS + ["team_id"]].copy()
+    out["eligible"] = eligible.to_numpy()
+    out["production_expected_sog"] = frame.hgb_expected_sog.astype(float).to_numpy()
+    out["expected_sog"] = lam.to_numpy()
+    for line in LINES:
+        out[f"p_over_{str(line).replace('.', '_')}"] = poisson.sf(int(line), out.expected_sog.to_numpy())
+    return out
+
+
+def output_dir(slate_date: str, run_id: str, arm: str, output_root: Path = OUTPUT_ROOT) -> Path:
+    return (Path(output_root) / f"season={pcs.season_of(slate_date)}" / f"slate_date={slate_date}"
+            / f"run_id={run_id}" / f"arm={arm}")
+
+
+def score_run(capture_dir: Path, slate_date: str, *, runs_root: Path = RUNS_ROOT, output_root: Path = OUTPUT_ROOT,
+              contract_root: Path = CONTRACT_ROOT) -> dict:
+    """Score one daily run with every frozen arm; existing outputs are left as they are."""
+    capture_dir = Path(capture_dir)
+    run_id = run_id_of(capture_dir)
+    run_dir = Path(runs_root) / run_id
+    if not (run_dir / "sog_hgb_features.csv").is_file():
+        return {"status": "SKIPPED_NO_V2_FEATURES", "run_id": run_id}
+    todo = [a for a in arms(contract_root)
+            if not (output_dir(slate_date, run_id, a.name.split("=", 1)[1], output_root) / "summary.json").is_file()]
+    if not todo:
+        return {"status": "EXISTS", "run_id": run_id}
+    stamp = pd.Timestamp(re.search(r"captured_at=(\d{8}T\d{6})", str(capture_dir)).group(1), tz="UTC")
+    frame, meta = capture_inputs(run_dir, capture_dir, slate_date, now=stamp + pd.Timedelta(minutes=10))
+    scored = []
+    for arm_dir in todo:
+        name = arm_dir.name.split("=", 1)[1]
+        contract, model = load_arm(arm_dir)
+        missing = sorted(set(contract["feature_columns"]) - set(frame.columns))
+        if missing:
+            return {"status": "SKIPPED_INPUTS_MISSING", "missing": missing, "run_id": run_id}
+        preds = score(frame, model, contract["feature_columns"]).merge(frame[KEYS + PPU + TOT], on=KEYS, how="left")
+        out = output_dir(slate_date, run_id, name, output_root)
+        out.mkdir(parents=True, exist_ok=False)
+        preds.to_csv(out / "predictions.csv", index=False, float_format="%.10g")
+        summary = {"schema_version": SCHEMA, "arm": name, "model_identity_sha256": contract["model_identity_sha256"],
+                   "slate_date": slate_date, "run_id": run_id,
+                   "v2_features": str((run_dir / "sog_hgb_features.csv").relative_to(ROOT)),
+                   "points_capture": str(capture_dir.relative_to(ROOT)), "rows": int(len(preds)),
+                   "eligible_rows": int(preds.eligible.sum()), **meta,
+                   "contract_sha256": pcs.sha256(arm_dir / "contract.json"),
+                   "scored_at_utc": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+                   "production_unchanged": True, "database_writes": 0}
+        (out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+        scored.append(name)
+    return {"status": "SCORED", "arms": scored, "rows": int(len(frame)), "run_id": run_id}
+
+
+def runs_for(slate_date: str) -> list[Path]:
+    """The latest Points capture of each daily run for the slate."""
+    latest: dict[str, Path] = {}
+    for cap in pcs.captures_for(slate_date):
+        latest[run_id_of(cap)] = cap
+    return [latest[k] for k in sorted(latest)]
