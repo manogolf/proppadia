@@ -235,16 +235,16 @@ def name_map() -> dict[str, int]:
     return out
 
 
-def market_rows() -> pd.DataFrame:
+def market_rows(market: str = "pitcher_strikeouts") -> pd.DataFrame:
     local = pd.read_csv(LOCAL_LINES)
-    local = local[local.market.eq("pitcher_strikeouts")].assign(source="local_history")
+    local = local[local.market.eq(market)].assign(source="local_history")
     rows = []
     for f in glob.glob(str(BACKFILL / "2026" / "*" / "*__close.json")):
         j = json.load(open(f))
         e = j.get("data") or {}
         for b in e.get("bookmakers", []):
             for m in b.get("markets", []):
-                if m["key"] != "pitcher_strikeouts":
+                if m["key"] != market:
                     continue
                 for o in m["outcomes"]:
                     rows.append((Path(f).parent.name, e["commence_time"], b["key"], o.get("description"), o["name"],

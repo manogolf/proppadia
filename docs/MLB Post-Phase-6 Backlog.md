@@ -1686,3 +1686,22 @@ consumers keep full verification. Open items:
     model already weights this about right. A candidate difference for the step-4 study,
     not a rule; the model's own logit coefficient (0.27 in 2025, 0.60 in 2026) shows its
     overconfidence again.
+- Workload vs rate split, 2026-11-20 (operator: "doesn't address what the market has
+  that we don't"; then "Run the split"; `backend/mlb/scripts/research_mlb_strikeout_workload_split.py`,
+  output `workload_split/`). The same books' pitcher-outs line gives the market's workload:
+  the batters-faced centre whose outs distribution (model spread, outs = 0.70 x batters
+  faced) matches its no-vig P(Over). Hybrid = the pitch-quality model's strikeout rate
+  with the market's workload. 6,743 starts with both main lines (2025 only from July).
+  - Log loss x1000 vs market, model then hybrid: 2025 (1,481) +12.2 [2.0, 22.8] then
+    +7.2 [-2.7, 16.0]; 2026 (4,300) +5.2 [0.1, 10.1] then +2.3 [-2.3, 6.8]. The market's
+    workload closes 41% (2025) and 55% (2026) of the gap and puts the hybrid within
+    noise of the market. The workload difference explains 15-19% of the variance of
+    logit(market) - logit(model).
+  - Where the workload comes from: by market-minus-model batters faced (2025-26), when the
+    market expects 1.5-3 fewer batters it is right (actual 21.1, model 22.5, market
+    20.6; 3+ fewer: 17.4, 21.0, 16.7); when it expects more, the truth sits between
+    (actual 22.9, model 22.1, market 24.1; partly the fixed 0.70 conversion, which runs
+    0.3 batters high on average). The market's edge on workload is knowing about short
+    outings before the game (limits, health, role), as the audit found.
+  - Reading: about half of what the market has is workload, concentrated in short
+    outings; the other half is on the strikeout rate and is not yet identified.
