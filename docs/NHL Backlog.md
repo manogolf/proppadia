@@ -3515,6 +3515,24 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     them the same way as Utah (boxscores for 469 games), if the operator
     wants.
 
+### P2.63 Same-team stacked plays and opponent defence (review at month end, 2026-11-20)
+
+- Status: **DEFERRED to the 11-28/11-30 reviews; no rule or model change.** Operator
+  (2026-11-20): place every wager the filters pass through the end of the month,
+  then decide what to lean into or avoid.
+- Evidence: 2026-11-19 VAN at SEA, five Seattle unders (Wood, Samoskevich,
+  Dunn, Gaudreau Points Under 0.5; Beniers SOG Under 1.5) went 0-5, -$51, in a
+  5-1 Seattle win against the league's worst defence; the rest of the NHL
+  slate was 20-15-1, +$0.27. Plays on one team in one game are one bet on the
+  game script, not independent.
+- Already tested: opponent defence and goalie for Points (P2.39, noise
+  level), opponent goals-against proxy (P2.58 +GAME, no gain), SOG
+  defense-surprise shadow (retired 2026-11-16, worse than V2). The model
+  prices each player alone; the open question is portfolio exposure.
+- At review: from the station downloads, grade plays by how many same-side
+  plays shared a team and game (1, 2, 3+), and by opponent goals-against
+  rank; W/L by level, all then two-sided only.
+
 ### P2.62 Morning-to-afternoon market move vs the model's results (research, 2026-11-18)
 
 - Status: **OPEN, research only; no rule or model change.** Operator asked whether line
