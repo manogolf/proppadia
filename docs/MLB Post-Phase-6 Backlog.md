@@ -1809,3 +1809,19 @@ consumers keep full verification. Open items:
     the model (22.9; actual 21.7). Untested pregame candidates: the opposing lineup's
     patience (pitches per plate appearance, walk rate; our opponent inputs are strikeout
     rates only) and announced pitch limits (news, not in our data).
+- Lineup patience test, 2026-11-20 (operator: "Test lineup patience"):
+  VALID_NO_IMPROVEMENT. `backend/mlb/scripts/research_mlb_strikeout_lineup_patience.py`,
+  output `.../mlb_pitcher_strikeouts_count_model/2026-11-20/lineup_patience/`.
+  - Inputs: the opposing starting nine's pitches per plate appearance and walks plus hit
+    by pitch per plate appearance, strictly prior, vs the pitcher's hand, same recipe as
+    the opponent strikeout rate (order-weighted and plain means).
+  - Patience barely moves workload: from the least to the most patient lineup fifth
+    (3.82 -> 3.97 pitches per PA), batters faced 22.2 -> 21.7 and pitches 84.1 -> 86.0;
+    patient lineups also strike out more (correlation with opponent K rate 0.37).
+  - Main lines, log loss x1000 vs market: 2025 +16.0 -> +15.6 (change -0.4, CI -3.0 to
+    +2.0); 2026 Apr-Jul +3.5 -> +2.6; Aug-Sep +8.7 -> +12.9. Where the market expects the
+    shortest outings the model's batters faced barely moves (2025: 22.7 -> 22.6; market
+    21.5, actual 21.5). Lineup patience is not the market's short-outing information.
+  - Operator question, same day: do high-strikeout pitchers last longer? Barely. By
+    pregame K rate fifth (2023-26), batters faced 21.9 (lowest) vs 22.3 (highest), while
+    pitches rise 83.4 -> 88.9 (3.81 -> 3.99 per batter); the pitch count caps the gain.
