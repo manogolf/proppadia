@@ -1705,3 +1705,27 @@ consumers keep full verification. Open items:
     outings before the game (limits, health, role), as the audit found.
   - Reading: about half of what the market has is workload, concentrated in short
     outings; the other half is on the strikeout rate and is not yet identified.
+- Hits-allowed miss anatomy, 2026-11-20 (operator: "last season the pipeline captured
+  predicted vs actual hits allowed ... understanding what contributed to over and under
+  misses might be a good starting point"; `backend/mlb/scripts/research_mlb_hits_allowed_miss_anatomy.py`,
+  output `artifacts/analysis/model_development/mlb_hits_allowed_miss_anatomy/2026-11-20/`).
+  The hits-environment pipeline's last pregame row per starter (snapshots 2026-06-17..
+  09-27; the earlier backfill was not pregame and is excluded), joined to the start's
+  Statcast plate appearances: 1,956 starts, 1,696 with a line.
+  - The pipeline's expectation: MAE 1.78 hits vs the line's 1.69; it averaged 0.25 hits
+    below the line and 0.21 below actual; on the right side of the line 50.2% of the
+    time (no skill against the line).
+  - Each miss = workload ((actual - expected batters faced) x expected hits per batter;
+    expected batters faced from the strikeout work's workload model) + contact amount
+    (balls in play beyond the league share, at the league expected-hit value) + contact
+    quality (Statcast expected hits beyond that) + luck (hits - expected hits). Share of
+    miss variance: luck 40%, contact quality 34%, contact amount 13%, workload 12%.
+  - Over-misses (426, 2+ more hits): +3.3 = workload 0.25 + amount 0.40 + quality 1.29 +
+    luck 1.39; 1.1 fewer strikeouts than expected; 1.04 home runs (vs 0.70 typical).
+    Under-misses (309): -3.1 = workload -0.59 (19.2 batters vs 21.6 expected) + amount
+    -0.39 + quality -0.96 + luck -1.14; 0.7 more strikeouts. Strikeout shortfall vs
+    contact amount: correlation -0.76.
+  - Reading: about 40% is batted-ball luck no model will predict; the predictable part
+    is contact quality (34%), then strikeouts (through contact amount) and short
+    outings, both already central to the strikeout work. Hits allowed should be built
+    on the strikeout and workload pieces, with contact quality as its own input.
