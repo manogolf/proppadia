@@ -1504,3 +1504,15 @@ consumers keep full verification. Open items:
   - Consequence: the first strikeout test can train on 2022-2024 and test on the full
     2025 season against two-sided lines without any new data; 2026 April-July is a
     second out-of-sample check.
+- Success criteria, approved by the operator 2026-11-20 before any training:
+  1. Parity: on 2025 two-sided strikeout lines (2+ books), the model's log loss is no
+     worse than the market's median no-vig price (95% date-clustered interval of the
+     difference includes zero or is below it).
+  2. Beats the market: that interval is entirely below zero.
+  3. Confirmation: the same holds on 2026 April-July lines.
+  4. Only then the differences study (where model and market disagree; whether those
+     plays won more than their price). No calibration layer. A miss is recorded as
+     VALID_NO_IMPROVEMENT and diagnosed before anything else is tried.
+- Data rule (operator 2026-11-20): complete every data backfill before any build.
+  For NHL the source had to be revisited more than once; once the dataset is built
+  it grows slate by slate, not from history. Get everything needed first.
