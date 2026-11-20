@@ -1492,7 +1492,8 @@ consumers keep full verification. Open items:
 - Phase 1 audit, 2026-11-20 (scratch `tmp/mlb_k_line_audit.py`, read-only):
   - Prop lines in `backend/mlb/exports/odds_history` (592 dates, 2024-03-28..2026-10-29),
     pregame quotes only (2024-25 files have no capture time; each market's
-    `last_update` before first pitch is used, so those are close to closing prices).
+    `last_update` before first pitch is used). Corrected 2026-11-20 by the diligence
+    check below: these are one midday snapshot a day, not closing prices.
     Pitcher strikeouts, two-sided lines quoted by 2+ books: about 2,000-2,500 a month
     in 2024 and 2025 (2-3 books median, about 190 pitchers a month); 2026 April-May
     mostly one book, June on 5-6 books, August-September thin (about 150-280). Outs
@@ -1610,3 +1611,30 @@ consumers keep full verification. Open items:
     support. Next (operator to choose): regularization chosen on an inner validation
     season (fit 2022-2023, validate on 2024 lines), then refit 2022-2024 and test 2025
     once.
+- Diligence before any tuning, 2026-11-20 (operator: "are you rushing to tuning before
+  diligence?" then "Run the checks"; scratch `tmp/mlb_k_diligence.py`,
+  `tmp/mlb_k_quote_age.py`):
+  1. Outcome: strikeouts counted from Statcast plate appearances match official box
+     scores on 98.4-98.7% of starts (Retrosheet 2022-2025 where matched, StatsAPI 2026);
+     the misses are `strikeout_double_play`, which the plate-appearance `strikeout` flag
+     leaves at 0 (about 125 a season; starts average 0.016 strikeouts low). A real but
+     small defect (about a third of the 1.7% level gap); to fix in the next build.
+  2. Market: the 2024-25 local history is one snapshot a day (last update 14:00-22:00
+     UTC). Each book's last quote before first pitch is a median 6.8 hours old (10%:
+     2.8 h, 90%: 10.3 h), so 2025 is graded against a midday line, not the close; the
+     2026 backfill is the close, so 2026 windows mix both. Over and Under always come
+     from the same update; 54 same-update price conflicts; names: only Luis Castillo and
+     Luis Ortiz are ambiguous and both match their starts.
+  3. Simple models are worse, not better (2025 main line, x1000 vs market): Poisson GLM
+     on seven inputs +18.6 [11.8, 25.7]; shrunk rate x expected batters faced, binomial,
+     +37.9; boosted two-part +14.4. The boosted model earns its complexity.
+  4. Era: training on 2023-2024 only (pitch clock) is no better: two-part +17.8, GLM
+     +18.3.
+  - Correction to the previous reading: not overfitting. Every model, the simple GLM
+    included, differs from the market by the same amount (sd 9.5-9.7 points on 2025
+    main lines), so tuning would not close the gap. The market holds information none
+    of these inputs carry; the model's disagreements still add to the market
+    (logistic 0.145, se 0.072). Candidate sources already in hand (operator to choose):
+    pitch quality from pitch physics (velocity, movement, extension, spin by pitch
+    type), team and manager workload norms, home-plate umpire, catcher framing; plus a
+    morning-line grade so 2025 and 2026 compare like with like.
