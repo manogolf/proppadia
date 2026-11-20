@@ -1867,3 +1867,24 @@ consumers keep full verification. Open items:
   - Reading: batter side, and it is data we hold but do not use: opposing lineup hitting
     quality. Next test: lineup wOBA / expected wOBA vs the pitcher's hand (strict prior,
     order-weighted) and a park run factor as workload inputs.
+- Lineup hitting and park test, 2026-11-20 (operator: "opposing lineup hitting quality is a
+  matchup item, test"; "look at pitchers parks"): VALID_NO_IMPROVEMENT.
+  `backend/mlb/scripts/research_mlb_strikeout_lineup_hitting.py`, output
+  `.../mlb_pitcher_strikeouts_count_model/2026-11-20/lineup_hitting/`.
+  - Inputs, strictly prior: opposing nine's wOBA and expected wOBA vs the pitcher's hand
+    (opponent-K recipe, order-weighted and plain); game park wOBA factor, mean of up to
+    three previous seasons (2026: SEA 0.918, CLE 0.962, SF 0.967 ... BOS 1.039, COL 1.122);
+    the pitcher's own home park factor.
+  - Main lines, log loss x1000 vs market: 2025 +16.0 -> +14.8 (change -1.2, CI -4.0 to
+    +1.5); 2026 Apr-Jul +3.5 -> +3.2; Aug-Sep +8.7 -> +13.6 (worse, CI +1.2 to +8.8).
+    Where the market expects the shortest outings, 2025 again improves (-10.4, CI -20.1
+    to -1.4) and 2026 does not (Apr-Jul +2.3, Aug-Sep +6.1). Top-fifth lineups: no gain.
+  - Workload by park, batters faced (actual / model / market): Rockies starters 2025
+    22.2 / 22.0 / 21.4, 2026 Apr-Jul 22.2 / 22.2 / 21.3; at Coors 2025 22.8 / 22.1 / 21.8;
+    pitcher's parks 2025 22.2 / 22.4 / 22.9, 2026 Apr-Jul 22.8 / 22.7 / 23.3. The market
+    shortens Rockies and Coors starts and lengthens pitcher's-park starts more than
+    happens; the model is closer. A workload difference in the model's favour, for the
+    differences study once parity is reached (Rockies starters 2026 Apr-Jul: model beats
+    the market, -19.5 log loss, 96 starts, CI includes zero).
+  - The opposing-offense effect is real but small (0.12 batters per sd) and does not move
+    the grade. Five workload input sets tested; none reaches parity on 2025.
