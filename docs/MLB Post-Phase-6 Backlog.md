@@ -1825,3 +1825,24 @@ consumers keep full verification. Open items:
   - Operator question, same day: do high-strikeout pitchers last longer? Barely. By
     pregame K rate fifth (2023-26), batters faced 21.9 (lowest) vs 22.3 (highest), while
     pitches rise 83.4 -> 88.9 (3.81 -> 3.99 per batter); the pitch count caps the gain.
+- Workload caps test, 2026-11-20 (operator: "Test workload caps"): VALID_NO_IMPROVEMENT.
+  `backend/mlb/scripts/research_mlb_strikeout_workload_caps.py`, output
+  `.../mlb_pitcher_strikeouts_count_model/2026-11-20/workload_caps/`.
+  - Inputs, strictly prior, in batters faced (MLB + minor leagues): this season before the
+    game (minor-league game logs included), last season, the highest earlier season (MLB
+    from 2021 only, so veterans' pre-2021 highs are missing), ratios to both, pace to the
+    season's end against the high, and day of season. Coverage 95-100%.
+  - Descriptive (2023-26): past the earlier high, starts shorten a little (100-120%: 21.6
+    batters; over 120%: 21.1; under 100%: 21.8-22.0), and recent starts already show it
+    (last-5 average 21.9-22.4), which the model has.
+  - Main lines, log loss x1000 vs market: 2025 +16.0 -> +15.0 (change -1.0, CI -4.1 to
+    +2.1); 2026 Apr-Jul +3.5 -> +3.2; Aug-Sep +8.7 -> +9.5; 2025-26 Aug-Sep +14.7 -> +15.2.
+    Where the market expects the shortest outings: 2025 -10.6 (CI -20.9 to +0.2), not
+    repeated in 2026 (Apr-Jul +3.9, Aug-Sep +2.1).
+  - Four workload input sets now tested (minor-league priors, leash, lineup patience,
+    caps), none closes the gap. The market's short-outing information is not in data we
+    hold; announced limits and team news are the remaining explanation.
+  - For reference, the workload split's hybrid (our strikeout rate, the market's outs-line
+    workload) already meets criterion 1 on starts with an outs line: 2025 +7.2 [-2.7, 16.0]
+    (1,481 starts), 2026 +2.3 [-2.3, 6.8] (4,300). Using the market's workload is a design
+    choice for the operator, not adopted.
