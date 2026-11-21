@@ -2279,3 +2279,10 @@ consumers keep full verification. Open items:
     (weight about a quarter) -- hits carry more luck. Hits allowed reaches parity only
     through the blend and shows no edge; parked as a parity-level model. Strikeout and
     workload (outs) work carries more promise.
+- DECISION 2026-11-21 (operator: "reaching parity with the market is great. when active
+  remove bad wagers and you're now better than market. park hits."): hits allowed PARKED at
+  parity -- relative + calendar model with the walk-forward market blend (shrink weight
+  about 0.25). Operator's intent for live use: filter out bad wagers (as with the NHL watch
+  and the regular-start rule). Filters to be defined before grading and tested
+  walk-forward on held-out seasons, so a filter's gain is not chosen after the fact. Next
+  MLB step: pitcher outs once the December outs-line backfill is complete.
