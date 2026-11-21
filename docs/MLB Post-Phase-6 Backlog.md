@@ -2211,3 +2211,20 @@ consumers keep full verification. Open items:
     2026 +7.4 [3.3, 11.4]. The hit inputs help (about 3.5 points) but parity is not met;
     2026 is the hardest season. VALID_NO_IMPROVEMENT against the criterion; next: diagnose
     (workload vs hit rate, as for strikeouts).
+- Hits-allowed gap diagnosis, 2026-11-21 (operator: "Diagnose hits gap"). Scratch
+  `tmp/mlb_hits_diag.py`.
+  - Against outcomes (lined starts, walk-forward): slope of hits on predicted 0.88 (2024),
+    0.98 (2025), 0.96 (2026); hit-rate slope 0.91-1.01; spread right (variance ratio
+    0.97-1.00; given actual batters faced 1.02-1.07). The model runs high: predicted 5.16 /
+    5.10 / 5.02 hits vs actual 5.07 / 5.02 / 4.94; its hit rate on regular starts 0.2248 vs
+    the market's 0.2204; worst in September (+0.24 / +0.29 hits 2024 / 2025). League hits
+    per PA are flat (0.216-0.222, 2021-26).
+  - Departure split (regular starts, market workload from the outs line): workload 0.15
+    (se 0.11), hit rate 0.26 (0.08); per season hit rate 0.18 / 0.51 / 0.19. Both mostly
+    noise next to the market -- weaker than strikeouts (rate 0.56).
+  - Actual hit rate on the model's rate and the market-implied rate together (all lined
+    starts): model 0.54 (se 0.07), market 0.44 (0.05). The model carries real information
+    but its departures are noisy; hits carry more luck than strikeouts (40% of last
+    season's misses).
+  - Candidate fixes: the level (the model about 2% high on hit rate, most in September);
+    then the combination with the market, as for strikeouts.
