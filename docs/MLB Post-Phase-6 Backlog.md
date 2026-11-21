@@ -2052,3 +2052,24 @@ consumers keep full verification. Open items:
     54.4% (2,443), lean 6+ points 54.6% (1,195); 2026 52.8% (4,300), lean 3+ 54.3%
     (2,862), lean 6+ 57.1% (1,716); the no-vig market priced the model's side at 50.3-50.6%.
     Measurement, not a staking rule.
+- Walk-forward blend test, 2026-11-20 (operator: "Approve blend test" -- a test; nothing
+  adopted). `backend/mlb/scripts/research_mlb_strikeout_blend_test.py`, output
+  `.../mlb_pitcher_strikeouts_count_model/2026-11-20/blend_test/`. Weights fitted only on
+  earlier seasons (2025 <- 2024, 2026 <- 2024-25); graded on regular starts' main lines.
+  - Primary (shrink toward the market, logit p = logit market + w x (logit model - logit
+    market), fitted on regular starts): w 0.44 (2025), 0.43 (2026). Minus market x1000:
+    2025 -2.9 [-7.0, 1.4] (1,481), 2026 -2.9 [-4.9, -0.9] (4,300), pooled -2.9 [-4.9, -1.1];
+    the model alone +2.0 / -0.2 / +0.3. Criterion 2 (beats the market) is met on 2026 and
+    pooled; 2025 alone has an interval crossing zero.
+  - Other forms agree: shrink fitted on every main line (w 0.23-0.24) pooled -2.2 [-3.2,
+    -1.2], 2025 -2.3 [-4.4, -0.1]; three-parameter logistic -2.1 to -2.3 pooled.
+  - W/L of the blend's side, regular starts 2025-26 (half-point main lines, all two-sided):
+    all 53.4% (5,781); lean 2+ points 55.3% (3,094); lean 4+ 56.7% (1,337). All books
+    (best two-sided price on the side) break-even 52.0-52.2%. BetOnline two-sided: all
+    53.3% (4,880, break-even 53.6%), lean 2+ 55.1% (2,635, 53.8%), lean 4+ 57.1% (1,152,
+    53.7%). By season, lean 4+: 2025 56.3% (423), 2026 56.9% (914); BetOnline 55.9% / 57.8%.
+    The best-of-ten-books price is a line-shopping ceiling; 2025 quotes are midday, 2026
+    closing.
+  - The blend is a calibration-type layer: tested with approval, NOT adopted. The cause
+    behind it is the model's overconfidence on its departures from the market (about
+    twice too large); fixing that in the model is the alternative to adopting the layer.
