@@ -328,6 +328,7 @@ STUFF_IN = ["ptype", "release_speed", "pfx_x", "pfx_z", "release_spin_rate", "re
             "release_pos_z", "spin_axis", "same_side", "d_velo", "d_pfx_x", "d_pfx_z"]
 STUFF_KW = dict(max_iter=150, max_leaf_nodes=31, learning_rate=0.1, early_stopping=False, random_state=42)
 STUFF_TRAIN_ROWS = 800_000
+STUFF_FIRST_SEASON = 2022   # first season scored; earlier seasons are history only (2019 on the 2018-2026 platform v3)
 FEATURES4_ADD = ["xwhiff_season", "xwhiff_l3", "xwhiff_prior", "xcsw_season", "xcsw_l3", "xcsw_prior"]
 
 
@@ -359,7 +360,7 @@ def stuff_scores(pt: pd.DataFrame, game_season: pd.Series, per_pitch: bool = Fal
     out = []
     for season in sorted(pt.season.dropna().unique()):
         season = int(season)
-        if season < 2022:
+        if season < STUFF_FIRST_SEASON:
             continue
         hist = pt[pt.season.between(season - 2, season - 1)]
         hist = hist.sample(min(len(hist), STUFF_TRAIN_ROWS), random_state=season)

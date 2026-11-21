@@ -1961,3 +1961,22 @@ consumers keep full verification. Open items:
     `rsync -a --partial --stats "/Volumes/ACASIS 1/proppadia_mlb_external_backup_v1/statcast/raw/" backend/mlb/data/external/statcast/raw/`
     (macOS rsync has no `--info=progress2`; the older backup note's "NO NAME" volume is not
     mounted on this Mac).
+- Added-history test, 2026-11-20 (operator: "Run the 2019 test"): VALID_NO_IMPROVEMENT;
+  training stays 2022 onward. `backend/mlb/scripts/research_mlb_strikeout_history_2019.py`
+  (inputs rebuilt on v3, pitch quality scored from 2019 via the new
+  `STUFF_FIRST_SEASON` setting, default 2022 unchanged), output
+  `.../mlb_pitcher_strikeouts_count_model/2026-11-20/history_2019/`; scratch
+  `tmp/mlb_history_2019_only.py`. Walk-forward chosen settings; 2020 and the 414 seven-inning
+  doubleheader starts (2020: 178, 2021: 236) never train.
+  - x1000 vs market (A 2022+ | B 2021+ | C 2019 + 2021+ | D 2019 + 2022+):
+    2024 +11.3 | +10.7 | +9.1 | +9.2; 2025 +11.5 | +11.1 | +10.3 | +11.6;
+    2026 +1.7 | +3.3 | +2.6 | +2.0.
+  - Paired against A: D (2019 alone) 2024 -2.1 [-4.5, 0.3], 2025 +0.1, 2026 +0.3; B (2021)
+    2026 +1.6 [0.1, 2.9], worse; C 2024 -2.2, 2025 -1.1, 2026 +0.9, all three seasons -0.8
+    [-2.1, 0.5]. The agreed rule (keep 2019 only if 2024 and 2025 improve) is not met by
+    2019 alone; every change is within about 2 points and none closes 2025.
+  - On v3 the A grades move slightly from the v2 retrain (2024 +10.2 -> +11.3, 2025
+    +11.2 -> +11.5, 2026 +1.5 -> +1.7): 2022's pitch-quality model now also learns from
+    2020. Within noise; the 2022-2026 candidate stays as fitted on v2.
+  - 2018-2020 stay as history (prior seasons, pitch-quality fits); more seasons are not
+    the route to 2025 parity.
