@@ -147,7 +147,7 @@ If the question is “what is the active runtime path right now?”:
   - `proppadia_repo_archive/venv/`: the old November 2025 Python environment (the repo runs `.venv`).
   - `proppadia_repo_archive/artifacts/analysis/model_development/mlb_ubo5_total_bases_15_live_platform_certification/`: the decommissioned UBO5 / TB1.5 certification outputs.
   - `proppadia_repo_archive/tmp/`: the 365 scratch items untouched since before 2026-11-01 (list in `tmp/move_to_drive_list.txt`).
-  - Kept local on purpose, to copy to the drive before any rebuild or when space is needed: `backend/mlb/data/external/retrosheet/` (11 GB), `backend/mlb/data/external/statsapi/raw/` (1.8 GB), `artifacts/ops/mlb_public_game_moneyline_sources/` and `_history_schedules/` (10 GB, the paused MLB moneyline daily lane).
+  - Kept local on purpose while MLB models are still being evaluated and rebuilt (operator, 2026-11-21): they are rebuild inputs; move them to the drive once model building settles: `backend/mlb/data/external/retrosheet/` (11 GB), `backend/mlb/data/external/statsapi/raw/` (1.8 GB), `artifacts/ops/mlb_public_game_moneyline_sources/` and `_history_schedules/` (10 GB, the paused MLB moneyline daily lane).
 - `docs/MLB Cutover Checklist.md`: final checklist to restore MLB site functionality.
 - `docs/Prediction UX Unification Draft.md`: draft plan to unify MLB/NHL prediction UX into a shared research workspace model.
 - `docs/Frontend Bundle Optimization Plan.md`: cautious phased frontend bundle-size reduction plan with nav stability guardrails and follow-up nav backlog.
