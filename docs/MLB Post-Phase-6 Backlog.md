@@ -1936,3 +1936,23 @@ consumers keep full verification. Open items:
   vs 2025's +13.2). History alone would need several more seasons to close 2025's +11;
   normalized v2 starts in 2021 (2022 is the first season with a prior season), Statcast
   exists from 2015.
+- Backfill 2018-2020, 2026-11-20 (operator: "Backfill 2018-2020"; 2020 and 2021's special
+  conditions are agreed special situations).
+  - Statcast (`acquire_mlb_statcast_chunks.py`, 3-day chunks, free): 2018 724,452 pitches
+    (63 chunks), 2019 735,090 (65), 2020 264,262 (23); all validated, largest chunk
+    14,358 rows (cap 25,000). Raw about 1.0 GB under `statcast/raw/2018-2020`.
+  - StatsAPI transactions 2017-10 to 2020-12 (`acquire_mlb_statsapi_transactions.py`).
+  - Platform rebuilt to `backend/mlb/data/external/normalized/v3/` with
+    `--first-retrosheet-season 2018` (344 s): 6.0 M pitches, 1.54 M plate appearances,
+    20,330 games. Every 2021-2026 table partition has the same row count as v2; v2 is kept
+    for the results recorded on it.
+  - Box-score check, starters matched to Retrosheet (about 83-84% match by exact game;
+    doubleheaders stay candidates, as in 2021): strikeouts exact on 100% of matched starts
+    2018-2021, batters faced exact on 96.0-97.4% (mean +0.03).
+  - Seven-inning doubleheaders: Retrosheet `gameinfo.innings` = 7 on 111 games in 2020 and
+    121 in 2021 (none 2022). To flag in the build.
+  - Agreed use (operator 2026-11-20): 2020 is history only (prior season for 2021), never
+    training rows; 2019 is tested as added training and kept only if 2024 and 2025 improve;
+    2018 serves as 2019's prior season.
+  - Storage: research reads only `normalized/`; raw Statcast (about 4 GB) can move to the
+    external backup drive after this build and return for a rebuild.
