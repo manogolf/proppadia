@@ -2300,3 +2300,25 @@ consumers keep full verification. Open items:
     the blend beats the market most (early-season and returning pitchers, where the model's
     priors are strongest). The pre-registered rule kept us from removing good wagers. No
     strikeout filters beyond the regular-start rule.
+- Live strikeout scoring path, stage 1 (replay), 2026-11-21 (operator: "agreed with order.
+  proceed"). `backend/mlb/scripts/score_mlb_strikeout_blend_slate.py` (output
+  `artifacts/analysis/mlb/strikeout_blend_slates/<date>/`): reads the day's live Odds API
+  snapshots (`backend/mlb/exports/odds_history/<date>/odds_*.json`, the five daily captures),
+  the latest pregame snapshot per event, main strikeout line and median no-vig P(Over),
+  regular start = main outs line from 2+ books; applies the saved candidate (or the
+  walk-forward fit) and the blend; writes the slate with lean and side.
+  - Parity: 2025-08-15 replay (walk-forward fit, w 0.441) matches the research rows on all
+    22 regular starts -- same main points, market and model probabilities identical, blend
+    within 3e-6 (rounded w). The saved candidate (w 0.4752) runs end to end (2026-09-15).
+  - Found: the live capture thinned after 2026-08: strikeout lines for 19-26 pitchers a day
+    Apr-Jul, 9.5 in Aug, 6.0 in Sep, 3.0 in Oct (consistent with the production slate output
+    stopping 2026-08-03; the 2026 research used the closing backfill, unaffected). The
+    capture must be checked and restored before 2027 use.
+  - Found: `backend/mlb/shared/mlb_api_v2.py` `fetch_schedule_by_date` requests the schedule
+    without `hydrate=probablePitcher`, so probable starter IDs can be empty (the predictions
+    builder has a fail-open fallback for it). Logged, not changed.
+  - Stage 2 (before 2027): inputs for unplayed games (probable starters with the hydrate;
+    posted or projected lineups; a daily Statcast refresh of the normalized platform; a
+    placeholder start row so strictly-prior features build the same way), and append-only
+    prediction / outcome ledgers on the DH-forward pattern
+    (`run_mlb_dh_forward_capture.py` / `run_mlb_dh_forward_grade.py`) for paper tracking.
