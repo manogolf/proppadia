@@ -138,8 +138,8 @@ def p_over_relative(frame, parts_, feats):
     return binom.sf(np.floor(frame.point.to_numpy(float))[:, None], bf, p[:, None]).mean(axis=1), mu, p
 
 
-def main() -> int:
-    OUT.mkdir(parents=True, exist_ok=True)
+def build() -> tuple[pd.DataFrame, pd.DataFrame, dict]:
+    """Starts with every input above, the hits market rows (main lines 2024-26) and the newcomer prior."""
     starts = pd.read_csv(k.OUT / "starts.csv.gz")
     starts["pitcher"] = starts.pitcher.astype("int64")
     starts, _ = hm.milb.add_minor_league_inputs(starts)
@@ -165,6 +165,22 @@ def main() -> int:
     starts = starts.merge(nw, on=["game_pk", "fielding_home"], how="left")
     ok = starts.k_bf_shrunk.notna() & starts.hits.notna()
     starts["league_ref"] = league_starter_rate(starts)
+    mk = k.market_rows("pitcher_hits_allowed")
+    mk = mk[mk.pitcher.notna()].copy()
+    mk["pitcher"] = mk.pitcher.astype("int64")
+    mk["game_date"] = pd.to_datetime(mk.game_date)
+    mk = mk[mk.books.eq(mk.groupby(["game_date", "pitcher"]).books.transform("max"))].drop_duplicates(["game_date", "pitcher"])
+    allf = sorted(set(hm.BASE + hm.HIT + CAL + RACE + NEW))
+    rows = mk.merge(starts[["game_pk", "game_date", "pitcher", "season", "hits", "bf", "league_ref"] + allf], on=["game_date", "pitcher"], how="inner")
+    rows = rows[rows.season.isin([2024, 2025, 2026]) & rows.hits.notna()].reset_index(drop=True)
+    rows["y"] = (rows.hits > rows.point).astype(float)
+    return starts, rows, prior
+
+
+def main() -> int:
+    OUT.mkdir(parents=True, exist_ok=True)
+    starts, rows, prior = build()
+    ok = starts.k_bf_shrunk.notna() & starts.hits.notna()
     base = hm.BASE + hm.HIT
     variants = {"base": base, "+ calendar": base + CAL, "+ race": base + RACE, "+ newcomers": base + NEW, "+ all": base + CAL + RACE + NEW,
                 "relative": base, "relative + calendar": base + CAL}
@@ -172,15 +188,6 @@ def main() -> int:
     res = {"newcomer_prior_2022_23": prior, "coverage_2024_2026": {c: round(float(cov[c].notna().mean()), 3) for c in CAL + RACE + NEW},
            "grades": [], "bias_by_month": {}}
     print(json.dumps({"newcomer_prior": prior, "coverage": res["coverage_2024_2026"]}), flush=True)
-    mk = k.market_rows("pitcher_hits_allowed")
-    mk = mk[mk.pitcher.notna()].copy()
-    mk["pitcher"] = mk.pitcher.astype("int64")
-    mk["game_date"] = pd.to_datetime(mk.game_date)
-    mk = mk[mk.books.eq(mk.groupby(["game_date", "pitcher"]).books.transform("max"))].drop_duplicates(["game_date", "pitcher"])
-    allf = sorted(set(base + CAL + RACE + NEW))
-    rows = mk.merge(starts[["game_pk", "game_date", "pitcher", "season", "hits", "bf", "league_ref"] + allf], on=["game_date", "pitcher"], how="inner")
-    rows = rows[rows.season.isin([2024, 2025, 2026]) & rows.hits.notna()].reset_index(drop=True)
-    rows["y"] = (rows.hits > rows.point).astype(float)
     for v, feats in variants.items():
         col = "p_" + v
         for s in (2024, 2025, 2026):

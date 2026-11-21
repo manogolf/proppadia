@@ -2250,3 +2250,16 @@ consumers keep full verification. Open items:
   - Reading: the level was real and is fixed by the relative target, but it was a small
     part of the gap; the rest is the noisy hit-rate departures (right about 26% of the
     way). Next: the walk-forward market blend for hits, on relative + calendar.
+- Hits without 2023 (shift-ban season), 2026-11-21 (operator: "did we look at results with
+  2023 removed?"). `backend/mlb/scripts/research_mlb_pitcher_hits_without_2023.py` (output
+  `.../2026-11-21/without_2023/`; `research_mlb_pitcher_hits_level_fix.py` now has a
+  reusable `build()`). A fit needs 2+ training seasons (out-of-fold workload spread), so
+  without 2023 grades 2025-26 and post-ban only grades 2026.
+  - Base hit rate, x1000 vs market (bias in hits): all 2025 +4.3 (+0.077), 2026 +6.8
+    (+0.072); without 2023 2025 +3.4 (+0.035), 2026 +6.7 (+0.041), pooled +5.0 vs +5.5
+    (change -0.51 [-1.53, 0.51]); post-ban only 2026 +7.0 (+0.059).
+  - Relative + calendar: all pooled +5.10 (bias +0.005); without 2023 +4.97 (-0.017;
+    change -0.13 [-1.17, 0.91]); post-ban only 2026 +6.9.
+  - Reading: dropping 2023 halves the base model's bias, as expected, but the relative
+    target already removes it; neither changes the gap materially. 2023 stays in training
+    (the relative target handles its level); the gap is not a training-era problem.
