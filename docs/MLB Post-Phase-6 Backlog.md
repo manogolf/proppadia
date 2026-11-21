@@ -2228,3 +2228,25 @@ consumers keep full verification. Open items:
     season's misses).
   - Candidate fixes: the level (the model about 2% high on hit rate, most in September);
     then the combination with the market, as for strikeouts.
+- Hits level fix, 2026-11-21 (operator: late season is the playoff race and expiring
+  contracts; "fix level"). `backend/mlb/scripts/research_mlb_pitcher_hits_level_fix.py`
+  (output `.../mlb_pitcher_hits_allowed_model/2026-11-21/level_fix/`).
+  - Where the excess is (scratch): hit rate +0.12 / +0.06 / +0.06 hits per start in
+    2024-26; workload adds about +0.10-0.14 in September only. Starters' hits per batter
+    faced 0.224 (2022), 0.228 (2023, the shift-ban season), 0.2235, 0.2233, 0.221: every fit
+    trains on the high 2022-23 level.
+  - Inputs added (strictly prior): calendar (day of season, league hits per PA to date),
+    race (each team's win percentage to date and games left), newcomers (share of the
+    opposing nine under 100 MLB PA; opponent rates shrunk toward the newcomer rate 0.205,
+    estimated on 2022-23). None removes the bias (+0.07-0.12 hits); calendar -0.27 x1000
+    pooled [-0.51, -0.05] and trims September (2024 +0.31 -> +0.26, 2025 +0.24 -> +0.18);
+    race -0.15, newcomers +0.19, all -0.02.
+  - League-relative target (hit rate as a ratio to the league starter rate to date,
+    previous season as a 20,000-batter prior): bias +0.078 / +0.021 / -0.017 (pooled
+    2025-26 +0.002) -- the level is fixed. Log loss: relative -0.16 pooled; relative +
+    calendar -0.42 [-1.0, 0.13] (2025 -0.64 [-1.34, -0.01]); vs market 2024 +4.6, 2025
+    +3.6, 2026 +6.6, pooled +5.1. September bias remains in 2024-25 (+0.22 / +0.13; the
+    workload part).
+  - Reading: the level was real and is fixed by the relative target, but it was a small
+    part of the gap; the rest is the noisy hit-rate departures (right about 26% of the
+    way). Next: the walk-forward market blend for hits, on relative + calendar.
