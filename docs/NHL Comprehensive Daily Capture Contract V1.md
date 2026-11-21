@@ -314,7 +314,34 @@ saved rows with the current rules. Output per run:
 (`page.html`, `lineups.csv`, `observation_summary.json` with the article's
 `dateModified`, slate games vs games with lineups, lineup players matched,
 and unmatched names; status `COMPLETE`, `PARTIAL`, `NO_LINEUPS_PARSED` or
-`NO_SLATE`). Read-only; nothing downstream reads it during the trial.
+`NO_SLATE`). Read-only; no model reads it during the trial (the input watch reads it, watch-only).
+
+Lineup-watch additions (operator 2026-11-21, chose all four; P2.47 trial, watch-only):
+- Status reports: each game's "Status report" paragraph (the text after the heading until the
+  next game, weekday or team heading) is saved per capture as `status_reports.csv` (`day`,
+  `away`, `home`, `text`; captures before 2026-11-21 are read by re-parsing `page.html`).
+  `tag_status` splits it into sentences ("...", "…" or a period before a capital) and tags each by
+  fixed phrase rules, no interpretation: `OUT`, `RETURNS`, `ROSTER_MOVE`, `STARTS_IN_GOAL`,
+  `GAME_TIME_DECISION`, `LINES`, and injury length `DAY_TO_DAY`, `WEEK_TO_WEEK`,
+  `INJURED_RESERVE`, `NONCONTACT`, `TIMELINE` (a number of games, days, weeks or months,
+  re-evaluated, rest of the season). Players are matched within the game's two teams by full
+  name or whole-word last name (curly apostrophes normalized). A sentence naming two players gets
+  both (e.g. "X will replace Y" tags both `RETURNS`): read the sentence before acting.
+- Injury type and length: the injured list's parenthesis note (mostly "undisclosed") stays in
+  `lineups.csv`; length comes from the status-report tags above.
+- Line changes: tonight's projected line or pair per player against the team's previous game
+  (the newest capture covering the team's most recent earlier slate within 10 days), keyed by
+  normalized name with a matched player ID bridging spelling changes: `UP`/`DOWN` (line number),
+  `POSITION` (F to D or back), `IN` (dressed tonight, not in the previous lines or pairs), `OUT`.
+- Later capture: `backend/nhl/scripts/run_nhl_late_lineup_watch.py`
+  (`com.proppadia.nhl.late-lineup-watch`, 14:30 local, installed by `bin/nhl_install_schedule.sh`)
+  collects the article again and re-renders the input watch from the day's newest scheduled run
+  (its predictions, Points capture and odds; no odds or provider requests besides the page). Its
+  watch is filed `run_id=<scheduled run>__late_lineup_<utc>` and is left out of removal and
+  hot-streak grading (games may have started).
+The watch adds JSON key `news` (`line_changes`, `games` with tagged `sentences`) and a report
+section "Lineup news"; Highlights list line moves for players with a market tonight (largest
+move first) and the status tags (players with a market first).
 
 06:00 PT odds-only trial (operator-approved 2026-10-22; slates 2026-10-23 to
 2026-10-29). `backend/nhl/scripts/run_nhl_early_prop_odds_trial.py`

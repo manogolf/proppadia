@@ -52,6 +52,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 from pathlib import Path
@@ -566,6 +567,9 @@ REGULAR_GAMES = 5      # a regular played at least REGULAR_MIN of the team's las
 REGULAR_MIN = 4
 REGULAR_TOP = {"F": 6, "D": 4}  # top forwards and defensemen by average ice time, ranked separately
 LINEUP_ROOT = ROOT / "artifacts/operational/nhl/projected_lineups"
+# Late lineup watches (run_nhl_late_lineup_watch.py, 2026-11-21) rerun the watch after some games
+# may have started; removal and hot-streak grading keep to the scheduled runs' pregame reads.
+LATE_LINEUP_SUFFIX = "__late_lineup_"
 CROSS_MARKET_ROOT = ROOT / "artifacts/operational/nhl/cross_market_shadow"
 
 
@@ -623,7 +627,8 @@ def prior_outcomes(operational_root: Path, prior_date: str) -> pd.DataFrame | No
 
 def _graded_date(day: str, operational_root: Path, output_root: Path) -> tuple[str, list[dict[str, Any]] | None]:
     watches = [json.loads(p.read_text()) for p in
-               (Path(output_root) / f"slate_date={day}").glob("run_id=*/input_watch.json")]
+               (Path(output_root) / f"slate_date={day}").glob("run_id=*/input_watch.json")
+               if LATE_LINEUP_SUFFIX not in p.parent.name]   # late lineup watches can follow game starts
     if not watches:
         return "NO_WATCH_FOR_PRIOR_DATE", None
     if not any((w.get("role_changes") or {}).get("status") == "COMPLETE" for w in watches):
@@ -743,7 +748,8 @@ def grade_hot(tags: list[dict[str, Any]], outcomes: pd.DataFrame) -> list[dict[s
 
 def _hot_date(day: str, operational_root: Path, output_root: Path) -> list[dict[str, Any]] | None:
     latest: dict[tuple[str, int, int], dict[str, Any]] = {}
-    watches = [json.loads(p.read_text()) for p in (Path(output_root) / f"slate_date={day}").glob("run_id=*/input_watch.json")]
+    watches = [json.loads(p.read_text()) for p in (Path(output_root) / f"slate_date={day}").glob("run_id=*/input_watch.json")
+               if LATE_LINEUP_SUFFIX not in p.parent.name]
     for w in sorted(watches, key=lambda w: w.get("generated_at_utc") or ""):
         for t in (w.get("hot_streaks") or {}).get("players") or []:
             latest[(t["lane"], t["game_id"], t["player_id"])] = t
@@ -833,12 +839,9 @@ def usual_starters(starts: pd.DataFrame | None) -> dict[int, dict[str, Any]]:
     return out
 
 
-def projected_lineups(slate_date: str, lineup_root: Path = LINEUP_ROOT) -> dict[str, dict[str, Any]]:
-    """Each team's rows from the newest NHL.com lineup capture that covers the slate (P2.47).
-
-    The article labels the day it was published "TODAY" and later days by weekday, so a
-    game posted a day early is read from the previous day's capture. Pages are re-parsed
-    with the current parser (fixed 2026-11-12)."""
+def _covering_captures(slate_date: str, lineup_root: Path = LINEUP_ROOT):
+    """Newest first: (capture folder, page html, the article's day label for the slate) for every
+    saved NHL.com capture that covers the slate (that day's "TODAY", or the day before by weekday)."""
     from backend.nhl.scripts import collect_nhl_projected_lineups as lineups
 
     slate = datetime.fromisoformat(slate_date).date()
@@ -847,7 +850,6 @@ def projected_lineups(slate_date: str, lineup_root: Path = LINEUP_ROOT) -> dict[
                for d in (slate, slate - timedelta(days=1))]
     captures = sorted((o for f in folders for o in f.glob("observation=*") if (o / "page.html").is_file()),
                       key=lambda o: o.name, reverse=True)
-    found: dict[str, dict[str, Any]] = {}
     for capture in captures:
         html = (capture / "page.html").read_text()
         published = lineups.article_times(html).get("date_published")
@@ -855,8 +857,20 @@ def projected_lineups(slate_date: str, lineup_root: Path = LINEUP_ROOT) -> dict[
             ZoneInfo("America/New_York")).date() if published else
             datetime.fromisoformat(capture.parent.name.split("=", 1)[1]).date())
         wanted = "TODAY" if article_day == slate else weekday if article_day < slate else None
-        if wanted is None:
-            continue
+        if wanted is not None:
+            yield capture, html, wanted
+
+
+def projected_lineups(slate_date: str, lineup_root: Path = LINEUP_ROOT) -> dict[str, dict[str, Any]]:
+    """Each team's rows from the newest NHL.com lineup capture that covers the slate (P2.47).
+
+    The article labels the day it was published "TODAY" and later days by weekday, so a
+    game posted a day early is read from the previous day's capture. Pages are re-parsed
+    with the current parser (fixed 2026-11-12)."""
+    from backend.nhl.scripts import collect_nhl_projected_lineups as lineups
+
+    found: dict[str, dict[str, Any]] = {}
+    for capture, html, wanted in _covering_captures(slate_date, lineup_root):
         teams: dict[str, list[dict[str, Any]]] = {}
         for row in lineups.parse(html):
             if row["day"] == wanted:
@@ -1164,10 +1178,193 @@ def render_highlights(result: dict[str, Any]) -> list[str]:
         lines.append(f"- **Removal candidates {removals['prior_date']}**: {_removal_summary(removals['totals'])}; "
                      f"season so far {_removal_summary(removals['season'])}")
     flags = result.get("flags") or []
+    lines += news_highlights(result.get("news"))
     lines.append(f"- Data flags: {', '.join(flags)}" if flags else "- Data flags: none")
     if not (behind or ahead or unexplained or shots):
         lines.insert(2, "- Nothing stands out tonight between role changes and the market.")
     return lines + [""]
+
+
+# --- Lineup news: line changes and status reports (operator 2026-11-21, watch-only) ----------
+LINE_UNIT = re.compile(r"^[FD]\d$")
+LINEUP_LOOKBACK_DAYS = 10
+NEWS_TAG_ORDER = ("OUT", "RETURNS", "GAME_TIME_DECISION", "STARTS_IN_GOAL", "ROSTER_MOVE", "LINES")
+
+
+def projected_status(slate_date: str, lineup_root: Path = LINEUP_ROOT) -> dict[tuple[str, str], dict[str, Any]]:
+    """Each slate game's newest "Status report" paragraph, keyed by (away, home)."""
+    from backend.nhl.scripts import collect_nhl_projected_lineups as lineups
+
+    found: dict[tuple[str, str], dict[str, Any]] = {}
+    for capture, html, wanted in _covering_captures(slate_date, lineup_root):
+        for row in lineups.status_reports(html):
+            if row["day"] == wanted:
+                found.setdefault((row["away"], row["home"]), {"text": row["text"],
+                                                              "observation": capture.name.split("=", 1)[1]})
+    return found
+
+
+def _names_for(day: str) -> pd.DataFrame | None:
+    path = ROOT / "backend/nhl/exports/daily/names" / f"names_{day}.csv"
+    return pd.read_csv(path) if path.is_file() else None
+
+
+def _keyed(rows: list[dict[str, Any]], names: pd.DataFrame | None) -> dict[Any, dict[str, Any]]:
+    """Lineup rows keyed by player ID when matched, else by normalized name."""
+    from backend.nhl.scripts import collect_nhl_projected_lineups as lineups
+
+    frame = pd.DataFrame(rows)
+    if names is not None and len(frame):
+        frame = frame.assign(player_id=lineups.match_names(frame[["team_code", "name"]], names).player_id.values)
+    else:
+        frame = frame.assign(player_id=pd.NA)
+    out = {}
+    for r in frame.to_dict("records"):
+        key = lineups.norm(r["name"])   # keyed by name; the ID only bridges spellings (see line_changes)
+        r["player_id"] = int(r["player_id"]) if pd.notna(r.get("player_id")) else None
+        if key not in out or (LINE_UNIT.match(r["unit"]) and not LINE_UNIT.match(out[key]["unit"])):
+            out[key] = r
+    return out
+
+
+def line_changes(slate_date: str, names: pd.DataFrame | None, lineup_root: Path = LINEUP_ROOT) -> list[dict[str, Any]]:
+    """Tonight's projected line or pair against the team's previous game's projected lineup."""
+    tonight = projected_lineups(slate_date, lineup_root)
+    slate = datetime.fromisoformat(slate_date).date()
+    previous: dict[str, tuple[str, list[dict[str, Any]]]] = {}
+    for back in range(1, LINEUP_LOOKBACK_DAYS + 1):
+        day = (slate - timedelta(days=back)).isoformat()
+        missing = [t for t in tonight if t not in previous]
+        if not missing:
+            break
+        found = projected_lineups(day, lineup_root)
+        for team in missing:
+            if team in found:
+                previous[team] = (day, found[team]["rows"])
+    out = []
+    for team, now in tonight.items():
+        if team not in previous:
+            continue
+        prev_day, prev_rows = previous[team]
+        cur, old = _keyed(now["rows"], names), _keyed(prev_rows, _names_for(prev_day))
+        # A name spelled differently between captures ("Pastrnl") is the same player when both
+        # spellings matched one ID.
+        cur_by_id = {r["player_id"]: k for k, r in cur.items() if r["player_id"] is not None}
+        for k in [k for k in old if k not in cur]:
+            pid = old[k]["player_id"]
+            if pid is not None and pid in cur_by_id and cur_by_id[pid] not in old:
+                old[cur_by_id[pid]] = old.pop(k)
+        for key in set(cur) | set(old):
+            a, b = old.get(key), cur.get(key)
+            u0, u1 = (a or {}).get("unit"), (b or {}).get("unit")
+            in0, in1 = bool(u0 and LINE_UNIT.match(u0)), bool(u1 and LINE_UNIT.match(u1))
+            if in0 and in1:
+                if u0 == u1:
+                    continue
+                change = ("POSITION" if u0[0] != u1[0] else "UP" if int(u1[1:]) < int(u0[1:]) else "DOWN")
+            elif in1:
+                change = "IN"
+            elif in0:
+                change = "OUT"
+            else:
+                continue
+            row = b or a
+            out.append({"team": team, "name": row["name"], "player_id": (b or {}).get("player_id") or (a or {}).get("player_id"),
+                        "from": u0 or "not listed", "to": u1 or "not listed", "change": change,
+                        "previous_game_capture_date": prev_day, "observation": now["observation"],
+                        "note": (b or {}).get("note") if isinstance((b or {}).get("note"), str) else None})
+    order = {"UP": 0, "IN": 1, "DOWN": 2, "OUT": 3, "POSITION": 4}
+    return sorted(out, key=lambda r: (order[r["change"]], r["team"], r["to"], r["name"]))
+
+
+def news_section(*, slate_date: str, names: pd.DataFrame | None, points: pd.DataFrame | None,
+                 sog: pd.DataFrame | None, market: dict[tuple[str, int], float],
+                 lineup_root: Path = LINEUP_ROOT) -> dict[str, Any]:
+    """Line changes vs last game and each game's tagged status report (P2.47 trial; watch-only)."""
+    from backend.nhl.scripts import collect_nhl_projected_lineups as lineups
+
+    model = {}
+    for lane, frame, column in (("points", points, "prob_over_0_5"), ("sog", sog, "p_over_1_5")):
+        if frame is not None and column in frame:
+            model.update({(lane, int(p)): round(float(v), 4) for p, v in zip(frame.player_id, frame[column])})
+
+    def prices(pid):
+        return {f"{lane}_{kind}": src.get((lane, pid)) for lane in ("points", "sog")
+                for kind, src in (("model", model), ("market", market))} if pid is not None else {}
+    changes = [{**c, **prices(c["player_id"])} for c in line_changes(slate_date, names, lineup_root)]
+    slate_teams = set(names.team_code) if names is not None else set()
+    games = []
+    for (away, home), report in sorted(projected_status(slate_date, lineup_root).items()):
+        if slate_teams and not {away, home} & slate_teams:
+            continue
+        roster = names[names.team_code.isin([away, home])] if names is not None else None
+        sentences = lineups.tag_status(report["text"], roster)
+        for sentence in sentences:
+            sentence["players"] = [{**p, **prices(p["player_id"])} for p in sentence["players"]]
+        games.append({"away": away, "home": home, "observation": report["observation"], "sentences": sentences})
+    return {"status": "COMPLETE", "line_changes": changes, "games": games,
+            "games_with_status_report": len(games)}
+
+
+def _price(p: dict[str, Any]) -> str:
+    parts = []
+    for lane, label in (("points", "Points 0.5"), ("sog", "SOG 1.5")):
+        if p.get(f"{lane}_model") is not None:
+            parts.append(f"{label} model {_pct(p[f'{lane}_model'])} vs market {_pct(p.get(f'{lane}_market'))}")
+    return "; ".join(parts)
+
+
+def render_news(section: dict[str, Any]) -> list[str]:
+    lines = ["## Lineup news (NHL.com projected lineups and status reports)", "",
+             "Watch-only, inside the P2.47 trial. Line changes compare tonight's projected line or pair with the "
+             "team's previous game's projected lineup; status-report sentences carry mechanical phrase tags.", ""]
+    changes = section.get("line_changes") or []
+    if changes:
+        lines += ["| Team | Player | Last game | Tonight | Change | Points 0.5 / SOG 1.5 |", "|---|---|---|---|---|---|"]
+        lines += [f"| {c['team']} | {c['name']} | {c['from']} | {c['to']} | {c['change']} | {_price(c) or '–'} |"
+                  for c in changes]
+        lines.append("")
+    for game in section.get("games") or []:
+        lines.append(f"**{game['away']} at {game['home']}** (capture {game['observation']})")
+        for s in game["sentences"]:
+            tags = ", ".join(s["tags"] + s["length"])
+            who = ", ".join(p["name"] for p in s["players"])
+            lines.append(f"- {s['sentence']}." + (f" [{tags}]" if tags else "") + (f" — {who}" if who else ""))
+        lines.append("")
+    return lines
+
+
+def news_highlights(section: dict[str, Any] | None) -> list[str]:
+    if not section or section.get("status") != "COMPLETE":
+        return []
+    out = []
+    priced = lambda p: p.get("points_market") is not None or p.get("sog_market") is not None  # noqa: E731
+    moves = sorted((c for c in section.get("line_changes") or [] if c["change"] in ("UP", "DOWN") and priced(c)),
+                   key=lambda c: (-abs(int(c["to"][1:]) - int(c["from"][1:])), c["change"] != "UP"))
+    if moves:
+        out.append("- **Line moves vs last game, players with a market tonight** (projected lineups; watch-only; "
+                   "full list below): " + "; ".join(
+                       f"{c['name']} {c['from']} to {c['to']} ({_price(c)})" for c in moves[:HIGHLIGHT_MAX])
+                   + (f"; and {len(moves) - HIGHLIGHT_MAX} more" if len(moves) > HIGHLIGHT_MAX else ""))
+    tagged: dict[str, list[str]] = {}
+    for game in section.get("games") or []:
+        for s in game["sentences"]:
+            for tag in [t for t in NEWS_TAG_ORDER if t in s["tags"] and t != "LINES"] + s["length"]:
+                for p in s["players"]:
+                    if p["name"] not in tagged.setdefault(tag, []):
+                        tagged[tag].append(p["name"])
+                        if priced(p):   # players with a market tonight first
+                            tagged[tag].insert(0, tagged[tag].pop())
+    if tagged:
+        label = {"OUT": "out", "RETURNS": "returns/in", "GAME_TIME_DECISION": "game-time decision",
+                 "STARTS_IN_GOAL": "starts in goal", "ROSTER_MOVE": "roster move", "DAY_TO_DAY": "day to day",
+                 "WEEK_TO_WEEK": "week to week", "INJURED_RESERVE": "injured reserve", "TIMELINE": "timeline given",
+                 "NONCONTACT": "noncontact jersey"}
+        out.append("- **Status report tags** (phrase rules; read the sentence before acting; full text below): "
+                   + "; ".join(f"{label.get(t, t.lower())}: {', '.join(v[:HIGHLIGHT_MAX])}"
+                               + (f" +{len(v) - HIGHLIGHT_MAX}" if len(v) > HIGHLIGHT_MAX else "")
+                               for t, v in tagged.items()))
+    return out
 
 
 def render(result: dict[str, Any]) -> str:
@@ -1181,6 +1378,8 @@ def render(result: dict[str, Any]) -> str:
         lines += render_removals(result["removal_grades"])
     if result.get("goalies"):
         lines += render_goalies(result["goalies"])
+    if (result.get("news") or {}).get("status") == "COMPLETE":
+        lines += render_news(result["news"])
     if result.get("hot_streaks"):
         lines += render_hot(result["hot_streaks"])
     for lane in ("points", "sog"):
@@ -1286,6 +1485,13 @@ def run_input_watch(*, slate_date: str, run_id: str, prediction_run_dir: Path,
                                  cross_market_root=Path(operational_root) / "cross_market_shadow")
     except Exception as error:  # the watch never blocks the run
         goalies = {"status": f"UNAVAILABLE:{type(error).__name__}:{error}", "games": []}
+    try:
+        news = news_section(slate_date=slate_date, names=pd.read_csv(names_path) if names_path.is_file() else None,
+                            points=points, sog=sog, market={(m["lane"], m["player_id"]): m["market_p_over"]
+                                                            for m in disagreements.get("line_market") or []},
+                            lineup_root=Path(operational_root) / "projected_lineups")
+    except Exception as error:  # the watch never blocks the run
+        news = {"status": f"UNAVAILABLE:{type(error).__name__}:{error}", "line_changes": [], "games": []}
     flags = [f"{lane}:{c['check']}" for lane, checks in sanity.items() for c in checks if c["flag"]]
     if health.get("flag"):
         flags.append("source:SHOT_ATTEMPTS_GAMES_DROPPED")
@@ -1293,7 +1499,7 @@ def run_input_watch(*, slate_date: str, run_id: str, prediction_run_dir: Path,
               "players": {"points": 0 if points is None else int(len(points)),
                           "sog": 0 if sog is None else int(len(sog))},
               "sanity": sanity, "role_changes": role_section, "disagreements": disagreements,
-              "source_health": health, "removal_grades": removals, "hot_streaks": hot, "goalies": goalies,
+              "source_health": health, "removal_grades": removals, "hot_streaks": hot, "goalies": goalies, "news": news,
               "flags": flags, "flag_count": len(flags), "database_writes": 0, "provider_requests": 0}
     out = Path(output_root) / f"slate_date={slate_date}" / f"run_id={run_id}"
     out.mkdir(parents=True, exist_ok=True)

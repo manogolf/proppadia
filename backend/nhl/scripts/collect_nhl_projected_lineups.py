@@ -12,8 +12,14 @@ regulars out, watch-only). Runs as a non-blocking step of each scheduled daily r
     ./bin/python backend/nhl/scripts/collect_nhl_projected_lineups.py [--slate-date YYYY-MM-DD]
 
 Output: ``artifacts/operational/nhl/projected_lineups/season=<s>/slate_date=<d>/
-observation=<utc>/`` with ``page.html``, ``lineups.csv`` and
-``observation_summary.json``.
+observation=<utc>/`` with ``page.html``, ``lineups.csv``, ``status_reports.csv`` (from
+2026-11-21) and ``observation_summary.json``.
+
+Status reports (operator 2026-11-21, lineup-watch additions): each game's "Status report"
+paragraph is kept and split into sentences; :func:`tag_status` labels each sentence by fixed
+phrase rules (no interpretation) -- OUT, RETURNS, ROSTER_MOVE, STARTS_IN_GOAL,
+GAME_TIME_DECISION, LINES -- and injury length (DAY_TO_DAY, WEEK_TO_WEEK, INJURED_RESERVE,
+TIMELINE, NONCONTACT), and matches the game's players by name. Watch-only.
 """
 from __future__ import annotations
 
@@ -189,6 +195,98 @@ def parse(html: str) -> list[dict]:
     return rows
 
 
+# --- Status reports (2026-11-21) -------------------------------------------------------------
+END_TEXT = ("fantasy hockey", "nhl.com fantasy", "projected lineups")
+# Sentences are joined by "..." or "…" on the page; a period followed by a capital also ends one.
+SENTENCE = re.compile(r"\s*(?:\.\.\.|…)\s*|(?<=[.!?])\s+(?=[A-Z\u2018\u201c\"])")
+TAG_RULES = {
+    "OUT": ("will miss", "won't play", "will not play", "not expected to play", "is out", "ruled out", "out for",
+            "placed on injured reserve", "will be a healthy scratch", "will come out", "not traveling",
+            "will sit", "suspended", "won't dress", "will not dress", "missed", "has missed"),
+    "RETURNS": ("will return", "will play", "expected to return", "will enter the lineup", "will rejoin",
+                "back in the lineup", "will replace", "will be back", "activated", "will dress", "could return",
+                "will be available", "could enter the lineup"),
+    "ROSTER_MOVE": ("recalled", "called up", "assigned to", "loaned", "reassigned", "debut", "claimed",
+                    "signed", "sent down", "acquired"),
+    "STARTS_IN_GOAL": ("will start", "will be in goal", "start in goal", "gets the start", "expected to start",
+                       "straight start", "make the start", "get the start"),
+    "GAME_TIME_DECISION": ("game-time decision", "game time decision"),
+    "LINES": ("line", "pair", "move up", "moved up", "skate at", "juggled", "tweaked", "will center"),
+}
+LENGTH_RULES = {
+    "DAY_TO_DAY": ("day to day", "day-to-day"),
+    "WEEK_TO_WEEK": ("week to week", "week-to-week"),
+    "INJURED_RESERVE": ("injured reserve",),
+    "NONCONTACT": ("noncontact", "non-contact"),
+}
+TIMELINE = re.compile(r"\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|several|a couple of|couple of)"
+                      r"\s+(?:more\s+|straight\s+|consecutive\s+)?(?:games?|weeks?|months?|days?)\b|rest of the season|"
+                      r"\bre-?evaluated\b|\bweeks\b|\bmonths\b")
+
+
+def status_reports(html: str) -> list[dict]:
+    """One row per game: the article day, teams and the game's "Status report" paragraph."""
+    main = BeautifulSoup(html, "lxml").find("main")
+    if main is None:
+        return []
+    lines = [t.replace("\xa0", " ").strip() for t in main.get_text("\n").split("\n")]
+    lines = [t for t in lines if t]
+    out, game, day, collecting, text = [], None, "TODAY", False, []
+
+    def close():
+        if game and text:
+            out.append({**game, "text": " ".join(text).strip()})
+
+    for line in lines:
+        found = GAME.match(line)
+        header = (line.upper() in WEEKDAYS or (found and found["away"] in NICKNAMES and found["home"] in NICKNAMES)
+                  or TEAM.match(line) or line.lower().startswith(END_TEXT))
+        if collecting and header:
+            close()
+            collecting, text = False, []
+        if line.upper() in WEEKDAYS:
+            day, game = line.upper(), None
+            continue
+        if found and found["away"] in NICKNAMES and found["home"] in NICKNAMES:
+            game = {"day": day, "away": NICKNAMES[found["away"]], "home": NICKNAMES[found["home"]]}
+            continue
+        if line.lower().startswith("status report"):
+            collecting, text = True, []
+            rest = line[len("status report"):].strip(" :")
+            if rest:
+                text.append(rest)
+            continue
+        if collecting:
+            text.append(line)
+    if collecting:
+        close()
+    return out
+
+
+def tag_status(text: str, players: pd.DataFrame) -> list[dict]:
+    """Split a status paragraph into sentences; tag each by phrase rules and match player names.
+
+    players: the game's roster rows (player_id, full_name, last_name, team_code). A player matches
+    on his full name, or his last name as a whole word (same last name on both teams: both kept)."""
+    rows = []
+    roster = [] if players is None else [
+        (int(r.player_id), str(r.full_name), str(r.last_name), str(r.team_code)) for r in players.itertuples(index=False)]
+    for sentence in (s.strip(" .").replace("\u2019", "'") for s in SENTENCE.split(text or "")):
+        if len(sentence) < 8:
+            continue
+        low = sentence.lower()
+        tags = [t for t, keys in TAG_RULES.items() if any(k in low for k in keys)]
+        length = [t for t, keys in LENGTH_RULES.items() if any(k in low for k in keys)]
+        if TIMELINE.search(low) and ("OUT" in tags or length or "injur" in low or "miss" in low):
+            length.append("TIMELINE")
+        found = []
+        for pid, full, last, team in roster:
+            if full in sentence or (len(last) > 2 and re.search(rf"\b{re.escape(last)}\b", sentence)):
+                found.append({"player_id": pid, "name": full, "team_code": team})
+        rows.append({"sentence": sentence, "tags": tags, "length": length, "players": found})
+    return rows
+
+
 def _edits(a: str, b: str) -> int:
     """Levenshtein distance (insert, delete, substitute)."""
     row = list(range(len(b) + 1))
@@ -280,6 +378,7 @@ def main() -> int:
     out.mkdir(parents=True, exist_ok=False)
     (out / "page.html").write_text(html)
     rows.to_csv(out / "lineups.csv", index=False)
+    pd.DataFrame(status_reports(html), columns=["day", "away", "home", "text"]).to_csv(out / "status_reports.csv", index=False)
     (out / "observation_summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     print("NHL_PROJECTED_LINEUPS=" + json.dumps({k: summary[k] for k in (
         "status", "slate_games", "slate_games_with_lineups", "lineup_players", "matched")} | {"path": str(out)}))

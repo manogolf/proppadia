@@ -4280,6 +4280,25 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   capture's unmatched names finds five, all correct: Pastrnak, Eyssimont,
   Siegenthaler ("Seigenthaler"), Hague ("Hauge"), Robertson ("Roberson");
   no false matches. Saved `lineups.csv` files are not rewritten.
+- Lineup-watch additions, 2026-11-21 (operator chose all four of: line changes
+  vs last game, status report tagged, injury type and length, later capture;
+  proposed 2026-11-18 after Larkin's suspension sat unread on the saved
+  pages). Built watch-only inside the trial; rules in the capture contract
+  ("Lineup-watch additions"). `collect_nhl_projected_lineups.py`:
+  `status_reports`, `tag_status`, `status_reports.csv` per capture;
+  `input_watch.py`: `line_changes`, `news_section`, report "Lineup news" and
+  two Highlights lines; `run_nhl_late_lineup_watch.py` +
+  `com.proppadia.nhl.late-lineup-watch` (14:30 local; the operator installs
+  with `bin/nhl_install_schedule.sh`). First run 2026-11-21: 13 of 14 games
+  with a status report; 151 line changes (projected lines shuffle a lot,
+  e.g. Chicago juggled every line), so the Highlights list only players with
+  a market tonight. Tags read correctly on review (Malkin day to day and out,
+  Robertson injured reserve with a two-week timeline, Hayes recalled,
+  Lindgren starts, Wallinder game-time decision); known limit: a sentence
+  naming two players tags both. Tests: 3 parser/tag tests, 2 watch tests
+  (line changes; late watches kept out of grading). For the 11-30 review:
+  grade plays on players with a line move or a tag (and their linemates)
+  against the market, as the removal candidates are graded.
 
 ### P2.46 Points: tests to close the role-change gap with the market
 

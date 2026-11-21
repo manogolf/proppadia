@@ -214,3 +214,34 @@ class MatchTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class StatusReportTests(unittest.TestCase):
+    """Lineup-watch additions (operator 2026-11-21): status report text kept and tagged."""
+
+    def test_status_report_is_kept_per_game_and_ends_at_the_next_day(self):
+        reports = lineups.status_reports(PAGE)
+        self.assertEqual([(r["day"], r["away"], r["home"]) for r in reports], [("TODAY", "CBJ", "BUF")])
+        self.assertEqual(reports[0]["text"], "Greaves will start for Columbus after Talbot made 27 saves.")
+
+    def test_sentences_are_tagged_and_players_matched_on_the_game(self):
+        text = ("Malkin, a center, is day to day and is not traveling on the road trip ... Hayes was recalled "
+                "from Wilkes-Barre/Scranton. … O’Reilly will be a game-time decision. Robertson was placed on "
+                "injured reserve and will be re-evaluated in two weeks.")
+        roster = pd.DataFrame([
+            {"player_id": 1, "full_name": "Evgeni Malkin", "last_name": "Malkin", "team_code": "PIT"},
+            {"player_id": 2, "full_name": "Avery Hayes", "last_name": "Hayes", "team_code": "PIT"},
+            {"player_id": 3, "full_name": "Ryan O'Reilly", "last_name": "O'Reilly", "team_code": "NSH"},
+            {"player_id": 4, "full_name": "Nick Robertson", "last_name": "Robertson", "team_code": "PIT"}])
+        rows = lineups.tag_status(text, roster)
+        by = {r["players"][0]["name"]: r for r in rows if r["players"]}
+        self.assertEqual((by["Evgeni Malkin"]["tags"], by["Evgeni Malkin"]["length"]), (["OUT"], ["DAY_TO_DAY"]))
+        self.assertEqual(by["Avery Hayes"]["tags"], ["ROSTER_MOVE"])
+        self.assertEqual(by["Ryan O'Reilly"]["tags"], ["GAME_TIME_DECISION"])
+        self.assertEqual(by["Nick Robertson"]["tags"], ["OUT"])
+        self.assertEqual(by["Nick Robertson"]["length"], ["INJURED_RESERVE", "TIMELINE"])
+
+    def test_goalie_start_is_tagged(self):
+        rows = lineups.tag_status("Greaves will start for Columbus after Talbot made 27 saves.", names())
+        self.assertIn("STARTS_IN_GOAL", rows[0]["tags"])
+        self.assertEqual({p["name"] for p in rows[0]["players"]}, {"Jet Greaves", "Cam Talbot"})

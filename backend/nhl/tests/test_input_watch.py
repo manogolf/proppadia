@@ -498,3 +498,45 @@ class MarketPlaceholderTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LineupNewsTests(unittest.TestCase):
+    """Line changes vs the previous game's projected lineup and the late-run grading exclusion."""
+
+    def _capture(self, root, slate, stamp, lines):
+        from backend.nhl.tests.test_collect_nhl_projected_lineups import PAGE
+        page = PAGE.replace("2026-11-06T15:00:00Z", f"{slate}T15:00:00Z")
+        for old, new in lines:
+            page = page.replace(old, new)
+        folder = root / "season=2026" / f"slate_date={slate}" / f"observation={stamp}"
+        folder.mkdir(parents=True)
+        (folder / "page.html").write_text(page)
+
+    def test_moves_up_down_in_and_out_against_the_previous_game(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parents[3] / "tmp") as tmp:
+            root = Path(tmp)
+            self._capture(root, "2026-11-10", "20261110T190000Z", [])
+            # tonight: lines 1 and 2 swap; a scratched player dresses on line 2's wing
+            self._capture(root, "2026-11-12", "20261112T190000Z", [
+                ("Matthew Knies -- Adam Fantilli -- Kent Johnson", "Valeri Nichushkin -- Luca Del Bel Belluz -- Jack Williams"),
+                ("Valeri Nichushkin -- Luca Del Bel Belluz -- Conor Garland", "Matthew Knies -- Adam Fantilli -- Kent Johnson"),
+                ("Erik Gudbranson, Jack Williams", "Erik Gudbranson, Conor Garland")])
+            changes = {(c["team"], c["name"]): c for c in watch.line_changes("2026-11-12", None, lineup_root=root)}
+        self.assertEqual(changes[("CBJ", "Valeri Nichushkin")]["change"], "UP")
+        self.assertEqual(changes[("CBJ", "Matthew Knies")]["change"], "DOWN")
+        self.assertEqual((changes[("CBJ", "Jack Williams")]["change"], changes[("CBJ", "Jack Williams")]["from"]), ("IN", "SCRATCHED"))
+        self.assertEqual(changes[("CBJ", "Conor Garland")]["change"], "OUT")
+        self.assertNotIn(("BUF", "Zach Benson"), changes)
+
+    def test_late_lineup_watches_are_left_out_of_grading(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parents[3] / "tmp") as tmp:
+            out = Path(tmp)
+            late = out / "slate_date=2026-11-12" / f"run_id=nhldaily_x{watch.LATE_LINEUP_SUFFIX}20261112T223000Z"
+            late.mkdir(parents=True)
+            (late / "input_watch.json").write_text('{"role_changes": {"status": "COMPLETE", "players": []}}')
+            status, _ = watch._graded_date("2026-11-12", out, out)
+        self.assertEqual(status, "NO_WATCH_FOR_PRIOR_DATE")
