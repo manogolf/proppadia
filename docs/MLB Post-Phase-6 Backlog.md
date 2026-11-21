@@ -1929,3 +1929,10 @@ consumers keep full verification. Open items:
   QUALIFIED: criterion 1 (parity on 2025) is not met; its evidence is the walk-forward
   grades. The five input tests are shelved; restart them under the walk-forward protocol
   if needed.
+- Training history length, 2026-11-20 (operator: how is parity with 2025 reached?).
+  Scratch `tmp/mlb_k_history_length.py`, chosen settings, x1000 vs market: 2025 from
+  2 seasons +13.2, 3 seasons +11.2; 2026 from 2 seasons +4.8, 3 +3.0, 4 +1.5. Each added
+  season is worth about 1.5-2 points; 2026 is also an easier year (+4.8 from two seasons
+  vs 2025's +13.2). History alone would need several more seasons to close 2025's +11;
+  normalized v2 starts in 2021 (2022 is the first season with a prior season), Statcast
+  exists from 2015.
