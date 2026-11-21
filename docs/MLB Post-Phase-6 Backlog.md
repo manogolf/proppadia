@@ -1980,3 +1980,18 @@ consumers keep full verification. Open items:
     2020. Within noise; the 2022-2026 candidate stays as fitted on v2.
   - 2018-2020 stay as history (prior seasons, pitch-quality fits); more seasons are not
     the route to 2025 parity.
+- Input retests under the walk-forward protocol, 2026-11-20 (operator: "Re-run input
+  tests"). `backend/mlb/scripts/research_mlb_strikeout_input_retests.py`, output
+  `.../mlb_pitcher_strikeouts_count_model/2026-11-20/input_retests/`. Each shelved input
+  set added to the walk-forward model (chosen settings, 2022 to the season before), inputs
+  from each test's own builder on v2; base reproduces the retrain exactly (+10.2 / +11.2 /
+  +1.5).
+  - x1000 vs market, 2024 | 2025 | 2026 | pooled; then paired minus base, pooled:
+    minor-league priors +9.4 | +8.4 [2.2, 14.7] | +0.2 | +6.1; -1.6 [-2.7, -0.5], better
+    in all three seasons (2025 -2.7 [-4.7, -0.8]). VERDICT REVERSED: an improvement.
+    Workload caps +8.3 | +11.0 | +1.9 | +7.1; -0.6 [-1.3, +0.2] (2024 only). Leash +0.6,
+    lineup patience +0.4, lineup hitting + park +0.2: no gain (stand). All five together
+    +9.2 | +8.4 | +0.8 | +6.2; -1.5, no better than minor-league priors alone.
+  - Reading: under the old, memorizing settings the minor-league gain was hidden; the
+    regularized model uses it. Criterion 1 still not met (2025 +8.4, interval above zero).
+  - Next: the 2022-2026 candidate refitted with the minor-league inputs (operator's call).
