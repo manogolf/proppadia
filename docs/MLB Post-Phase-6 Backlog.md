@@ -2196,3 +2196,18 @@ consumers keep full verification. Open items:
     about 22,000-23,000 credits after the 1 December reset.
   - Build note: `market_rows` reads backfill files for 2026 only; the outs build must also
     read the 2024-25 outs backfill (closing) alongside the midday local history.
+- Hits allowed, first walk-forward build, 2026-11-21 (operator: "Start hits allowed").
+  `backend/mlb/scripts/research_mlb_pitcher_hits_allowed_model.py`, output
+  `artifacts/analysis/model_development/mlb_pitcher_hits_allowed_model/2026-11-21/`.
+  Batters faced from the strikeout candidate's workload part; hit rate with the strikeout
+  inputs plus pitcher hit, contact-quality (xBA on balls in play, hard-hit, ground-ball),
+  home-run and walk rates, the opposing nine's hits and expected hits per plate appearance,
+  park hits factor and fielding-team defense (hits minus expected hits per ball in play);
+  coverage 85-100%. Hit-rate settings chosen on 2024 deviance: 2-leaf additive, 400 per leaf
+  (11.7030 vs 11.7060 for the strikeout settings).
+  - x1000 vs market (main lines, no layer), with hit inputs | without: 2024 +4.8 [0.8, 9.0]
+    | +6.9; 2025 +4.3 [0.7, 8.1] | +7.4; 2026 +6.8 [2.7, 10.7] | +10.8; pooled 2025-26
+    +5.5 [2.7, 8.3] | +9.1. Regular starts: 2024 +3.5 [-3.7, 10.6], 2025 +3.1 [-2.8, 9.3],
+    2026 +7.4 [3.3, 11.4]. The hit inputs help (about 3.5 points) but parity is not met;
+    2026 is the hardest season. VALID_NO_IMPROVEMENT against the criterion; next: diagnose
+    (workload vs hit rate, as for strikeouts).
