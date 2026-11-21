@@ -5263,6 +5263,28 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     so Overs win above their confidence and near-even Unders at 21.5-25.5 lose
     7-14 points more than predicted. A level change is a model change (no
     calibration layer); revisit with November's starters.
+  - **Level diagnosis and candidate fix (2026-11-21, operator: "Fix the
+    level"; research only, production unchanged).** `tmp/saves_level_diag.py`,
+    `tmp/saves_level_fix_test.py` (research login, read-only). The shortfall
+    is in shots against, not save rate: expected team shots against vs
+    actual 27.2 vs 27.7 (2025), 27.0 vs 27.3 (2026 Oct), 26.9 vs 27.5 (Nov
+    1-19); save rate runs slightly high (Nov 0.896 vs 0.894), which offsets a
+    little. Candidates, tested on 2026 (Oct 452, Nov 263 starters):
+    - S, scale refit on 2025 only (walk-forward; shots model unchanged):
+      scale 0.9653 -> 0.9846. Expected vs actual saves Oct 23.81 vs 23.66,
+      Nov 23.75 vs 23.72; count log loss 3.2978 / 3.3492 vs V1 3.2991 /
+      3.3513. Nov two-sided lines (261, 188 starts) vs market no-vig:
+      +0.2 x1000 [-15.9, 17.2] vs V1 +6.9 [-14.5, 29.0]. W/L at edge >= 0:
+      all lines 111-101 (52.4%, breakeven 51.8%) vs V1 111-115; two-sided
+      98-85 vs 104-107; Overs now 24-26 vs 6-9. The P2.51 Under band (fair
+      -133 to -300, edge 4+) shrinks: 22-11 then 13-11 vs V1 42-26 then 22-16.
+    - R, full refit on 2023-25: fixes less (Nov 23.44, +3.9 vs market).
+    - Spread is about right (variance ratio 2025 1.95, 2026 1.72-1.84 vs
+      1.97 fitted). Recomputed V1 matches published probabilities (max
+      difference 0.001).
+    - Not in production: S needs a frozen V2 artifact with identity and
+      rollback, parity and the operator's approval. If adopted, the P2.51
+      Under band must be re-derived for S (it was found on V1's low level).
   - Fixed 2026-11-01: the 8rain selector labelled every Saves row
     `NHL_SAVES_PHOENIX_PHOENIX_V2_REFERENCE` (a default, not the run's model;
     lineage only, the upload CSV has no model column).
