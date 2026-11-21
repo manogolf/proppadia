@@ -2003,3 +2003,24 @@ consumers keep full verification. Open items:
     (kept for comparison). NOT QUALIFIED: 2025 +8.4 [2.2, 14.7]. The minor-league inputs
     are built by `add_minor_league_inputs` in the minor-league script, shared by the retests
     and the final fit.
+- Hybrid check on the candidate, 2026-11-20 (operator: "Run the hybrid check"; "you need a
+  lot more convincing to make me side with it's a news thing"). The news reading is
+  withdrawn. `backend/mlb/scripts/research_mlb_strikeout_hybrid_check.py`, output
+  `.../mlb_pitcher_strikeouts_count_model/2026-11-20/hybrid_check/`. Walk-forward candidate
+  (chosen settings + minor-league inputs), starts with a main strikeout line and a main
+  outs line (2+ books each).
+  - Model alone vs market, x1000: 2024 +1.8 [-9.6, 14.4] (962), 2025 +2.0 [-7.5, 11.7]
+    (1,481), 2026 -0.2 [-4.8, 4.4] (4,300), pooled +0.5 [-3.4, 4.6]. Parity in every season.
+    Swapping in the market's workload: pooled -1.2; workload error model 2.52 vs market
+    2.51 batters. On these starts our workload is as good as the market's.
+  - The 2025 gap (+8.4 on all main lines) sits in starts without an outs line. Our 2024-25
+    history captured outs lines only from August 2024 / July 2025; in those same months
+    (2024-25 Aug-Sep): with an outs line +3.0 [-4.8, 11.2] (2,248 starts), without +23.1
+    [6.9, 41.5] (678). Starts the books post no outs line for are irregular: actual batters
+    faced 20.0 vs 22.6, under 15 batters 12% vs 3%, no prior MLB season 29% vs 18%,
+    call-up within 30 days 22-32% vs 9-11%, injured-list return 18-21% vs 9-11%, relief role
+    11-20% vs 1-3%; strikeout line 4.35 vs 5.00.
+  - Reading: the books withhold the outs line where the workload is uncertain (openers,
+    bulk and spot starts, call-ups, returns), and the remaining gap is there. On regular
+    starts the model is at parity. 2024-25 March-July cannot be classified (no outs lines
+    in our capture); Odds API `pitcher_outs` history for those months would complete it.
