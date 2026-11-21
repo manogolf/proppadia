@@ -75,16 +75,16 @@ def apply(form, params, g):
     return sigmoid(a + b * logit(g.market_p_over) + c * logit(g.p_model))
 
 
-def quotes() -> pd.DataFrame:
+def quotes(market: str = "pitcher_strikeouts") -> pd.DataFrame:
     """Per book two-sided quotes on each line (same sources and precedence as market_rows)."""
     local = pd.read_csv(k.LOCAL_LINES)
-    local = local[local.market.eq("pitcher_strikeouts")].assign(source="local_history")
+    local = local[local.market.eq(market)].assign(source="local_history")
     rows = []
     for f in glob.glob(str(k.BACKFILL / "2026" / "*" / "*__close.json")):
         e = json.load(open(f)).get("data") or {}
         for b in e.get("bookmakers", []):
             for m in b.get("markets", []):
-                if m["key"] == "pitcher_strikeouts":
+                if m["key"] == market:
                     for o in m["outcomes"]:
                         rows.append((e["commence_time"], b["key"], o.get("description"), o["name"], o.get("point"), o.get("price")))
     back = pd.DataFrame(rows, columns=["commence", "book", "pitcher", "side", "point", "price"]).assign(source="backfill_close")

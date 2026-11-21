@@ -2263,3 +2263,19 @@ consumers keep full verification. Open items:
   - Reading: dropping 2023 halves the base model's bias, as expected, but the relative
     target already removes it; neither changes the gap materially. 2023 stays in training
     (the relative target handles its level); the gap is not a training-era problem.
+- Hits blend test, 2026-11-21 (operator: "Run the hits blend"; a test, nothing adopted).
+  `backend/mlb/scripts/research_mlb_pitcher_hits_blend.py` (output `.../2026-11-21/blend/`;
+  the strikeout blend script's `quotes()` now takes the market). Model: relative + calendar,
+  walk-forward. Shrink weights fitted on earlier seasons: every main line 0.24 (2025),
+  0.27 (2026); regular starts 0.25, 0.35.
+  - x1000 vs market, model | blend (every-line weights): 2025 +3.6 | -0.8 [-1.8, 0.1];
+    2026 +6.6 | -0.1 [-1.2, 1.0]; pooled +5.1 | -0.5 [-1.2, 0.3]. Regular starts pooled
+    +5.8 | -0.2 [-1.1, 0.8]. The blend reaches parity; it does not beat the market.
+  - W/L of the blend's side, 2025-26 half-point main lines: all 51.8% (8,853; best
+    two-sided price break-even 52.9%); lean 2+ points 52.6% (1,890; 53.4%); lean 4+ 53.0%
+    (249; 53.7%). Regular starts: 51.6% / 52.8% / 51.1% (break-even 52.9-53.7%). BetOnline
+    quotes no hits-allowed lines in these feeds.
+  - Reading: unlike strikeouts, the hits model's information beyond the market is small
+    (weight about a quarter) -- hits carry more luck. Hits allowed reaches parity only
+    through the blend and shows no edge; parked as a parity-level model. Strikeout and
+    workload (outs) work carries more promise.
