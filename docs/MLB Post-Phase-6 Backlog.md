@@ -2096,3 +2096,11 @@ consumers keep full verification. Open items:
     which is what a forecast combination weights (and why the blend weights come out near
     one half). There is no further model-internal defect found to fix; combining with the
     market is forecast combination, not masking a defect. Operator's decision.
+- REWIND POINT 2026-11-20 (commit c5d80a41; operator: "keep investigating. we can always
+  rewind back to this point"). State: walk-forward candidate (chosen settings +
+  minor-league inputs, `candidate_2022_2026_milb`) at parity on regular starts 2024-26;
+  shrink blend toward the market (w about 0.44, fitted on earlier seasons) beats the
+  market -2.9 [-4.9, -1.1] pooled 2025-26, blend side lean 4+ points 56.7% (1,337);
+  beta-binomial width fix tested. The blend is NOT adopted; to return here, adopt
+  `research_mlb_strikeout_blend_test.py`'s primary form. Investigation continues on the
+  model's rate information (its rate departures are right about 56% of the way).
