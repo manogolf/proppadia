@@ -1919,3 +1919,13 @@ consumers keep full verification. Open items:
     about 21 (-11.3 vs +10.2).
   - The five workload input tests and the hybrid were run with the old, overfitting
     settings; they need re-running under this protocol before their verdicts stand.
+- Retrained through 2026, 2026-11-20 (operator: "shelve the tests and retrain through 2026
+  then restart tests if needed"). `research_mlb_strikeout_walk_forward.py --final` fits the
+  chosen settings (7 leaves, 200 starts per leaf, learning rate 0.03, 300 trees, L2 10) on
+  all 24,284 starts 2022-2026 and saves
+  `.../walk_forward/candidate_2022_2026.joblib` (git-ignored; regenerate with the command;
+  sha256 in `candidate_2022_2026_manifest.json`). Fitted means match actuals (batters
+  faced 21.869 vs 21.869; K per batter faced 0.2182 vs 0.2184). Candidate for 2027, NOT
+  QUALIFIED: criterion 1 (parity on 2025) is not met; its evidence is the walk-forward
+  grades. The five input tests are shelved; restart them under the walk-forward protocol
+  if needed.
