@@ -1994,4 +1994,12 @@ consumers keep full verification. Open items:
     +9.2 | +8.4 | +0.8 | +6.2; -1.5, no better than minor-league priors alone.
   - Reading: under the old, memorizing settings the minor-league gain was hidden; the
     regularized model uses it. Criterion 1 still not met (2025 +8.4, interval above zero).
-  - Next: the 2022-2026 candidate refitted with the minor-league inputs (operator's call).
+  - Candidate refitted with the minor-league inputs, 2026-11-20 (operator: "Refit the
+    candidate"): `research_mlb_strikeout_walk_forward.py --final --minor-league` fits the
+    chosen settings on all 24,284 starts 2022-2026 with FEATURES3 + pitch quality +
+    MILB_FEATURES (56 inputs) and saves `.../walk_forward/candidate_2022_2026_milb.joblib`
+    (git-ignored; sha256 in its manifest). Fitted means match actuals (batters faced
+    21.869; K per batter faced 0.2182 vs 0.2184). It supersedes `candidate_2022_2026`
+    (kept for comparison). NOT QUALIFIED: 2025 +8.4 [2.2, 14.7]. The minor-league inputs
+    are built by `add_minor_league_inputs` in the minor-league script, shared by the retests
+    and the final fit.

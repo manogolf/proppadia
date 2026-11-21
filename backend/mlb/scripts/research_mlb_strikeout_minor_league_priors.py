@@ -165,11 +165,10 @@ def milb_inputs(starts: pd.DataFrame, pg: pd.DataFrame) -> tuple[pd.DataFrame, p
     return m[keep], tr
 
 
-def main() -> int:
-    OUT.mkdir(parents=True, exist_ok=True)
-    starts = pd.read_csv(k.OUT / "starts.csv.gz")
-    starts["pitcher"] = starts.pitcher.astype("int64")
-    pg, _ = k.pitcher_games()
+def add_minor_league_inputs(starts: pd.DataFrame, pg: pd.DataFrame | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """starts plus MILB_FEATURES (the shrunk rate included); also returns the level translations."""
+    if pg is None:
+        pg, _ = k.pitcher_games()
     pg["pitcher"] = pg.pitcher.astype("int64")
     pg["season"] = pd.to_datetime(pg.game_date).dt.year
     mi, tr = milb_inputs(starts, pg)
@@ -181,6 +180,14 @@ def main() -> int:
         starts.milb_k_bf_prior.where(starts.milb_bf_prior.ge(30))).fillna(k.LEAGUE_K)
     mlb_bf = starts.bf_season.fillna(0) * starts.starts_season.fillna(0)  # starts only; approximation of bf_cum
     starts["k_bf_shrunk_milb"] = starts.k_bf_shrunk + (anchor - k.LEAGUE_K) * k.SHRINK_PA / (mlb_bf + k.SHRINK_PA)
+    return starts, tr
+
+
+def main() -> int:
+    OUT.mkdir(parents=True, exist_ok=True)
+    starts = pd.read_csv(k.OUT / "starts.csv.gz")
+    starts["pitcher"] = starts.pitcher.astype("int64")
+    starts, tr = add_minor_league_inputs(starts)
     starts["no_prior_mlb"] = starts.k_bf_prior.isna()
 
     base = k.FEATURES3 + k.FEATURES4_ADD

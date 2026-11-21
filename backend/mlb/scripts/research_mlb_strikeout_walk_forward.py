@@ -19,9 +19,12 @@ baseline (shrunk K/BF x expected batters faced, `p_base`) are reported beside it
 --final (operator 2026-11-20: "retrain through 2026"): fit the chosen settings on every season
 2022-2026 and save the fitted parts for 2027 as a candidate, with a manifest. It is not qualified:
 criterion 1 (parity on 2025) is not met; its evidence is the walk-forward grades above.
+--final --minor-league (operator 2026-11-20: "Refit the candidate" after the input retests): the same
+with the minor-league inputs (`research_mlb_strikeout_minor_league_priors.py`, MILB_FEATURES) added,
+saved as candidate_2022_2026_milb; evidence: `research_mlb_strikeout_input_retests.py`.
 
     ./bin/python backend/mlb/scripts/research_mlb_strikeout_walk_forward.py
-    ./bin/python backend/mlb/scripts/research_mlb_strikeout_walk_forward.py --final
+    ./bin/python backend/mlb/scripts/research_mlb_strikeout_walk_forward.py --final [--minor-league]
 """
 from __future__ import annotations
 
@@ -72,19 +75,32 @@ def grade(g: pd.DataFrame, col: str) -> dict:
 CHOSEN = "7 leaves, 200/leaf, lr 0.03"   # lowest 2024 log loss in the walk-forward selection (2026-11-20)
 
 
-def final_fit() -> int:
+def final_fit(minor_league: bool = False) -> int:
     import hashlib
     import joblib
     starts = pd.read_csv(k.OUT / "starts.csv.gz")
+    starts["pitcher"] = starts.pitcher.astype("int64")
+    feats, name = FEATS, "candidate_2022_2026"
+    status = "NOT QUALIFIED: criterion 1 (parity on 2025) not met; walk-forward 2025 +11.2, 2026 +1.5"
+    if minor_league:
+        spec = importlib.util.spec_from_file_location("milb", ROOT / "backend/mlb/scripts/research_mlb_strikeout_minor_league_priors.py")
+        milb = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(milb)
+        starts, _ = milb.add_minor_league_inputs(starts)
+        feats, name = FEATS + milb.MILB_FEATURES, "candidate_2022_2026_milb"
+        status = ("NOT QUALIFIED: criterion 1 (parity on 2025) not met; walk-forward with minor-league inputs "
+                  "2024 +9.4, 2025 +8.4 [2.2, 14.7], 2026 +0.2; supersedes candidate_2022_2026")
     train = starts[starts.k_bf_shrunk.notna() & starts.season.between(2022, 2026)]
-    parts_ = fit(train, SETTINGS[CHOSEN])
-    dest = OUT / "candidate_2022_2026.joblib"
-    joblib.dump({"parts": parts_, "features": FEATS, "settings": SETTINGS[CHOSEN]}, dest)
+    k.KW = dict(loss="poisson", **SETTINGS[CHOSEN], **COMMON)
+    k.RATE_KW = dict(loss="squared_error", **SETTINGS[CHOSEN], **COMMON)
+    parts_ = k._with_features(feats, k.fit_two_part, train)
+    dest = OUT / f"{name}.joblib"
+    joblib.dump({"parts": parts_, "features": feats, "settings": SETTINGS[CHOSEN]}, dest)
     bf_model, rate_model, edges, spread = parts_
-    x = train[FEATS].astype(float).to_numpy()
+    x = train[feats].astype(float).to_numpy()
     manifest = {"model": "MLB pitcher strikeouts two-part (batters faced x K per batter faced), candidate",
-                "status": "NOT QUALIFIED: criterion 1 (parity on 2025) not met; walk-forward 2025 +11.2, 2026 +1.5",
-                "settings_name": CHOSEN, "settings": SETTINGS[CHOSEN], "features": FEATS,
+                "status": status,
+                "settings_name": CHOSEN, "settings": SETTINGS[CHOSEN], "features": feats,
                 "training_seasons": [2022, 2026], "training_starts": int(len(train)),
                 "starts_by_season": train.groupby("season").size().to_dict(),
                 "fitted_mean_bf": round(float(bf_model.predict(x).mean()), 3), "actual_mean_bf": round(float(train.bf.mean()), 3),
@@ -92,7 +108,7 @@ def final_fit() -> int:
                 "actual_k_rate": round(float(train.k.sum() / train.bf.sum()), 4),
                 "file": str(dest.relative_to(ROOT)), "sha256": hashlib.sha256(dest.read_bytes()).hexdigest(),
                 "inputs_file_sha256": hashlib.sha256((k.OUT / "starts.csv.gz").read_bytes()).hexdigest()}
-    (OUT / "candidate_2022_2026_manifest.json").write_text(json.dumps(manifest, indent=1, default=str) + "\n")
+    (OUT / f"{name}_manifest.json").write_text(json.dumps(manifest, indent=1, default=str) + "\n")
     print(json.dumps(manifest, indent=1, default=str))
     return 0
 
@@ -100,7 +116,7 @@ def final_fit() -> int:
 def main() -> int:
     if "--final" in sys.argv[1:]:
         OUT.mkdir(parents=True, exist_ok=True)
-        return final_fit()
+        return final_fit(minor_league="--minor-league" in sys.argv[1:])
     OUT.mkdir(parents=True, exist_ok=True)
     starts = pd.read_csv(k.OUT / "starts.csv.gz")
     starts["pitcher"] = starts.pitcher.astype("int64")

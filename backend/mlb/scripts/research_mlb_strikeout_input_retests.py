@@ -43,16 +43,7 @@ SEASONS = (2024, 2025, 2026)
 
 
 def build(starts: pd.DataFrame) -> pd.DataFrame:
-    pg, _ = k.pitcher_games()
-    pg["pitcher"] = pg.pitcher.astype("int64")
-    pg["season"] = pd.to_datetime(pg.game_date).dt.year
-    mi, _ = milb.milb_inputs(starts, pg)
-    starts = starts.merge(mi, on=["game_pk", "pitcher"], how="left")
-    anchor = starts.milb_k_bf_season.where(starts.milb_bf_season.ge(30)).fillna(
-        starts.milb_k_bf_prior.where(starts.milb_bf_prior.ge(30))).fillna(k.LEAGUE_K)
-    mlb_bf = starts.bf_season.fillna(0) * starts.starts_season.fillna(0)
-    starts["k_bf_shrunk_milb"] = starts.k_bf_shrunk + (anchor - k.LEAGUE_K) * k.SHRINK_PA / (mlb_bf + k.SHRINK_PA)
-    del pg
+    starts, _ = milb.add_minor_league_inputs(starts)
     starts = starts.merge(leash.leash_inputs(leash.appearances()).drop(columns="last_inn"), on=["game_pk", "pitcher"], how="left")
     starts = starts.merge(pat.patience_inputs(starts), on=["game_pk", "fielding_home"], how="left")
     starts = starts.merge(caps.cap_inputs(starts), on=["game_pk", "pitcher"], how="left")
