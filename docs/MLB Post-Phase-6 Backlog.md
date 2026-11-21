@@ -2073,3 +2073,26 @@ consumers keep full verification. Open items:
   - The blend is a calibration-type layer: tested with approval, NOT adopted. The cause
     behind it is the model's overconfidence on its departures from the market (about
     twice too large); fixing that in the model is the alternative to adopting the layer.
+- Overconfidence diagnosis and fix, 2026-11-20 (operator: "Fix overconfidence first").
+  `backend/mlb/scripts/research_mlb_strikeout_overdispersion.py` (output
+  `.../2026-11-20/overdispersion/`), scratch `tmp/mlb_k_overconf_diag.py`,
+  `tmp/mlb_k_departure_split.py`.
+  - Means against outcomes are right: walk-forward slopes of actual on predicted, all
+    starts 2024-26: strikeouts 0.98-1.04, rate 0.99-1.03, batters faced 0.98-1.05.
+  - Spread was too narrow (a real defect): given actual batters faced, strikeouts vary
+    1.19x the binomial; full predictive variance 1.08-1.13x short. Fixed in the predictive
+    distribution: beta-binomial given batters faced, intra-start correlation from
+    leave-one-season-out rate predictions on the training seasons (rho 0.0082-0.0093).
+    Variance ratio now 0.93-0.98. Effect on regular starts: -0.4 x1000 [-0.9, +0.1]
+    pooled (2025 -0.9); the blend weight it needs barely moves (0.48 -> 0.49). Width is
+    not the overconfidence.
+  - The departure from the market, split (regular starts 2024-26, market-implied rate from
+    the K line at the outs line's workload): actual minus market-expected strikeouts on
+    the model's workload difference 0.19 (se 0.11) and on its rate difference 0.56 (se
+    0.07); per season rate 0.64 / 0.64 / 0.50. Where the model's workload differs from the
+    market's it is mostly noise; where its rate differs it is right a little over half way.
+  - Reading: against outcomes the model is calibrated; the shortfall exists only relative
+    to the market. Its own information on the rate is real but noisier than the market's,
+    which is what a forecast combination weights (and why the blend weights come out near
+    one half). There is no further model-internal defect found to fix; combining with the
+    market is forecast combination, not masking a defect. Operator's decision.
