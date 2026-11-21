@@ -19,6 +19,12 @@ by lean size, at three levels: all regular starts; those where some book quotes 
 line (all books; price = the best two-sided price on the blend's side); and where BetOnline quotes both
 sides (the operator's only book in these feeds). The break-even rate of the prices taken is shown
 beside each W/L.
+
+--final (operator 2026-11-20: "Adopt the blend"): fit the primary form's weight on every regular start
+2024-2026 (the candidate's walk-forward probabilities, so no fitted row is in-sample for the model) and
+write the blend spec next to the candidate (`walk_forward/candidate_2022_2026_milb_blend.json`).
+
+    ./bin/python backend/mlb/scripts/research_mlb_strikeout_blend_test.py [--final]
 """
 from __future__ import annotations
 
@@ -93,7 +99,33 @@ def quotes() -> pd.DataFrame:
     return two.dropna(subset=["Over", "Under"]).reset_index()
 
 
+def final_blend() -> int:
+    import hashlib
+    reg = pd.read_csv(k.OUT / "hybrid_check/rows.csv.gz", parse_dates=["game_date"])
+    reg = reg[reg.season.between(2024, 2026)]
+    w = fit_shrink(reg)
+    cand = k.OUT / "walk_forward/candidate_2022_2026_milb_manifest.json"
+    spec = {"model": "MLB pitcher strikeouts: candidate_2022_2026_milb blended with the market",
+            "approved": "operator 2026-11-20, 'Adopt the blend' (forecast combination; calibration-type layer approved for MLB strikeouts)",
+            "form": "logit p = logit(market no-vig P(Over)) + w x (logit(model P(Over)) - logit(market))",
+            "w": round(w, 4), "fitted_on": "regular starts 2024-2026, main strikeout lines, walk-forward model probabilities",
+            "rows": int(len(reg)), "per_season_walk_forward_w": {"2025 (fit 2024)": 0.441, "2026 (fit 2024-25)": 0.4345},
+            "scope": "regular starts only: the books post a pitcher-outs line (2+ books) for the start; irregular starts "
+                     "(no outs line: openers, bulk and spot starts, call-ups, returns) are excluded",
+            "market_input": "median no-vig P(Over) across books quoting both sides, hold <= 1.15, 2+ books, main line",
+            "model_distribution": "binomial given batters faced, as graded (the beta-binomial width fix was tested, not adopted)",
+            "evidence": "walk-forward blend vs market x1000: 2025 -2.9 [-7.0, 1.4], 2026 -2.9 [-4.9, -0.9], pooled -2.9 [-4.9, -1.1]",
+            "candidate_manifest": str(cand.relative_to(ROOT)),
+            "candidate_sha256": json.loads(cand.read_text())["sha256"]}
+    dest = k.OUT / "walk_forward/candidate_2022_2026_milb_blend.json"
+    dest.write_text(json.dumps(spec, indent=1) + "\n")
+    print(json.dumps(spec, indent=1))
+    return 0
+
+
 def main() -> int:
+    if "--final" in sys.argv[1:]:
+        return final_blend()
     OUT.mkdir(parents=True, exist_ok=True)
     reg = pd.read_csv(k.OUT / "hybrid_check/rows.csv.gz", parse_dates=["game_date"])          # regular starts
     allm = pd.read_csv(k.OUT / "input_retests/rows.csv.gz", parse_dates=["game_date"]).rename(

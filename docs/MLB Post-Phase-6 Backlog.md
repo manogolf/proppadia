@@ -2152,3 +2152,23 @@ consumers keep full verification. Open items:
   all leave the rate coefficient at about 0.53. The model's rate information is real but
   noisier than the market's after April; combining the two (the rewind point's blend) is
   what the evidence supports.
+- ADOPTED 2026-11-20 (operator: "Adopt the blend"): the MLB strikeout candidate is
+  `candidate_2022_2026_milb` blended with the market, spec
+  `.../walk_forward/candidate_2022_2026_milb_blend.json` (git-ignored with the candidate;
+  regenerate with `research_mlb_strikeout_blend_test.py --final`).
+  - Form: logit p = logit(market no-vig P(Over)) + w x (logit(model P(Over)) - logit(market)),
+    w = 0.4752, fitted on all 6,743 regular starts 2024-2026 from the model's walk-forward
+    probabilities (walk-forward weights were 0.441 for 2025 and 0.4345 for 2026).
+  - Scope: regular starts only (the books post a pitcher-outs line, 2+ books); irregular
+    starts are excluded. Market input: median no-vig P(Over) of books quoting both sides,
+    hold <= 1.15, 2+ books, main line. Model distribution as graded (binomial; the
+    beta-binomial width fix tested, not adopted).
+  - Approval: a calibration-type layer, approved by the operator for MLB strikeouts only;
+    every other model still needs its own approval.
+  - Criteria (walk-forward blend, x1000 vs market): 1 parity on regular starts, met
+    (model alone 2024 +1.8, 2025 +2.0, 2026 -0.2); 2 beats the market, 2025 -2.9 [-7.0,
+    1.4] (interval crosses zero), pooled 2025-26 -2.9 [-4.9, -1.1]; 3 confirmation 2026
+    Apr-Jul -3.0 [-5.6, -0.6], met; Aug-Sep -2.7 [-6.2, 0.7]; 4 differences study done.
+  - Not production: no live pipeline consumes it yet. Before 2027 use: a live scoring path
+    (pregame inputs, the outs-line regular-start filter, the market input from our own
+    capture) and paper tracking.
