@@ -1901,3 +1901,21 @@ consumers keep full verification. Open items:
   - In-sample vs out-of-sample on 2024 differ by about 57 points: the boosted model fits
     its training seasons far better than new ones, so in-training windows are never
     evidence.
+- Walk-forward retrain, 2026-11-20 (operator: 2024 is not without issue, "it should be
+  retrained ... we aren't losing anything by starting over"). Real progress, criterion 1
+  still not met. `backend/mlb/scripts/research_mlb_strikeout_walk_forward.py`, output
+  `.../mlb_pitcher_strikeouts_count_model/2026-11-20/walk_forward/`.
+  - Protocol: each season graded only by a fit on earlier seasons (2024 <- 2022-23,
+    2025 <- 2022-24, 2026 <- 2022-25; 2025 had never been in a 2026 fit). Settings chosen
+    on 2024 log loss alone, then 2025 and 2026 held out. Inputs unchanged (FEATURES3 +
+    pitch quality), same two-part structure, no calibration layer.
+  - 2024 selection (vs market x1000): current settings +16.2; 15 leaves/100 per leaf
+    +11.8; 7/100 +11.1; 7 leaves, 200 per leaf, learning rate 0.03, 300 trees, L2 10
+    +10.2 (chosen); 4/200 +10.9; 4/400 +12.8; 2-leaf additive +13.0.
+  - Held out, main lines (chosen | current | simple baseline): 2025 +11.2 [4.7, 17.6] |
+    +16.0 | +36.8; 2026 +1.5 [-3.0, 5.9] | +4.1 | +33.0 (Apr-Jul +1.5 [-4.1, 7.2],
+    Aug-Sep +1.5 [-5.9, 9.0]). 2026 reaches parity for the whole season; 2025 does not.
+  - Memorizing shrinks: in-sample minus out-of-sample on 2024 from about 57 points to
+    about 21 (-11.3 vs +10.2).
+  - The five workload input tests and the hybrid were run with the old, overfitting
+    settings; they need re-running under this protocol before their verdicts stand.
