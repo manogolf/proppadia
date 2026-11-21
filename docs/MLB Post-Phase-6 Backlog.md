@@ -2344,8 +2344,10 @@ consumers keep full verification. Open items:
     outcome_ledger_v1.csv (StatsAPI boxscore strikeouts, final games, idempotent), both
     git-ignored. Test in `tmp/strikeout_ledger_test`: 28 appended, 28 graded, regrade adds 0,
     boxscore strikeouts equal Statcast on 28/28; the real ledger is empty until 2027.
-  - Still needed before the first 2027 slate: the daily Statcast acquisition plus platform
-    rebuild (raw Statcast is on the external drive; copy it back first), the current month's
+  - Still needed before the first 2027 slate: a daily Statcast APPEND (operator 2026-11-21:
+    storage on the Mac is limited; raw history stays on the external drive) -- fetch only the
+    previous day's chunk and normalize it into new pitches / plate-appearance partitions with
+    the builder's per-chunk transform, so no full rebuild and no raw history on the Mac; the current month's
     transactions re-fetched daily, a scheduled run after the morning odds capture, and the
     probable-pitcher hydrate in `mlb_api_v2.fetch_schedule_by_date` if production should
     share it.
