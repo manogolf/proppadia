@@ -2172,3 +2172,13 @@ consumers keep full verification. Open items:
   - Not production: no live pipeline consumes it yet. Before 2027 use: a live scoring path
     (pregame inputs, the outs-line regular-start filter, the market input from our own
     capture) and paper tracking.
+- Credits before the 1 December reset (operator 2026-11-20: "check credits on 30 NOV and use
+  remaining for mlb before reset"). Balance 2026-11-20: 20,008 (free sports endpoint);
+  NHL uses about 1,000 a day, so about 10,000 is expected on 30 November. A one-time
+  scheduled task (`mlb-odds-credits-nov30`, 30 Nov 09:00 local / 12:00 ET) checks the
+  balance and, above 2,500, pulls 2025 pitcher-outs closing lines from 2025-03-27 onward
+  down to a 1,500 floor for the rest of NHL's day:
+  `./bin/python backend/mlb/scripts/acquire_mlb_oddsapi_historical_player_props.py --start 2025-03-27 --end 2025-07-31 --markets pitcher_outs --snapshot close --credit-floor 1500`
+  Purpose: classify 2025 March-July starts as regular or irregular and enlarge the 2025
+  sample for criterion 2 (2025 alone -2.9 [-7.0, 1.4]). The 2025 closing strikeout-line
+  resume moves behind it (same-start check: closing and midday grade the same).
