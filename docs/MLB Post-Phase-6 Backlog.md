@@ -2140,3 +2140,15 @@ consumers keep full verification. Open items:
   - Reading: the model's information is spread and the market's mid-season information
     is better; what remains specific is velocity (under-used about 2.4x). VALID_NO_IMPROVEMENT
     for the ablation; candidate unchanged.
+- Velocity inputs, 2026-11-20 (operator: "Test velocity inputs"): VALID_NO_IMPROVEMENT.
+  `backend/mlb/scripts/research_mlb_strikeout_velocity_inputs.py` (output
+  `.../2026-11-20/velocity_inputs/`). Added, strictly prior: last appearance's fastball
+  velocity, its gap to the season-to-date and previous-season means, season vs previous
+  season, last-2 minus previous-3 starts, exponentially weighted (half-life 3) vs season;
+  coverage 81-99%. Rate model only: pooled +0.6 vs the candidate's +0.5 (change +0.04
+  [-0.95, 1.03]), May-Sep +0.09, rate coefficient 0.53 -> 0.55; in both parts the same.
+  The straight-line "velocity under-used" reading does not survive as model inputs.
+- Rate investigation closed, 2026-11-20: rate settings, recency, ablation and velocity
+  all leave the rate coefficient at about 0.53. The model's rate information is real but
+  noisier than the market's after April; combining the two (the rewind point's blend) is
+  what the evidence supports.
