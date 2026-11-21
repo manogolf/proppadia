@@ -5285,6 +5285,29 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     - Not in production: S needs a frozen V2 artifact with identity and
       rollback, parity and the operator's approval. If adopted, the P2.51
       Under band must be re-derived for S (it was found on V1's low level).
+  - **Promotion-rule stress test of S (2026-11-21, operator: "begin").**
+    `tmp/saves_rescale_stress.py`. Governed grades: latest reconciliation
+    `graded_saves.csv` per slate, SETTLED actual starters, every line
+    18.5-30.5, ties dropped; 8,541 starter-lines, 657 starts. Live 11-01..19:
+    V1 is production's own `expected_saves` (recomputed probabilities equal
+    published to 3e-15) and S is the same x 0.9846/0.9653 (S changes only the
+    scale), so pairing is exact. October and the 11-01 games graded from
+    Phoenix: V1 and S rescored from strict-prior database features
+    (retrospective; current database values).
+    - Paired S - V1 x1000, slate-clustered bootstrap 5,000: all 2026 log loss
+      -3.44 [-5.71, -1.25], Brier -1.67 [-2.60, -0.77] (A2 holds). Live Nov
+      log loss -3.20 [-7.64, +0.19], Brier -1.65 [-3.42, -0.26]; retro Oct
+      -3.60 / -1.69, both excluding zero.
+    - Weeks (Sun-Sat): S better on both scores in all 8 (A3 holds).
+    - A4 line-and-side: no segment worse by more than 2 Brier points; the
+      worst is 30.5 +0.78 (n 657), from the far tail where 2026's narrower
+      spread already overstated Overs (hit 0.139, V1 0.153, S 0.170). Tiers
+      (expected shots, save rate, regular vs low-volume starters): none
+      worse; low-volume starters even (-0.63 Brier [-3.51, 2.36]).
+    - Side flips: 288 of 8,541 (3.4%), mostly 22.5-24.5 (up to 10% of a
+      line), Under to Over.
+    - Not done: A1 shadow period (operator decision), A5 reproducible freeze
+      with identity and rollback, A6 live parity.
   - Fixed 2026-11-01: the 8rain selector labelled every Saves row
     `NHL_SAVES_PHOENIX_PHOENIX_V2_REFERENCE` (a default, not the run's model;
     lineage only, the upload CSV has no model column).
