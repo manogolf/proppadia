@@ -79,6 +79,10 @@ QUANTILES = np.linspace(0.01, 0.99, 50)
 #         length, days since a recall or selection. Same-day moves count (they are announced before
 #         the game); later-dated ones never do.
 TRANSACTIONS = ROOT / "backend/mlb/data/external/statsapi/transactions"
+# The candidates were trained with transactions from 2021-01 (the 2017-10..2020-12 months were pulled
+# 2026-11-20 for the 2018-2020 backfill). Earlier months would turn "no call-up since 2021" into a
+# clipped 60 days and change trained inputs; keep the window fixed (live scoring parity, 2026-11-21).
+TRANSACTIONS_FIRST_MONTH = "2021-01"
 FEATURES3 = [c for c in FEATURES2 if c not in ("start_share", "rest_days")] + [
     "k_bf_l5_m", "bf_l3_m", "bf_l5_m", "pitches_l3_m", "pitches_l5_m", "whiff_l5_m", "csw_l5_m", "chase_l5_m",
     "prior_starts_l5", "start_share_l10", "pitches_last_app", "rest_capped", "long_absence",
@@ -377,10 +381,15 @@ def stuff_scores(pt: pd.DataFrame, game_season: pd.Series, per_pitch: bool = Fal
                                                   xn=("xwhiff", "size")).reset_index()
 
 
-def stuff_inputs(starts: pd.DataFrame, pg: pd.DataFrame) -> pd.DataFrame:
+def stuff_inputs(starts: pd.DataFrame, pg: pd.DataFrame, placeholders: pd.DataFrame | None = None) -> pd.DataFrame:
+    """placeholders (live scoring, 2026-11-21): unplayed starts (game_pk, pitcher, game_date, season,
+    is_start) appended with zero pitch-quality sums, so their inputs use earlier games only."""
     game_season = pg.drop_duplicates("game_pk").set_index("game_pk").season
     sc = stuff_scores(stuff_pitches(), game_season)
     g = pg[["game_pk", "pitcher", "game_date", "season", "is_start"]].merge(sc, on=["game_pk", "pitcher"], how="inner")
+    if placeholders is not None and len(placeholders):
+        g = pd.concat([g, placeholders[["game_pk", "pitcher", "game_date", "season", "is_start"]].assign(
+            xwhiff_sum=0.0, xcsw_sum=0.0, xn=0.0)], ignore_index=True)
     g = g.sort_values(["pitcher", "game_date", "game_pk"])
     gs = g.groupby(["pitcher", "season"], sort=False)
     for c in ("xwhiff_sum", "xcsw_sum", "xn"):
@@ -401,7 +410,7 @@ def stuff_inputs(starts: pd.DataFrame, pg: pd.DataFrame) -> pd.DataFrame:
 def transaction_inputs(starts: pd.DataFrame) -> pd.DataFrame:
     rows = []
     for f in sorted(TRANSACTIONS.glob("*/*-*.json")):
-        if f.name.endswith(".meta.json"):
+        if f.name.endswith(".meta.json") or f.stem < TRANSACTIONS_FIRST_MONTH:
             continue
         for t in json.load(open(f)).get("transactions", []):
             p, d = (t.get("person") or {}).get("id"), t.get("date")

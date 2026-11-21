@@ -2321,6 +2321,34 @@ consumers keep full verification. Open items:
     audit (`tmp/mlb_k_line_audit.py`, source of LOCAL_LINES) has the same flaw for 2026-08-06
     onward; research is unaffected (2026 grades use the closing backfill, which carries
     strikeouts, outs and hits allowed and takes precedence; 2024-25 predate the totals files).
+- Live strikeout scoring path, stage 2 (live), 2026-11-21 (operator: "Build live stage now").
+  `score_mlb_strikeout_blend_slate.py` now builds inputs for unplayed starts and keeps
+  paper-tracking ledgers.
+  - `--inputs asof`: probable starters and posted lineups from StatsAPI
+    (`schedule?hydrate=probablePitcher,lineups,team`, raw response kept with the slate); a
+    placeholder start row per probable starter (zero counts) so `pitcher_inputs`,
+    `transaction_inputs`, `stuff_inputs` (new `placeholders` argument) and the minor-league
+    inputs compute from games strictly before the date exactly as in training; lineup
+    strikeout rates as of that morning (`batter_k_rates` recipe); posted batting order, else
+    the team's previous starting nine (flagged `lineup_source`).
+  - Parity, 2025-08-15 built as of that morning: all 22 regular starts match the research
+    rows (model identical, blend within 3e-6). Two input differences found and handled: one
+    start's posted lineup differed from the first nine to bat (research used the latter;
+    the posted order is the pregame truth); and the 2017-10..2020-12 transactions pulled for
+    the 2018-20 backfill turned 6 "no call-up" starts into 60 days. Fixed by
+    `TRANSACTIONS_FIRST_MONTH = "2021-01"` in the strikeout script (the window the
+    candidates were trained on; rerunning the 2019 history test would need it overridden).
+  - Ledgers (`--ledger`, `--grade DATE`, `--report`; DH-forward helpers
+    `append_unique_atomic` / `exclusive_lock`): `backend/mlb/data/research/
+    strikeout_blend_shadow/v1/` prediction_ledger_v1.csv (one row per start per run) and
+    outcome_ledger_v1.csv (StatsAPI boxscore strikeouts, final games, idempotent), both
+    git-ignored. Test in `tmp/strikeout_ledger_test`: 28 appended, 28 graded, regrade adds 0,
+    boxscore strikeouts equal Statcast on 28/28; the real ledger is empty until 2027.
+  - Still needed before the first 2027 slate: the daily Statcast acquisition plus platform
+    rebuild (raw Statcast is on the external drive; copy it back first), the current month's
+    transactions re-fetched daily, a scheduled run after the morning odds capture, and the
+    probable-pitcher hydrate in `mlb_api_v2.fetch_schedule_by_date` if production should
+    share it.
   - Found: `backend/mlb/shared/mlb_api_v2.py` `fetch_schedule_by_date` requests the schedule
     without `hydrate=probablePitcher`, so probable starter IDs can be empty (the predictions
     builder has a fail-open fallback for it). Logged, not changed.

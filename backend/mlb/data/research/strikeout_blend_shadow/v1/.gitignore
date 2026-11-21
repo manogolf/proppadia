@@ -1,0 +1,5 @@
+# Append-only paper-tracking ledgers stay local (DH-forward pattern), not in source control.
+backups/
+locks/
+prediction_ledger_v1.csv
+outcome_ledger_v1.csv
