@@ -2286,3 +2286,17 @@ consumers keep full verification. Open items:
   and the regular-start rule). Filters to be defined before grading and tested
   walk-forward on held-out seasons, so a filter's gain is not chosen after the fact. Next
   MLB step: pitcher outs once the December outs-line backfill is complete.
+- Strikeout wager filters, pre-registered, 2026-11-21 (operator: "agreed with order.
+  proceed"). `backend/mlb/scripts/research_mlb_strikeout_wager_filters.py` (output
+  `.../mlb_pitcher_strikeouts_count_model/2026-11-20/wager_filters/`). Discovery 2025,
+  confirmation 2026; adopted only if the excluded starts have blend >= market and removing
+  them helps the kept set in BOTH seasons. Base (regular starts): blend minus market -2.9
+  both years; blend side lean 2+ won 54.6% / 55.6% (break-even 52.3% / 52.1%).
+  - All seven REJECTED. Excluded-group blend minus market, 2025 / 2026: injured-list return
+    within 30 days -5.6 / -6.4; call-up within 30 days +7.2 / -5.8; recent relief role +7.6 /
+    -6.5; short last outing +9.0 / -7.9; fewer than 3 earlier starts +10.7 / -10.9; thin
+    market (<4 books) none / +1.4; extreme line +2.5 / -3.9.
+  - Reading: 2025 alone would have excluded four groups; in 2026 those same groups are where
+    the blend beats the market most (early-season and returning pitchers, where the model's
+    priors are strongest). The pre-registered rule kept us from removing good wagers. No
+    strikeout filters beyond the regular-start rule.
