@@ -2122,3 +2122,21 @@ consumers keep full verification. Open items:
     (half-lives 3 and 8 starts): pooled +0.7 vs the candidate's +0.5, rate coefficient
     0.53 unchanged; both together +1.7, worse. VALID_NO_IMPROVEMENT: the rate model's
     settings and recency inputs are not where its departures go wrong.
+- The mid-season fade, 2026-11-20 (operator: "Dig into the fade"). Scratch
+  `tmp/mlb_k_fade_drivers.py`; `backend/mlb/scripts/research_mlb_strikeout_rate_ablation.py`
+  (output `.../2026-11-20/rate_ablation/`).
+  - Straight-line drivers explain 12% (April) and 19% (May-Sep) of the rate departure.
+    The rest is right 0.96 (se 0.22) in April and 0.41 (0.08) in May-Sep. May-Sep by
+    driver: velocity change 2.41 (0.54, under-used), whiff rate 0.92 (0.42), lineup
+    strikeout rate 0.86 (0.24), pitch quality level 0.70 (0.50); CSW -0.92 (0.69), chase
+    0.00 (0.86), minor-league anchored rate -0.32 (0.55).
+  - Group ablation of the rate model (walk-forward, regular starts, x1000 vs market; change
+    vs the candidate's +0.5 all / +2.9 May-Sep): without opponent lineup +15.5 (rate
+    coefficient 0.53 -> 0.15); park and home +3.6; recent windows +2.6; velocity +2.4;
+    pitch quality +1.5; prior season +1.4; minor leagues +1.3; season to date +0.5;
+    plate discipline (CSW, chase) 0.0; role, rest and transactions -0.1. No group raises
+    the mid-season coefficient when removed: the fade is not one noisy input group. CSW,
+    chase and the role/rest group carry nothing for the rate and could be dropped from it.
+  - Reading: the model's information is spread and the market's mid-season information
+    is better; what remains specific is velocity (under-used about 2.4x). VALID_NO_IMPROVEMENT
+    for the ablation; candidate unchanged.
