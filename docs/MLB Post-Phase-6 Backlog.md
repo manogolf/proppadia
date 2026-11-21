@@ -2024,3 +2024,31 @@ consumers keep full verification. Open items:
     bulk and spot starts, call-ups, returns), and the remaining gap is there. On regular
     starts the model is at parity. 2024-25 March-July cannot be classified (no outs lines
     in our capture); Odds API `pitcher_outs` history for those months would complete it.
+- DECISION 2026-11-20 (operator: "Regular starts, move on"): strikeout parity is defined on
+  regular starts, those the books post an outs line for (2+ books); the walk-forward
+  candidate meets it 2024-2026. Irregular starts (no outs line) are excluded from betting;
+  at use time the outs-line capture is the pregame filter. Next: the differences study on
+  regular starts.
+- Differences study, regular starts, 2026-11-20 (approved plan step 4).
+  `backend/mlb/scripts/research_mlb_strikeout_differences.py`, output
+  `.../mlb_pitcher_strikeouts_count_model/2026-11-20/differences/`. Walk-forward candidate
+  probabilities (hybrid check rows); discovery 2024-25 (2,443 starts), confirmation 2026
+  (4,300); cut points and segments fixed on discovery.
+  - The model's lean is right but about twice too strong. Market error in the model's
+    direction (y - market, signed by model - market): discovery +3.9 points [1.8, 6.0],
+    2026 +2.6 [1.2, 4.0]; by disagreement fifth in 2026 (mean gap 1.1 / 3.4 / 5.8 / 9.0 /
+    14.7 points): +0.7 / -1.2 / +2.5 / +6.0 [2.6, 9.3] / +8.0 [3.7, 12.4]. The model's own
+    log loss stays level with the market (2026 -0.2) because it overshoots.
+  - Information beyond the market (measurement only, nothing adopted): logistic y ~
+    logit(market) + logit(model) on discovery gives weights market 0.47 (se 0.27), model
+    0.46 (se 0.13); scored on 2026 it beats the market by -2.6 x1000 [-4.7, -0.4]. That is
+    criterion 2 out of sample, but only through a blend, which is a calibration-type layer
+    needing operator approval.
+  - Segments (lineup and pitcher strikeout fifths, line level, hand, home/away, Rockies,
+    Coors, lean direction): none confirmed in 2026; the edge is general, not in a pocket.
+    The earlier Rockies workload lead did not hold for strikeout lines (discovery +41.0,
+    2026 -14.9, both intervals include zero).
+  - W/L of the model's side, half-point lines, all regular starts (two-sided): discovery
+    54.4% (2,443), lean 6+ points 54.6% (1,195); 2026 52.8% (4,300), lean 3+ 54.3%
+    (2,862), lean 6+ 57.1% (1,716); the no-vig market priced the model's side at 50.3-50.6%.
+    Measurement, not a staking rule.
