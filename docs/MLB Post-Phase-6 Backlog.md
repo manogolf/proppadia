@@ -2104,3 +2104,21 @@ consumers keep full verification. Open items:
   beta-binomial width fix tested. The blend is NOT adopted; to return here, adopt
   `research_mlb_strikeout_blend_test.py`'s primary form. Investigation continues on the
   model's rate information (its rate departures are right about 56% of the way).
+- Rate investigation, 2026-11-20. Scratch `tmp/mlb_k_rate_departure_where.py`;
+  `backend/mlb/scripts/research_mlb_strikeout_rate_model.py` (output `.../2026-11-20/rate_model/`).
+  - Where the rate departures hold (coefficient of actual minus market-expected
+    strikeouts on the rate departure; 1 = fully right; regular starts 2024-26): April 0.98
+    (se 0.20), May 0.60, June 0.44, July 0.32, Aug 0.57, Sep 0.49; a pitcher's first 0-4
+    starts 0.88 (0.16), later 0.48-0.49; with or without a prior MLB season 0.55 / 0.57;
+    by lineup strikeout tercile 0.60 / 0.56 / 0.47. The model's priors (prior seasons,
+    minor leagues, pitch quality) beat the market early; its edge fades as the season's
+    data accumulates. Small samples are not the problem.
+  - Against outcomes, per unit of each driver (rate minus the shrunk rate): recent form
+    (last 5 minus shrunk) actual 0.12 (se 0.03), model 0.07, market 0.07; lineup strikeout
+    rate actual 1.32 (0.09), model 1.37, market 1.04 (the market underweights lineups, as
+    found earlier); pitch-quality change actual 0.12 (0.15), model 0.24, market 0.15.
+  - Rate-model variants, walk-forward: rate-specific settings chosen on 2024 deviance =
+    the shared settings (no change); exponentially weighted K/BF, whiff and CSW inputs
+    (half-lives 3 and 8 starts): pooled +0.7 vs the candidate's +0.5, rate coefficient
+    0.53 unchanged; both together +1.7, worse. VALID_NO_IMPROVEMENT: the rate model's
+    settings and recency inputs are not where its departures go wrong.
