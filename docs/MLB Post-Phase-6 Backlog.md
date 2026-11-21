@@ -1954,5 +1954,10 @@ consumers keep full verification. Open items:
   - Agreed use (operator 2026-11-20): 2020 is history only (prior season for 2021), never
     training rows; 2019 is tested as added training and kept only if 2024 and 2025 improve;
     2018 serves as 2019's prior season.
-  - Storage: research reads only `normalized/`; raw Statcast (about 4 GB) can move to the
-    external backup drive after this build and return for a rebuild.
+  - Storage: research reads only `normalized/`. Raw Statcast 2018-2026 (1,732 files,
+    3.97 GB) copied 2026-11-20 by the operator to the external drive at
+    `/Volumes/ACASIS 1/proppadia_mlb_external_backup_v1/statcast/raw/` (`diff -rq` clean)
+    and removed locally. To rebuild the platform, copy it back:
+    `rsync -a --partial --stats "/Volumes/ACASIS 1/proppadia_mlb_external_backup_v1/statcast/raw/" backend/mlb/data/external/statcast/raw/`
+    (macOS rsync has no `--info=progress2`; the older backup note's "NO NAME" volume is not
+    mounted on this Mac).
