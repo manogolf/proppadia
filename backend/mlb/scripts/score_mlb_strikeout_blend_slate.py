@@ -58,7 +58,11 @@ WALK_FORWARD_W = {2025: 0.441, 2026: 0.4345}       # research_mlb_strikeout_blen
 
 
 def slate_quotes(day: str, markets: set[str]) -> pd.DataFrame:
-    """Per book, side and point: the latest pregame quote of each event's last snapshot before first pitch."""
+    """Per book, side and point: each event's latest snapshot before first pitch THAT CARRIES the markets.
+
+    The folder also holds other captures under `odds_*.json` (full-game totals from 2026-08-06, Pinnacle
+    main markets); taken without the market check, their later snapshots shadowed the player-prop
+    snapshots and pitcher lines dropped from about 25 to 3-10 pitchers a day (found 2026-11-21)."""
     best = {}
     for f in glob.glob(str(HIST / day / "odds_*.json")):
         try:
@@ -72,6 +76,8 @@ def slate_quotes(day: str, markets: set[str]) -> pd.DataFrame:
         cap = pd.Timestamp(cap) if cap else pd.Timestamp("1970-01-01", tz="UTC")
         for e in events:
             if not isinstance(e, dict) or "commence_time" not in e or cap >= pd.Timestamp(e["commence_time"]):
+                continue
+            if not any(m.get("key") in markets for b in e.get("bookmakers", []) for m in b.get("markets", [])):
                 continue
             if e.get("id") not in best or best[e["id"]][0] < cap:
                 best[e["id"]] = (cap, e)

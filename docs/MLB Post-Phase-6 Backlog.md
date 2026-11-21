@@ -2310,10 +2310,17 @@ consumers keep full verification. Open items:
   - Parity: 2025-08-15 replay (walk-forward fit, w 0.441) matches the research rows on all
     22 regular starts -- same main points, market and model probabilities identical, blend
     within 3e-6 (rounded w). The saved candidate (w 0.4752) runs end to end (2026-09-15).
-  - Found: the live capture thinned after 2026-08: strikeout lines for 19-26 pitchers a day
-    Apr-Jul, 9.5 in Aug, 6.0 in Sep, 3.0 in Oct (consistent with the production slate output
-    stopping 2026-08-03; the 2026 research used the closing backfill, unaffected). The
-    capture must be checked and restored before 2027 use.
+  - CORRECTED same day (operator: "still mystified how/why captures thinned"): the capture
+    did not thin. From 2026-08-06 the odds folder also holds full-game totals snapshots
+    (`odds_mlb_full_game_totals__*.json`, written about 15 minutes after each player-props
+    capture), matching the same `odds_*.json` pattern. "Latest pregame snapshot per event"
+    then picked the totals file, which has no pitcher markets, so pitcher lines read as
+    3-10 a day (2026-09-15: 6 pitchers read vs 29 in the props snapshot from 9 books). The
+    scorer now takes each event's latest pregame snapshot that carries the requested markets
+    (2026-09-15: 29 strikeout lines, 28 scored; 2025-08-15 parity unchanged). The scratch line
+    audit (`tmp/mlb_k_line_audit.py`, source of LOCAL_LINES) has the same flaw for 2026-08-06
+    onward; research is unaffected (2026 grades use the closing backfill, which carries
+    strikeouts, outs and hits allowed and takes precedence; 2024-25 predate the totals files).
   - Found: `backend/mlb/shared/mlb_api_v2.py` `fetch_schedule_by_date` requests the schedule
     without `hydrate=probablePitcher`, so probable starter IDs can be empty (the predictions
     builder has a fail-open fallback for it). Logged, not changed.
