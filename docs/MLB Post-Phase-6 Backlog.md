@@ -2182,3 +2182,17 @@ consumers keep full verification. Open items:
   Purpose: classify 2025 March-July starts as regular or irregular and enlarge the 2025
   sample for criterion 2 (2025 alone -2.9 [-7.0, 1.4]). The 2025 closing strikeout-line
   resume moves behind it (same-start check: closing and midday grade the same).
+- Pitcher outs, data before the build, 2026-11-21 (operator: "move to next in the plan").
+  - Target: `backend/mlb/scripts/research_mlb_pitcher_outs_target.py` counts starter outs per
+    half-inning from `outs_when_up` (outs on the bases count). Against box scores (Retrosheet
+    p_ipouts 2022-25, StatsAPI 2026): exact on 99.55-99.87% of matched starts, all within one
+    out (66 off by one, 1 by three); mean 15.1-15.7 outs per start.
+  - Outs lines held (main line, 2+ books): 2024 Aug-Sep only (967 starts), 2025 Jul-Sep
+    only (1,502), 2026 full season (4,368; mostly 14.5-17.5). Hits-allowed lines: full
+    seasons 2024-2026 (about 4,400-4,600 starts a year), no backfill needed.
+  - Still to backfill before the outs build (backfill before build): 2025 Mar 27-Jul outs
+    lines (about 1,500 games, about 15,000 credits; the 30 Nov task covers roughly the
+    first 850 games) and 2024 Mar 28-Jul 31 (about 1,600 games, about 16,000 credits), so
+    about 22,000-23,000 credits after the 1 December reset.
+  - Build note: `market_rows` reads backfill files for 2026 only; the outs build must also
+    read the 2024-25 outs backfill (closing) alongside the midday local history.
