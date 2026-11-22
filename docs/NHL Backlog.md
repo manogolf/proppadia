@@ -5713,10 +5713,28 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
             0.6698, + linemates 0.6703, market 0.6636. Not the missing
             information on this sample; the level correction closes about
             half the held-out gap.
-          - Open: the level (a refit on recent seasons, not a calibration
-            layer); the role input shadowing from 11-22; lineup changes (a top
-            player out); the team-goals arm (decision about 12-14); a
-            historical linemate test would need lines from shift charts.
+          - Recent-season refit (operator "Yes, test it";
+            `tmp/points_recent_refit/refit_test.py`, `evaluate.py`): production
+            recipe, inputs and hyperparameters refit on 2023-25 and on 2024-25
+            (the 2023-24 refit reproduces production exactly), scored on live
+            pregame features (latest capture per slate, 11-01..11-21, 20
+            slates; earlier slates lack the component inputs) against official
+            outcomes. Not a fix: the season level did not move (P(1+ point)
+            2023 0.346, 2024 0.342, 2025 0.347). All 4,788 played player-games:
+            actual 0.354, production 0.345, refits 0.348; refit - production
+            x1000 +0.02 [-0.92, 1.03] (2023-25), +0.44 [-0.54, 1.35] (2024-25).
+            Two-sided lines (2,206): actual 0.501, market 0.486, production
+            0.467 (vs market +9.52 [4.47, 13.48]), refit 2023-25 0.472 (-0.46
+            [-2.14, 1.21] vs production; +9.06 vs market), refit 2024-25 +1.55
+            worse. The low level is not seasonal: players with a priced line
+            hit 0.501 vs model 0.467, players without one hit 0.228 vs model
+            0.241. The model compresses the spread between priced regulars and
+            fringe players (actual 27.3 points apart, model 22.6), the same
+            ranking weakness, not a level shift a refit can correct.
+          - Open: the ranking (who is a top scorer tonight); the role input
+            shadowing from 11-22; lineup changes (a top player out); the
+            team-goals arm (decision about 12-14); a historical linemate test
+            would need lines from shift charts.
         - Found while verifying, not fixed (same 9 failures before and after
           this change): `backend/tests/test_nhl_cross_market_daily_readiness.py`
           (2), `test_nhl_points_hgb_per_game_source.py` (2),
