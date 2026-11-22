@@ -36,6 +36,17 @@ class SigningVectorsTest(unittest.TestCase):
             checked += 1
         self.assertGreater(checked, 0)
 
+    def test_p256_signatures_verify(self):
+        from cryptography.hazmat.primitives import hashes
+        from cryptography.hazmat.primitives.asymmetric import ec
+        from cryptography.hazmat.primitives.serialization import load_pem_public_key
+        pair = next(p for p in VECTORS["keypairs"].values() if p["algorithm"] != "ed25519")
+        key = load_pem_private_key(pair["private_key_pkcs8_pem"].encode(), None)
+        headers = nv.signed_headers("k", key, "GET", "/v3/keys", "", b"", ts="1755000000000")
+        load_pem_public_key(pair["public_key_spki_pem"].encode()).verify(
+            base64.b64decode(headers["Novig-Signature"]),
+            nv.canonical_string("1755000000000", "GET", "/v3/keys", "", b"").encode(), ec.ECDSA(hashes.SHA256()))
+
     def test_missing_key_is_a_clear_error(self):
         with self.assertRaises(RuntimeError):
             nv.read_key(Path("tmp/does-not-exist.env"))

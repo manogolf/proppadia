@@ -20,6 +20,8 @@ from typing import Any
 from urllib.parse import quote, unquote
 
 import requests
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.serialization import load_pem_private_key
 from dotenv import dotenv_values
 
@@ -48,7 +50,11 @@ def canonical_string(ts: str, method: str, path: str, raw_query: str, body: byte
 def signed_headers(key_id: str, private_key: Any, method: str, path: str, raw_query: str = "",
                    body: bytes = b"", ts: str | None = None) -> dict[str, str]:
     ts = ts or str(int(time.time() * 1000))
-    signature = private_key.sign(canonical_string(ts, method, path, raw_query, body).encode())
+    message = canonical_string(ts, method, path, raw_query, body).encode()
+    if isinstance(private_key, ec.EllipticCurvePrivateKey):   # P-256 keys (browsers without Ed25519): DER ECDSA
+        signature = private_key.sign(message, ec.ECDSA(hashes.SHA256()))
+    else:
+        signature = private_key.sign(message)
     headers = {"Novig-Key-Id": key_id, "Novig-Timestamp": ts, "Novig-Signature": base64.b64encode(signature).decode()}
     if body:
         headers["Content-Type"] = "application/json"
