@@ -142,6 +142,10 @@ def main(argv: list[str] | None = None) -> int:
         # After step 06 so the run's Points capture (PP unit source) exists.
         ("07_sog_candidate_shadows", [PYTHON, ROOT / "backend/nhl/scripts/run_nhl_sog_candidate_shadows.py",
                                       "--slate-date", slate]),
+        # Trial (P2.65): Novig NHL market list, order books and the daily trade file; non-blocking, collection
+        # only. Last, so the trade-file download never delays the upload.
+        ("08_novig_books_trial", [PYTHON, ROOT / "backend/nhl/scripts/collect_nhl_novig_books.py",
+                                  "--slate-date", slate]),
     ]
     if args.dry_run:
         print(json.dumps({"slate": slate, "steps": [[str(c) for c in cmd] for _, cmd in steps]}, indent=2))
@@ -181,6 +185,8 @@ def main(argv: list[str] | None = None) -> int:
             summary["sog_candidate_shadows_warning"] = f"shadow exit {result['exit_code']}"
         elif name == "00_projected_lineups_trial" and result["exit_code"] != 0:
             summary["lineups_trial_warning"] = f"collector exit {result['exit_code']}"
+        elif name == "08_novig_books_trial" and result["exit_code"] != 0:
+            summary["novig_trial_warning"] = f"collector exit {result['exit_code']}"
         elif name == "00b_dailyfaceoff_lineups_trial" and result["exit_code"] != 0:
             summary["dailyfaceoff_trial_warning"] = f"collector exit {result['exit_code']}"
         write()

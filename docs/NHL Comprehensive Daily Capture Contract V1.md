@@ -373,6 +373,35 @@ actual power-play units and lines from the next day's shift charts
 (`tmp/points_lines_hist/build_actual_lines.py` method), by `source_kind`, and against the
 previous game's deployment.
 
+Novig books trial (operator 2026-11-22: "Yes, start capturing"; slates 2026-11-22 to 2026-12-31;
+P2.65; collection only). Question: does the side Novig money leans to (the larger resting stack,
+or the side takers buy) win more often than its price says? Public data, no API key, all at
+`https://api.novig.com` and `https://data.novig.com`:
+- Market list `GET /v3/public/catalog/markets?league=NHL&limit=5000` (paged by `next`): every open
+  NHL market with `description` (player and line), `marketType`, `strike`, `eventId`, outcomes
+  with best bid and qty, last price, volume and open interest. Saved raw each run
+  (`markets.json.gz`); it is the only map from a `marketId` to player and line for the trade files
+  (in-play and settled markets leave the list). Events: `/v3/public/catalog/events?league=NHL`.
+- Order books `GET /v3/public/catalog/markets/{id}/book?depth=20` for the slate's events (start
+  06:00 to 06:00 Eastern) and market types SHOTS_ON_GOAL, POINTS, SAVES, MONEY, TOTAL, SPREAD,
+  0.25 s apart: one row per resting order (`books.csv.gz`: market, outcome, level, price as a
+  probability, qty in contracts; a winning contract pays 1 cent, so qty 35000 = $350 payout).
+  Resting orders under an outcome are offers to take that outcome, posted by makers holding the
+  other side.
+- Daily trades `/reporting/trade-data/<date>/trades.csv` (every executed trade, a TAKER row and a
+  MAKER row per side; published about 5 a.m. Eastern the next day; about 200 MB a day): streamed and
+  filtered to NHL single-outcome rows (`trades/date=<d>/nhl_trades.csv.gz`), raw not kept; days
+  from 2026-11-22 (the first market-list capture), at most 3 per run. Earlier days need the
+  history endpoint, which requires a Novig API key (not set up).
+Ordinary retry (3 attempts; a 429 waits for its Retry-After). Runs as the last step of each
+scheduled run (`08_novig_books_trial`, non-blocking: a failure is `novig_trial_warning`) and in
+the late lineup watch (books only, `--no-trades`). Output:
+`artifacts/operational/nhl/novig/season=<s>/slate_date=<d>/observation=<utc>/` (`markets.json.gz`,
+`events.json`, `books.csv.gz`, `observation_summary.json` with markets listed, slate events, books
+requested and fetched, orders, failures, trade days saved; status `COMPLETE`, `PARTIAL` or
+`NO_SLATE_EVENTS`). Read-only; no model and no watch reads it. Novig's site terms page did not load
+(2026-11-22); the trade files are published for public use.
+
 06:00 PT odds-only trial (operator-approved 2026-10-22; slates 2026-10-23 to
 2026-10-29). `backend/nhl/scripts/run_nhl_early_prop_odds_trial.py`
 (LaunchAgent `com.proppadia.nhl.early-prop-odds-trial`, 06:00 and 06:15 PT,

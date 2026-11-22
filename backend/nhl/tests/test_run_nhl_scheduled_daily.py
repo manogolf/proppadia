@@ -37,12 +37,12 @@ class ScheduledDailyTests(unittest.TestCase):
     def test_all_steps_run_in_order_and_record_the_upload_csv(self):
         calls, a, b = self.fake_steps({"01_daily_with_odds": 0, "02_cross_market_capture": 0, "03_8rain_export": 0,
                                        "00_projected_lineups_trial": 0, "00b_dailyfaceoff_lineups_trial": 0, "06_points_candidate_shadows": 0,
-                                       "07_sog_candidate_shadows": 0})
+                                       "07_sog_candidate_shadows": 0, "08_novig_books_trial": 0})
         with a, b:
             self.assertEqual(job.main([]), 0)
         # Step 05 (Points per-minute shadow) was retired 2026-11-16; step 06 runs the candidate arms (P2.58); step 07 the SOG arms (P2.60).
         self.assertEqual(calls, ["00_projected_lineups_trial", "00b_dailyfaceoff_lineups_trial", "01_daily_with_odds", "02_cross_market_capture",
-                                 "03_8rain_export", "06_points_candidate_shadows", "07_sog_candidate_shadows"])
+                                 "03_8rain_export", "06_points_candidate_shadows", "07_sog_candidate_shadows", "08_novig_books_trial"])
         self.assertEqual((self.summary()["status"], self.summary()["upload_csv"]), ("READY", "artifacts/x.csv"))
 
     def test_a_daily_run_that_is_not_ready_stops_before_the_export(self):
@@ -56,7 +56,7 @@ class ScheduledDailyTests(unittest.TestCase):
     def test_a_failed_game_line_refresh_still_exports_with_a_warning(self):
         calls, a, b = self.fake_steps({"01_daily_with_odds": 0, "02_cross_market_capture": 2, "03_8rain_export": 0,
                                        "00_projected_lineups_trial": 0, "00b_dailyfaceoff_lineups_trial": 0, "06_points_candidate_shadows": 0,
-                                       "07_sog_candidate_shadows": 0})
+                                       "07_sog_candidate_shadows": 0, "08_novig_books_trial": 0})
         with a, b:
             self.assertEqual(job.main([]), 0)
         self.assertEqual(self.summary()["cross_market_warning"], "capture exit 2")
@@ -64,13 +64,14 @@ class ScheduledDailyTests(unittest.TestCase):
     def test_a_failed_lineup_trial_warns_and_keeps_the_run_ready(self):
         calls, a, b = self.fake_steps({"01_daily_with_odds": 0, "02_cross_market_capture": 0, "03_8rain_export": 0,
                                        "00_projected_lineups_trial": 1, "00b_dailyfaceoff_lineups_trial": 4, "06_points_candidate_shadows": 2,
-                                       "07_sog_candidate_shadows": 3})
+                                       "07_sog_candidate_shadows": 3, "08_novig_books_trial": 5})
         with a, b:
             self.assertEqual(job.main([]), 0)
         self.assertEqual(self.summary()["status"], "READY")
         self.assertEqual(self.summary()["upload_csv"], "artifacts/x.csv")
         self.assertEqual(self.summary()["lineups_trial_warning"], "collector exit 1")
         self.assertEqual(self.summary()["dailyfaceoff_trial_warning"], "collector exit 4")
+        self.assertEqual(self.summary()["novig_trial_warning"], "collector exit 5")
         self.assertNotIn("points_per_minute_shadow_warning", self.summary())
         self.assertEqual(self.summary()["points_candidate_shadows_warning"], "shadow exit 2")
         self.assertEqual(self.summary()["sog_candidate_shadows_warning"], "shadow exit 3")

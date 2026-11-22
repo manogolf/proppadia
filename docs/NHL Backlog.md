@@ -3515,6 +3515,31 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     them the same way as Utah (boxscores for 469 games), if the operator
     wants.
 
+### P2.65 Novig order books and taker flow (trial, 2026-11-22 to 2026-12-31)
+- Operator 2026-11-22: a claim that Novig is backed by syndicates and a side "unproportionally
+  loaded" shows their position; the operator's screenshots (Tage Thompson 3+ SOG) showed resting
+  money under "3+ Yes" ($300-$403 per level) that is No-side makers (confirmed on the Make tab:
+  a Yes order at 54.5% shows as No at 45.5%), and the No-side maker moving about 3 points as the
+  price moved toward Yes. Matched money is always two-sided, so the testable signals are the
+  resting stack by side and the side takers buy, against the price and the result.
+- Found: Novig's public API (no key) lists every open market with player and line and serves
+  order books to depth 20; data.novig.com publishes every trade daily with TAKER and MAKER rows
+  (from 2026-08-03; 11-21 had 25,386 NHL taker trades, $1.88M taker stake, 7,538 SOG, 1,445
+  Points). Trade files carry market IDs only; the public market list maps them while markets are
+  open, so mapping starts with our first capture (2026-11-22).
+- Done: `backend/nhl/scripts/collect_nhl_novig_books.py` (tests `test_collect_nhl_novig_books.py`),
+  step `08_novig_books_trial` and the late lineup watch. First capture 2026-11-22 22:14Z: 2,342
+  NHL markets listed, 5 slate events still pregame, 388 books, 5,633 resting orders.
+- API key (operator: "api key might be worth doing"): Novig's first key is a management key that
+  can fund subaccounts and read every wallet; keep it out of the pipeline. Plan: the operator
+  creates it in the web app and keeps it in a password manager, then makes a `trading::read` key
+  (signed request, scripted for the operator to run); only that key goes in `backend/.env`. With
+  it, the history endpoint maps trade files back to 2026-08-03 (about 22 GB of daily files to
+  stream; check bandwidth and Novig's terms first).
+- Open: evaluation after about two weeks: taker share by side and resting stack by side vs the
+  no-vig price and the result, by line (SOG 1.5, Points 0.5, moneyline first), at morning,
+  afternoon and late captures.
+
 ### P2.64 Daily Faceoff line combinations with power-play units (trial, 2026-11-22 to 2026-12-31)
 - Operator 2026-11-22: "add daily faceoff trial". Why: Points 0.5 research (P2.58 area,
   "Actual deployment 2023-2026") found the night's power-play unit and linemates behind most of
