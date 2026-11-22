@@ -5451,6 +5451,28 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
       Points 0.5 (113-50 at 70.0%; 81-43 at 71.1%). Prior ice time does not
       separate them (no band consistent across windows). Recheck at
       month-end; not acted on.
+    - **Correction, by line (operator: "there is no reasonable approach that
+      holds up for under grading at similar w/l when playing against a team
+      that allows a higher rate of shots").** The earlier tables pooled all
+      lines; the 1.5/2.5 Points and 3.5 SOG Unders win 88-98% everywhere and
+      hid the effect. By the opponent's raw running shots against (29+ vs
+      under 27.5), game-clustered bootstrap, (over hit - model) difference:
+      - Points 0.5: Under win% 69.8 vs 74.8 (8cda6061, 95 games), +8.4 [2.3,
+        13.9]; 67.8 vs 75.5 (current, 33 games), +10.3 [2.3, 18.7]. Model
+        confidence is flat (71-72% in every band): the Points model has no
+        opponent input. Over hit at 0.5 rises 31.5 / 29.7 / 37.6 / 40.0%
+        across <26 / 26-27.5 / 27.5-29 / 29+ while the model stays 34.7-34.9%.
+        Points 1.5: +3.2 [0.1, 6.5] and +3.3 [-2.1, 9.2].
+      - SOG: V1 (141 games) follows it: model P(over) at 1.5 rises 40.2 ->
+        44.3% with the opponent and over hit 41.1 -> 43.0%; gap -1.9 [-5.0,
+        1.1] at 1.5, -0.7 at 2.5. V2 (current, 33 games) does not keep up:
+        +6.2 [0.1, 12.2] at 1.5, +5.5 [-0.2, 11.6] at 2.5.
+      - Confirmed defect: Points Unders at 0.5 (and likely 1.5) against
+        high shots-against opponents. Candidate fix (not built): the
+        opponent's shots against as a Points input or pass-through, tested on
+        the 2025 holdout and 2026 by line, against the 11-01 goals-against
+        result (noise-level). SOG V2: watch with V1's response as the
+        reference.
   - Fixed 2026-11-01: the 8rain selector labelled every Saves row
     `NHL_SAVES_PHOENIX_PHOENIX_V2_REFERENCE` (a default, not the run's model;
     lineage only, the upload CSV has no model column).
