@@ -308,7 +308,11 @@ then a unique last name, then a unique last-name prefix of 4+ letters
 (`LAST_NAME_PREFIX`, for typos), then a unique player with the same first
 name whose last name is 1-2 letters off a 5+ letter listed last name
 (`NEAR_SPELLING`, from 2026-11-17, for typos such as "David Pastrnl");
-anything else is `UNMATCHED`, never guessed. The input watch re-matches
+anything else is `UNMATCHED`, never guessed. Two players on one team with the same name
+(VAN's Elias Pettersson, center 8480012 and defenseman 8483678) are told apart only by position
+(the row's unit F/D/G against this season's graded-SOG positions, `NAME_AND_POSITION`), else
+`AMBIGUOUS_NAME` with no ID (from 2026-11-22; before then the last listed player won, so both
+were matched to the defenseman in saved `lineups.csv` files). The input watch re-matches
 saved rows with the current rules. Output per run:
 `artifacts/operational/nhl/projected_lineups/season=<s>/slate_date=<d>/observation=<utc>/`
 (`page.html`, `lineups.csv`, `observation_summary.json` with the article's
@@ -355,7 +359,9 @@ terms page was found, the usual address returns 404). Each page embeds its data 
 when `sourceName` starts "Last Game" (the page repeats the previous game's deployment, which the
 shift charts already give) and `REPORT` otherwise. Only slate teams are requested (all 32 without
 a names file), one second apart, ordinary retry (3 attempts with backoff); names match through the
-NHL.com trial's matcher. Runs as step `00b_dailyfaceoff_lineups_trial` of each scheduled run
+NHL.com trial's matcher; a player's position is carried from his line or pair row to his PP, PK
+and injured rows (those carry slot codes), and a still-ambiguous same-name row takes the one
+teammate of that name not matched to a different Daily Faceoff player (`NAME_BY_ELIMINATION`). Runs as step `00b_dailyfaceoff_lineups_trial` of each scheduled run
 (after step 00, non-blocking: a failure is `dailyfaceoff_trial_warning` in the run summary) and
 in the late lineup watch. Output:
 `artifacts/operational/nhl/projected_lineups/dailyfaceoff/season=<s>/slate_date=<d>/observation=<utc>/`

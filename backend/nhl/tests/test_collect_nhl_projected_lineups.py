@@ -211,6 +211,23 @@ class MatchTests(unittest.TestCase):
         self.assertEqual(matched.player_id[:3].astype(int).tolist(), [14, 14, 15])   # Dahlin, Dahlin, Samuelsson
         # Different first name, another team, or a last name under 5 letters: never guessed.
 
+    def test_same_name_teammates_are_told_apart_by_position_or_left_ambiguous(self):
+        van = pd.DataFrame({"player_id": [8480012, 8483678], "full_name": ["Elias Pettersson"] * 2,
+                            "last_name": ["Pettersson"] * 2, "team_code": ["VAN"] * 2, "game_id": [1, 1]})
+        rows = pd.DataFrame([{"team_code": "VAN", "name": "Elias Pettersson", "unit": "F1"},
+                             {"team_code": "VAN", "name": "Elias Pettersson", "unit": "D2"},
+                             {"team_code": "VAN", "name": "Elias Pettersson", "unit": "INJURED"},
+                             {"team_code": "VAN", "name": "Elias Nils Pettersson", "unit": "D2"}])
+        positions = {8480012: "F", 8483678: "D"}
+        matched = lineups.match_names(rows, van, positions)
+        self.assertEqual(matched.match.tolist(), ["NAME_AND_POSITION", "NAME_AND_POSITION", "AMBIGUOUS_NAME", "NAME_AND_POSITION"])
+        self.assertEqual(matched.player_id[[0, 1, 3]].astype(int).tolist(), [8480012, 8483678, 8483678])
+        # Without positions nothing is guessed (before 2026-11-22 both matched the defenseman).
+        self.assertEqual(set(lineups.match_names(rows, van).match), {"AMBIGUOUS_NAME"})
+        # A source position code (Daily Faceoff "ld") resolves the middle name too.
+        dfo = pd.DataFrame([{"team_code": "VAN", "name": "Elias Nils Pettersson", "unit": "PK1", "position": "ld"}])
+        self.assertEqual(int(lineups.match_names(dfo, van, positions).player_id[0]), 8483678)
+
 
 if __name__ == "__main__":
     unittest.main()

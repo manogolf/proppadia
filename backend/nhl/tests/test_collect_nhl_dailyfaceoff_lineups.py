@@ -69,6 +69,22 @@ class DailyFaceoffLineupsTest(unittest.TestCase):
             self.assertEqual(dfo.main(), 0)
         f.assert_not_called()
 
+    def test_same_name_teammates_resolve_by_carried_position_and_elimination(self):
+        # VAN 2026-11-22: defenseman listed as "Elias Nils Pettersson" (D2 and PK1 with slot code
+        # "sk3"); the injured center as "Elias Pettersson" with slot code "ir2".
+        players = [
+            {"playerId": 36406, "name": "Elias Nils Pettersson", "positionIdentifier": "ld", "groupIdentifier": "d2"},
+            {"playerId": 36406, "name": "Elias Nils Pettersson", "positionIdentifier": "sk3", "groupIdentifier": "pk1"},
+            {"playerId": 2801, "name": "Elias Pettersson", "positionIdentifier": "ir2", "groupIdentifier": "ir",
+             "injuryStatus": "dtd"},
+        ]
+        frame = pd.DataFrame(dfo.rows_for("VAN", dfo.combinations(page(players=players))))
+        slate = pd.DataFrame({"player_id": [8480012, 8483678], "full_name": ["Elias Pettersson"] * 2,
+                              "last_name": ["Pettersson"] * 2, "team_code": ["VAN"] * 2, "game_id": [1, 1]})
+        out = dfo.resolve(frame, slate, {8480012: "F", 8483678: "D"})
+        self.assertEqual(out.player_id.astype(int).tolist(), [8483678, 8483678, 8480012])
+        self.assertEqual(out.match.tolist(), ["NAME_AND_POSITION", "NAME_AND_POSITION", "NAME_BY_ELIMINATION"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -3528,6 +3528,13 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   `test_collect_nhl_dailyfaceoff_lineups.py`), step `00b_dailyfaceoff_lineups_trial` of each
   scheduled run (non-blocking) and in the late lineup watch (14:30 local). Contract:
   Comprehensive Daily Capture Contract ("Daily Faceoff line-combinations trial").
+- Fixed 2026-11-22 (found by the operator on the first capture): the shared name matcher let the
+  last of two same-name teammates win, so VAN's Elias Pettersson (center 8480012) and Elias
+  Pettersson (defenseman 8483678) were both matched to the defenseman in every NHL.com capture
+  (F1 and injured rows included). Now resolved by position or left `AMBIGUOUS_NAME`; Daily Faceoff
+  rows also by carried position and elimination. Saved NHL.com `lineups.csv` files keep the old IDs
+  for VAN; the input watch re-matches with the current rules; research reading those files should
+  re-match.
 - History for the same information: actual lines and PP units per game from the official shift
   charts, 2023-2026 (`tmp/points_lines_hist/build_actual_lines.py`); pregame pages before
   2026-11-22 cannot be recovered.

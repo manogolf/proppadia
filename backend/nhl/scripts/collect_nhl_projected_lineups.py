@@ -30,6 +30,7 @@ import time
 import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 from zoneinfo import ZoneInfo
 
 import pandas as pd
@@ -307,20 +308,63 @@ def _near_spelling(key: str, team_names: pd.DataFrame) -> list:
             if k.split(" ")[0] == first and _edits(listed_last, last) <= 2]
 
 
-def match_names(rows: pd.DataFrame, names: pd.DataFrame) -> pd.DataFrame:
+# Row position from the listed unit (F1-F4, D1-D3, G1-G2) or a source position code (Daily
+# Faceoff: c, lw, rw, ld, rd, g).
+_POSITION_CODES = {"c": "F", "lw": "F", "rw": "F", "f": "F", "w": "F", "ld": "D", "rd": "D", "d": "D", "g": "G"}
+
+
+def row_position(unit: Any = None, code: Any = None) -> str | None:
+    if isinstance(code, str) and code.lower() in _POSITION_CODES:
+        return _POSITION_CODES[code.lower()]
+    if isinstance(unit, str) and re.match(r"^[FDG]\d$", unit):
+        return unit[0]
+    return None
+
+
+def slate_positions(day: str) -> dict[int, str]:
+    """F or D per skater this season before ``day`` (the input watch's graded-SOG source)."""
+    from backend.nhl.input_watch import season_positions
+    try:
+        return season_positions(ROOT / "artifacts/operational/nhl", day)
+    except (OSError, ValueError, KeyError):  # positions only break name ties; none means AMBIGUOUS_NAME
+        return {}
+
+
+def match_names(rows: pd.DataFrame, names: pd.DataFrame, positions: dict[int, str] | None = None) -> pd.DataFrame:
     """Team-scoped match: full name, then a unique last name on that team, then a unique
     last name starting with the listed one (4+ letters; catches typos such as "Troub"), then a
-    unique same-first-name player whose last name is 1-2 letters off (typos such as "Pastrnl")."""
-    names = names.assign(key=names.full_name.map(norm), last=names.last_name.map(norm))
-    full = {(t, k): p for t, k, p in zip(names.team_code, names.key, names.player_id)}
+    unique same-first-name player whose last name is 1-2 letters off (typos such as "Pastrnl").
+
+    Two players on one team with the same name (VAN's Elias Pettersson, center 8480012 and
+    defenseman 8483678; Daily Faceoff lists the defenseman as "Elias Nils Pettersson") are told
+    apart only by position: the row's unit or position code against ``positions`` (player ID ->
+    F, D or G). Otherwise the row is ``AMBIGUOUS_NAME`` with no ID, never guessed (before
+    2026-11-22 the last listed player silently won, so both were matched to the defenseman)."""
+    names = names.assign(key=names.full_name.map(norm), last=names.last_name.map(norm),
+                         first=names.full_name.map(lambda n: norm(n).split(" ")[0]))
+    positions = positions or {}
+    full_counts = names.groupby(["team_code", "key"]).player_id.nunique()
+    full = {(t, k): p for t, k, p in zip(names.team_code, names.key, names.player_id)
+            if full_counts.get((t, k), 0) == 1}
     last_counts = names.groupby(["team_code", "last"]).player_id.nunique()
     last = {(t, k): p for t, k, p in zip(names.team_code, names["last"], names.player_id)
             if last_counts.get((t, k), 0) == 1}
+    units = rows["unit"] if "unit" in rows else pd.Series([None] * len(rows), index=rows.index)
+    codes = rows["position"] if "position" in rows else pd.Series([None] * len(rows), index=rows.index)
     ids, how = [], []
-    for team, name in zip(rows.team_code, rows.name):
+    for team, name, unit, code in zip(rows.team_code, rows.name, units, codes):
         key = norm(name)
+        same = names[names.team_code.eq(team) & names["last"].eq(key.split(" ")[-1])
+                     & names["first"].eq(key.split(" ")[0])] if key else names.iloc[0:0]
         if (team, key) in full:
             ids.append(full[(team, key)]); how.append("FULL_NAME")
+        elif same.player_id.nunique() > 1:
+            pos = row_position(unit, code)
+            hits = [int(p) for p in same.player_id.unique() if pos and positions.get(int(p)) == pos]
+            if len(hits) == 1:
+                ids.append(hits[0]); how.append("NAME_AND_POSITION")
+            else:
+                ids.append(None); how.append("AMBIGUOUS_NAME")
         elif (team, key.split(" ")[-1]) in last:
             ids.append(last[(team, key.split(" ")[-1])]); how.append("LAST_NAME")
         elif len(stem := key.split(" ")[-1]) >= 4 and len(hits := names[names.team_code.eq(team)
@@ -352,7 +396,7 @@ def main() -> int:
     slate_teams = set(slate.team_code)
     if not rows.empty:
         rows["on_slate"] = rows.day.eq("TODAY") & rows.team_code.isin(slate_teams)
-        rows = match_names(rows, slate) if len(slate) else rows.assign(player_id=pd.NA, match="NO_NAMES_FILE")
+        rows = match_names(rows, slate, slate_positions(day)) if len(slate) else rows.assign(player_id=pd.NA, match="NO_NAMES_FILE")
     tonight = rows[rows.on_slate] if not rows.empty else rows
     listed = tonight[tonight.unit.str.match(r"^[FDG]\d$")] if not tonight.empty else tonight
     slate_games = int(slate.game_id.nunique()) if len(slate) else 0
@@ -363,7 +407,7 @@ def main() -> int:
         "slate_games": slate_games, "slate_games_with_lineups": covered,
         "teams_with_lineups": int(tonight.team_code.nunique()) if not tonight.empty else 0,
         "lineup_players": int(len(listed)),
-        "matched": int(listed.match.isin(["FULL_NAME", "LAST_NAME", "LAST_NAME_PREFIX"]).sum()) if len(listed) else 0,
+        "matched": int(listed.match.isin(["FULL_NAME", "LAST_NAME", "LAST_NAME_PREFIX", "NAME_AND_POSITION"]).sum()) if len(listed) else 0,
         "matched_by": listed.match.value_counts().to_dict() if len(listed) else {},
         "unmatched": sorted(f"{t}:{n}" for t, n, m in zip(listed.team_code, listed.name, listed.match)
                             if m == "UNMATCHED") if len(listed) else [],

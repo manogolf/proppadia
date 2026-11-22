@@ -937,7 +937,7 @@ def team_regulars(history: pd.DataFrame | None, positions: dict[int, str]) -> di
 
 
 def regulars_out(regulars: list[dict[str, Any]], rows: list[dict[str, Any]], names: pd.DataFrame,
-                 name_of: dict[int, str]) -> list[dict[str, Any]]:
+                 name_of: dict[int, str], positions: dict[int, str] | None = None) -> list[dict[str, Any]]:
     """Top regulars missing from the projected lines and pairs, with the article's injury note if listed.
 
     A regular counts as dressed when his ID matches a listed skater or his last name appears in a
@@ -945,7 +945,7 @@ def regulars_out(regulars: list[dict[str, Any]], rows: list[dict[str, Any]], nam
     from backend.nhl.scripts import collect_nhl_projected_lineups as lineups
 
     frame = pd.DataFrame(rows)
-    matched = lineups.match_names(frame[["team_code", "name"]], names)
+    matched = lineups.match_names(frame[["team_code", "name", "unit"]], names, positions)
     frame = frame.assign(player_id=matched.player_id.values)
     dressed = frame[frame.unit.str.match(r"^[FD]\d$")]
     ids = set(dressed.player_id.dropna().astype("int64"))
@@ -1003,8 +1003,8 @@ def goalie_section(*, slate_date: str, operational_root: Path, names: pd.DataFra
     usual = usual_starters(season_starts(operational_root, slate_date))
     lineup_rows = projected_lineups(slate_date, lineup_root)
     projected = projected_starters(slate_date, lineup_root)
-    regulars = team_regulars(season_outcomes(operational_root, slate_date),
-                             season_positions(operational_root, slate_date))
+    positions = season_positions(operational_root, slate_date)
+    regulars = team_regulars(season_outcomes(operational_root, slate_date), positions)
     rows = pd.DataFrame([{"team_code": t, "name": v["name"]} for t, v in projected.items()],
                         columns=["team_code", "name"])
     matched = lineups.match_names(rows, names) if len(rows) else rows.assign(player_id=pd.NA)
@@ -1048,7 +1048,7 @@ def goalie_section(*, slate_date: str, operational_root: Path, names: pd.DataFra
                                    "BACKUP" if own < GOALIE_BACKUP_SHARE * regular["team_games"] else "TANDEM")
             posted = lineup_rows.get(code)
             entry["regulars_out"] = (regulars_out(regulars.get(team_id_of.get(code, -1), []), posted["rows"],
-                                                  names, name_of) if posted else None)
+                                                  names, name_of, positions) if posted else None)
             sides.append(entry)
         game["away_goalie"], game["home_goalie"] = sides[0], sides[1]
         game["read"] = goalie_read(sides[1], sides[0], game["favorite"])
@@ -1209,13 +1209,15 @@ def _names_for(day: str) -> pd.DataFrame | None:
     return pd.read_csv(path) if path.is_file() else None
 
 
-def _keyed(rows: list[dict[str, Any]], names: pd.DataFrame | None) -> dict[Any, dict[str, Any]]:
+def _keyed(rows: list[dict[str, Any]], names: pd.DataFrame | None,
+           positions: dict[int, str] | None = None) -> dict[Any, dict[str, Any]]:
     """Lineup rows keyed by player ID when matched, else by normalized name."""
     from backend.nhl.scripts import collect_nhl_projected_lineups as lineups
 
     frame = pd.DataFrame(rows)
     if names is not None and len(frame):
-        frame = frame.assign(player_id=lineups.match_names(frame[["team_code", "name"]], names).player_id.values)
+        frame = frame.assign(player_id=lineups.match_names(frame[["team_code", "name", "unit"]], names,
+                                                           positions).player_id.values)
     else:
         frame = frame.assign(player_id=pd.NA)
     out = {}
@@ -1230,6 +1232,7 @@ def _keyed(rows: list[dict[str, Any]], names: pd.DataFrame | None) -> dict[Any, 
 def line_changes(slate_date: str, names: pd.DataFrame | None, lineup_root: Path = LINEUP_ROOT) -> list[dict[str, Any]]:
     """Tonight's projected line or pair against the team's previous game's projected lineup."""
     tonight = projected_lineups(slate_date, lineup_root)
+    positions = season_positions(ROOT / "artifacts/operational/nhl", slate_date) if tonight else {}
     slate = datetime.fromisoformat(slate_date).date()
     previous: dict[str, tuple[str, list[dict[str, Any]]]] = {}
     for back in range(1, LINEUP_LOOKBACK_DAYS + 1):
@@ -1246,7 +1249,7 @@ def line_changes(slate_date: str, names: pd.DataFrame | None, lineup_root: Path 
         if team not in previous:
             continue
         prev_day, prev_rows = previous[team]
-        cur, old = _keyed(now["rows"], names), _keyed(prev_rows, _names_for(prev_day))
+        cur, old = _keyed(now["rows"], names, positions), _keyed(prev_rows, _names_for(prev_day), positions)
         # A name spelled differently between captures ("Pastrnl") is the same player when both
         # spellings matched one ID.
         cur_by_id = {r["player_id"]: k for k, r in cur.items() if r["player_id"] is not None}

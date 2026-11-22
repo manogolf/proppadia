@@ -103,6 +103,35 @@ def rows_for(team_code: str, combo: dict) -> list[dict]:
     return rows
 
 
+def resolve(frame: pd.DataFrame, slate: pd.DataFrame, positions: dict[int, str]) -> pd.DataFrame:
+    """Match names (P2.47 matcher, position breaks same-name ties), with two Daily Faceoff steps.
+
+    Power-play, penalty-kill and injured rows carry a slot code ("sk3", "ir2") instead of a
+    position, so each Daily Faceoff player's position is carried from his line or pair row.
+    A same-name row still ambiguous then takes the one teammate of that name not already matched
+    to a different Daily Faceoff player (``NAME_BY_ELIMINATION``; VAN 2026-11-22: the injured
+    center once the defenseman "Elias Nils Pettersson" is matched)."""
+    known = frame[frame.position.str.lower().isin(["c", "lw", "rw", "ld", "rd", "g"])]
+    carried = dict(zip(known.dfo_player_id, known.position))
+    frame = frame.assign(position=[carried.get(i, p) for i, p in zip(frame.dfo_player_id, frame.position)])
+    frame = nhlcom.match_names(frame, slate, positions)
+    by_dfo = frame.dropna(subset=["player_id"]).groupby("dfo_player_id").player_id.first()
+    frame["player_id"] = [by_dfo.get(d, p) for d, p in zip(frame.dfo_player_id, frame.player_id)]
+    frame["match"] = [m if m != "AMBIGUOUS_NAME" or d not in by_dfo else "SAME_DFO_PLAYER"
+                      for d, m in zip(frame.dfo_player_id, frame.match)]
+    names = slate.assign(key=slate.full_name.map(nhlcom.norm))
+    for i in frame.index[frame.match.eq("AMBIGUOUS_NAME")]:
+        r = frame.loc[i]
+        first, last = nhlcom.norm(r["name"]).split(" ")[0], nhlcom.norm(r["name"]).split(" ")[-1]
+        same = set(names[names.team_code.eq(r.team_code) & names.key.str.startswith(first + " ")
+                         & names.key.str.endswith(" " + last)].player_id.astype("int64"))
+        others = frame[frame.team_code.eq(r.team_code) & frame.dfo_player_id.ne(r.dfo_player_id)].player_id.dropna()
+        left = same - set(others.astype("int64"))
+        if len(left) == 1:
+            frame.loc[frame.dfo_player_id.eq(r.dfo_player_id), ["player_id", "match"]] = [left.pop(), "NAME_BY_ELIMINATION"]
+    return frame
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--slate-date", default=datetime.now(ZoneInfo("America/New_York")).strftime("%Y-%m-%d"))
@@ -130,7 +159,7 @@ def main() -> int:
         rows += rows_for(team, combo)
     frame = pd.DataFrame(rows)
     if len(frame):
-        frame = nhlcom.match_names(frame, slate) if len(slate) else frame.assign(player_id=pd.NA, match="NO_NAMES_FILE")
+        frame = resolve(frame, slate, nhlcom.slate_positions(day)) if len(slate) else frame.assign(player_id=pd.NA, match="NO_NAMES_FILE")
     skaters = frame[frame.unit.str.match(r"^(F\d|D\d|G\d|PP\d)$")] if len(frame) else frame
     summary = {
         "schema_version": SCHEMA, "slate_date": day, "source": "dailyfaceoff.com team line-combinations pages",
@@ -140,9 +169,9 @@ def main() -> int:
         "source_kind_by_team": {t: source_kind(c.get("sourceName")) for t, c in raw.items()},
         "updated_at_by_team": {t: c.get("updatedAt") for t, c in raw.items()},
         "listed_players": int(len(skaters)),
-        "matched": int((skaters.match != "UNMATCHED").sum()) if len(skaters) and "match" in skaters else 0,
+        "matched": int((~skaters.match.isin(["UNMATCHED", "AMBIGUOUS_NAME"])).sum()) if len(skaters) and "match" in skaters else 0,
         "unmatched": sorted(f"{t}:{n}" for t, n, m in zip(skaters.team_code, skaters.name, skaters.match)
-                            if m == "UNMATCHED") if len(skaters) and "match" in skaters else [],
+                            if m in ("UNMATCHED", "AMBIGUOUS_NAME")) if len(skaters) and "match" in skaters else [],
         "names_file": str(names_path.relative_to(ROOT)) if names_path.is_file() else None,
         "database_writes": 0, "trial_end": TRIAL_END,
     }
