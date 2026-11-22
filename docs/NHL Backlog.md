@@ -5633,6 +5633,47 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
           Tests `backend/nhl/tests/test_points_role_features.py`.
           Not at parity: the shadow narrows the gap; tonight's projected line
           remains the larger untested input (captures since 11-06).
+        - **Market blend test (2026-11-22, operator: "test adding market to
+          model").** Research only; nothing changed in production, the
+          station or the upload (no calibration layer without approval).
+          Blend: logit(p) = w x logit(model) + (1 - w) x logit(market no-vig).
+          Station CLV columns decoded from row data: Fair - Fair Delta is the
+          market no-vig at bet time minus the price paid (matches our market
+          captures, corr 0.85).
+          - Actual 2026 station bets to 11-21 (`tmp/market_blend_test/station_bets_blend.py`;
+            model = station No-Vig, market = at bet time). Won / model / market:
+            Points 0.5 Under (316, -$206) 55.1 / 66.8 / 57.1; Points 0.5 Over
+            (154, -$143) 51.9 / 64.6 / 54.6; SOG 1.5 Over (315, -$45) 58.4 /
+            66.4 / 57.3; SOG 1.5 Under (141, +$233) 63.8 / 64.7 / 52.4; SOG 2.5
+            Under (56, +$86) 69.6 / 70.4 / 58.4; SOG 2.5 Over (58) 44.8 / 53.9 /
+            44.0. The market is closer on Points and on Overs; the model is
+            closer on SOG Unders (log loss 0.6436 vs market 0.6743 at 1.5).
+            Keeping only bets whose blend still beats the price: Points Under
+            w 0.25 188 kept -$65 (dropped 128, -$140), w 0 28 kept +$31;
+            Points Over w 0.25 78 kept -$9 (dropped -$134); SOG 1.5 Over w
+            0.25 216 kept +$38 (dropped 99, -$83); SOG Unders any w < 1 drops
+            winners. Selection only: bets the blend would add are not in the
+            station file.
+          - 2025 Points 0.5 replay, BetOnline two-sided 10,353
+            (`points05_2025_blend.py`): log loss best at w 0.1 / 0 (0.6721 vs
+            model 0.6796). Under search 206-158 -$219 at w 1, 55-40 -$16 at
+            w 0.5; Over search 13-11 +$15 at w 1, none at w <= 0.5.
+          - 2026 full replay of Points 0.5 searches on every priced governed
+            line (`searches_2026_blend.py`, latest pregame prediction and
+            price): Under station rule 109-77 -1.7% at w 1, 17-10 at w 0.25;
+            Over station rule 57-31 +14.6% at w 1 while the actual station
+            Overs went 80-74 -9.2%. The replay and the morning execution
+            disagree on Points Overs (prediction and price timing); not
+            resolved. SOG has no two-sided market in our captures
+            (production_quotes carries player_points only), so SOG used the
+            station's market only.
+          - Reading: one weight does not fit every line. Points (both sides)
+            and SOG Overs: the market is the better forecaster and a low
+            weight on the model (about 0-0.25) cuts the losses, consistent
+            with the earlier fits (Points 0.005-0.09). SOG Unders: the model
+            beats the market; blending would drop the winners. Open: whether
+            to apply a lane-specific blend to the upload or the station
+            weighting (needs operator approval).
         - Found while verifying, not fixed (same 9 failures before and after
           this change): `backend/tests/test_nhl_cross_market_daily_readiness.py`
           (2), `test_nhl_points_hgb_per_game_source.py` (2),
