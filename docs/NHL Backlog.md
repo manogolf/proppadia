@@ -5308,6 +5308,30 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
       line), Under to Over.
     - Not done: A1 shadow period (operator decision), A5 reproducible freeze
       with identity and rollback, A6 live parity.
+  - **Ladder vs market and re-test on quoted lines (2026-11-21, operator:
+    "Rebuild and re-test"; research only).** The 18.5-30.5 ladder was carried
+    over from last season. Lines the books quote (Oct-Nov, latest pregame
+    observation before each game, standard and alternate): your books
+    BetOnline/Novig/Pinnacle 17.5-39.5, about 28% above 30.5 (1,713 of 4,809
+    quoted starter-lines); all books 3,303 of 9,048 outside the ladder.
+    `tmp/saves_ladder_retest.py` scores V1, S and Sw (S plus a walk-forward
+    variance ratio from earlier 2026 weeks: 1.42-1.69 vs 1.97 fitted) at every
+    quoted line from governed outcomes and expected saves. Your books:
+    - All quoted lines, paired vs V1 log loss x1000: S -0.32 [-2.85, 2.21],
+      Sw -0.78 [-3.46, 1.77]; neither passes A2 at this level.
+    - Inside 18.5-30.5: S -2.36 [-5.81, 0.84]. Above 30.5: S worse, +3.39
+      [0.97, 5.88], Brier +0.92 [0.46, 1.39]; Sw +1.45 (n.s.).
+    - Shape, not only level: every model is too wide. Low lines (19.5-24.5)
+      Over hit 0.51-0.61 vs S 0.46-0.54; high lines (31.5+) Over hit
+      0.045-0.079 vs V1 0.059-0.106. Raising the mean helps the low lines and
+      hurts the high ones; narrowing helps the high lines.
+    - Against market no-vig (862 two-sided lines, 560 starts): V1 +3.93, S
+      -0.72, Sw +0.51 x1000, all intervals about +/-11 (level with market).
+    - Decision pending: S is not frozen. The ladder is not extended in
+      production (V1 overstates Overs above 30.5, so extending now would
+      add false Over edges). Next candidate: fit the count distribution's
+      spread (and shape) together with the level, walk-forward, scored on
+      quoted lines.
   - Fixed 2026-11-01: the 8rain selector labelled every Saves row
     `NHL_SAVES_PHOENIX_PHOENIX_V2_REFERENCE` (a default, not the run's model;
     lineage only, the upload CSV has no model column).
