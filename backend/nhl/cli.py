@@ -109,6 +109,7 @@ from backend.nhl.sog_hgb_count_model import load_history as load_sog_count_hgb_h
 from backend.nhl.points_hgb_shadow import capture_from_files as capture_points_hgb_shadow
 from backend.nhl.points_hgb_shadow import prepare_authoritative_inputs as prepare_points_hgb_inputs
 from backend.nhl.points_hgb_shadow import build_production_prediction_artifact
+from backend.nhl import points_role_shadow
 from backend.nhl.input_watch import run_input_watch
 from backend.nhl.points_team_shots_evidence import (
     attach_fallback_feature_export as attach_points_fallback_export,
@@ -2035,6 +2036,14 @@ def _run_independent_daily_lanes(
                     roster_excluded_game_ids=_roster_excluded_games(recorder),
                 )
                 production_identity.update(production_validation)
+                # Line-role shadow (Points 0.5 parity work, 2026-11-21): same capture, never blocking.
+                try:
+                    production_identity["points_role_shadow"] = points_role_shadow.capture(
+                        Path(hgb_capture_result["capture_path"]), dsn=require_db_url("research"))
+                except Exception as role_error:
+                    production_identity["points_role_shadow"] = {
+                        "status": "FAILED_WARN_ONLY",
+                        "failure": redact_sensitive_text(f"{type(role_error).__name__}:{role_error}")}
                 model_identity = hgb_capture_result["model_identity"]
                 production_identity["model_family"] = "hist_gradient_boosting"
                 production_identity["model_version"] = HGB_AUTHORITY

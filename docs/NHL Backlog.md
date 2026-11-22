@@ -5616,6 +5616,28 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
           actual line (captures from 11-06 only), the priced-player level,
           and the MLB-style market blend (a calibration layer: needs
           approval).
+        - **Line-role input built and shadowed (2026-11-21, operator: "Build
+          line-role input").** Refined sets (`tmp/points_role_refine.py`):
+          R2 (stand-in + even-strength rank + share of team PP time) best on
+          2025, -1.92 [-2.55, -1.30] vs baseline, no tier worse (defense
+          -2.23, early season -2.35); October 2026 +0.20 [-2.34, 2.90]. Frozen
+          with season-reset history so live and training match
+          (`freeze_nhl_points_role_shadow.py`, identity `18b39443`): 2025 vs
+          production -1.07 [-1.50, -0.64] at 0.5, -0.69 at 1.5, -0.21 at 2.5;
+          vs BetOnline (10,353 two-sided): production +5.76 [3.68, 7.91],
+          role +4.35 [2.12, 6.47]. Live shadow from 11-22
+          (`points_role_shadow.py`, hooked after each production Points
+          capture, non-blocking); grader `grade_nhl_points_role_shadow.py`.
+          Pipeline check on 11-16..11-19 captures rescored into `tmp/`:
+          1,000 player-games, role - production +0.47 [-4.55, 2.39].
+          Tests `backend/nhl/tests/test_points_role_features.py`.
+          Not at parity: the shadow narrows the gap; tonight's projected line
+          remains the larger untested input (captures since 11-06).
+        - Found while verifying, not fixed (same 9 failures before and after
+          this change): `backend/tests/test_nhl_cross_market_daily_readiness.py`
+          (2), `test_nhl_points_hgb_per_game_source.py` (2),
+          `test_nhl_prediction_only_entry_points_v1.py` (5: four
+          `SAVES_REFIT_HISTORY_DSN_MISSING`, one lane list now includes SOG).
   - Fixed 2026-11-01: the 8rain selector labelled every Saves row
     `NHL_SAVES_PHOENIX_PHOENIX_V2_REFERENCE` (a default, not the run's model;
     lineage only, the upload CSV has no model column).

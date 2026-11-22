@@ -843,6 +843,28 @@ quoted before the game, lines any book quoted; output under
 `docs/nhl/model_promotion_rules.md`, with quoted lines at the operator's books
 as the deciding level.
 
+Points line-role shadow (from the 2026-11-22 slate; operator 2026-11-21
+"Build line-role input"). `NHL_POINTS_GOALS_ASSISTS_ROLE_R2`
+(`backend/nhl/points_role_shadow.py`) is the production goals + assists recipe
+(same 2023-24 training frame, inputs and hyperparameters) plus seven line-role
+inputs from official skater logs (`backend/nhl/points_role_features.py`):
+previous-game ice-time rank within the team's forwards or defensemen, its
+last-3 mean, the same for even-strength time, previous-game power-play time,
+top-five power-play share over the last 3 and share of team power-play time
+over the last 3; strictly earlier games of the same season; positions from
+`nhl.players`. Frozen by `backend/nhl/scripts/freeze_nhl_points_role_shadow.py`
+(`artifacts/analysis/nhl/points_hgb_pp_corrected_refit/role_shadow_2026-11-21/`,
+identity `18b39443…`, two refits identical; no calibration layer). After each
+production Points capture the daily run scores the same capture's
+`features.csv` and captured skater logs and writes
+`artifacts/operational/nhl/points_role_shadow/<same relative path>/`
+(`predictions.csv`, `manifest.json`); the result is recorded as
+`points_role_shadow` in the Points prediction identity and never blocks
+(`FAILED_WARN_ONLY` on error). Production, uploads and grades are unchanged.
+Graded at Points 0.5 by `backend/nhl/scripts/grade_nhl_points_role_shadow.py`
+(paired with the production capture behind each governed row; against the
+market's two-sided no-vig).
+
 Production SOG scorer (2026-10-25, P2.33; V2 from the 2026-11-15 slate,
 P2.51). Production SOG is the frozen HGB Poisson count model
 `NHL_SOG_COUNT_HGB_V2` (receipt identity `hgb_count / NHL_SOG_COUNT_HGB_V2`,
