@@ -52,35 +52,43 @@ def post(mgmt_id: str, mgmt_key, path: str, payload: dict) -> dict:
     return response.json()
 
 
-def pasted_key_pem() -> bytes:
-    """Read a pasted private key with echo off, until the END line or an empty line.
+def pem_from_text(text: str) -> bytes | None:
+    """A loadable PKCS#8 PEM from pasted key text (full PEM on one or several lines, or only the base64), else None."""
+    body = "".join(text.replace("-----BEGIN PRIVATE KEY-----", "").replace("-----END PRIVATE KEY-----", "").split())
+    if not body:
+        return None
+    wrapped = "\n".join(body[i:i + 64] for i in range(0, len(body), 64))
+    pem = f"-----BEGIN PRIVATE KEY-----\n{wrapped}\n-----END PRIVATE KEY-----\n".encode()
+    try:
+        load_pem_private_key(pem, None)
+    except ValueError:
+        return None
+    return pem
 
-    Accepts the full three-line text or only the long line(s) between BEGIN and END."""
-    print("Paste the private key, then press Enter on an empty line (nothing will show):")
+
+def pasted_key_pem() -> bytes:
+    """Read a pasted private key with echo off; stops as soon as the text read so far is a complete key
+    (or on an empty line). Accepts the full text on one or several lines, or only the long base64 line."""
+    print("Paste the private key and press Enter (nothing will show):")
     fd = sys.stdin.fileno()
     old = termios.tcgetattr(fd)
     new = termios.tcgetattr(fd)
     new[3] &= ~termios.ECHO
-    lines = []
+    text, pem = "", None
     try:
         termios.tcsetattr(fd, termios.TCSADRAIN, new)
-        while True:
+        while pem is None:
             line = sys.stdin.readline()
-            text = line.strip()
-            if not line or (not text and lines):
+            if not line or (not line.strip() and text.strip()):
                 break
-            if text and "PRIVATE KEY" not in text:
-                lines.append(text)
-            if "END" in text and "PRIVATE KEY" in text:
-                break
+            text += line
+            pem = pem_from_text(text)
     finally:
         termios.tcsetattr(fd, termios.TCSADRAIN, old)
-    body = "".join("".join(lines).split())
-    if not body:
-        raise SystemExit("No key text received.")
-    wrapped = "\n".join(body[i:i + 64] for i in range(0, len(body), 64))
+    if pem is None:
+        raise SystemExit("That is not a readable private key. Copy it again from the password manager.")
     print("Key received.")
-    return f"-----BEGIN PRIVATE KEY-----\n{wrapped}\n-----END PRIVATE KEY-----\n".encode()
+    return pem
 
 
 def main() -> int:
