@@ -5731,10 +5731,36 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
             0.241. The model compresses the spread between priced regulars and
             fringe players (actual 27.3 points apart, model 22.6), the same
             ranking weakness, not a level shift a refit can correct.
-          - Open: the ranking (who is a top scorer tonight); the role input
-            shadowing from 11-22; lineup changes (a top player out); the
-            team-goals arm (decision about 12-14); a historical linemate test
-            would need lines from shift charts.
+          - Line slot, gap closed (`tmp/market_blend_test/points_line_slot_gap.py`,
+            same 1,393 lines, each half of the slates fit on the other):
+            model - market x1000 +10.3; a priced-line level correction +4.4
+            (58% closed); level + all slot dummies +10.6 (overfits); level + a
+            top-line flag (F1 or D1) +4.0 (61%). The slot adds about 3 points
+            of the gap beyond the level on this sample.
+          - Top teammate out (operator 2026-11-22; `tmp/points_player_out/`):
+            for each team-game, players in the team's previous lineup who did
+            not play (rosters from skater_game_logs_raw TOI > 0), rated by
+            points per game over 82 games (official outcomes, shrunk 30);
+            top_out = one of the previous lineup's top-3 scorers missing
+            (about 7-10% of team-games). Uses who actually sat (lineup news
+            pregame), so it measures the information, not our capture of it.
+            2025 BetOnline (10,280 lines): top-3 out and the player a top-6
+            scorer: hit 55.3, model 46.9, market 49.7 (427); player below top
+            6: hit 40.7, model 38.7, market 43.9 (396). The market moves with
+            the missing rate (z 8.5) but the outcome beyond the model is not
+            significant (z 0.4-1.2). Gap closed: 2025 second half (fit on the
+            first) level 21%, + player out -1%; 2026 live (fit on 2025, 4,412
+            lines) level 32%, + player out 31%. 2026 groups are small (139 /
+            92) and point the other way for top-6 players. Not a gap closer.
+          - Gap closed so far (Points 0.5 vs market): role stand-in about 29%
+            on 2025 (7.55 -> 5.36), the only input that closes a material
+            share; a priced-line level correction 21-58% depending on the
+            sample, but fitted on priced lines it is a calibration layer
+            (needs operator approval); line slot about 3 more points;
+            linemates, top player out and recent-season refits none.
+          - Open: the role input shadowing from 11-22; the team-goals arm
+            (decision about 12-14); a historical linemate test would need
+            lines from shift charts.
         - Found while verifying, not fixed (same 9 failures before and after
           this change): `backend/tests/test_nhl_cross_market_daily_readiness.py`
           (2), `test_nhl_points_hgb_per_game_source.py` (2),
