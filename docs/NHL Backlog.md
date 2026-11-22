@@ -5360,6 +5360,26 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     - Status: best candidate, not frozen. It passes route A2-A4 on the
       model's ladder but not on quoted lines (A2 intervals reach zero; one
       A4 segment over the limit).
+  - **M2 shadow started (2026-11-21, operator: "Shadow M2").** Route A,
+    deciding level: lines quoted at BetOnline/Novig/Pinnacle. Frozen by
+    `backend/nhl/scripts/freeze_nhl_saves_mixture_m2.py` (2025 season, 2,612
+    starters, 135 pulled; two fits identical; identity `2c0a0d1c…`; equals the
+    research fit). `backend/nhl/saves_mixture_shadow.py` captures a package
+    per production Saves prediction-only run (same run_id, lines 14.5-39.5)
+    from the Saves observer, non-blocking; first slate 2026-11-22.
+    `backend/nhl/scripts/grade_nhl_saves_m2_shadow.py` grades it. Retrospective
+    check of the grader (`--recompute`, 11-02..11-19, V1 packages only):
+    ladder -7.21 [-15.24, -0.04]; your books -3.95 [-10.78, 0.83], Brier
+    -1.96 [-5.07, 0.17]; vs market V1 +14.4, M2 +3.85 (417 lines); W/L at
+    your books' best price, side with positive edge: V1 164-201 (-$514 at
+    $10), M2 199-180 (+$15); two-sided V1 151-176, M2 152-129 (+$122).
+    Contract: Comprehensive Daily Capture Contract, "Saves M2 shadow". Tests
+    `backend/nhl/tests/test_saves_mixture_shadow.py`.
+    - Review: weekly from Sunday 11-29 (first full week 11-22..11-28) and at
+      month-ends; route A needs 4 weekly evaluations (earliest 2026-12-20),
+      2,000+ paired quoted lines, both intervals excluding zero, 3 of the
+      last 4 weeks better, no A4 segment over 2 Brier points. Not in the
+      weekly evaluation report yet (run the grader with `--start 2026-11-22`).
   - Fixed 2026-11-01: the 8rain selector labelled every Saves row
     `NHL_SAVES_PHOENIX_PHOENIX_V2_REFERENCE` (a default, not the run's model;
     lineage only, the upload CSV has no model column).

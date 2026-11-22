@@ -31,6 +31,7 @@ from backend.nhl.reconciliation_certificate import (
     require_slate_history_certificate,
     require_slate_roster_observation,
 )
+from backend.nhl import saves_mixture_shadow
 from backend.nhl.scripts.nhl_observer_provenance import observer_provenance
 from backend.nhl.scripts.run_nhl_sog_prediction_only_warn_only import phase_for
 
@@ -300,6 +301,13 @@ def observe(*, lane: str, season: int, slate_date: str, requested_phase: str,
                 # Recorded only after the immutable package has been atomically published.
                 result["durable_publication_timestamp_utc"] = (
                     utc_now().isoformat().replace("+00:00", "Z"))
+            if lane == "SAVES":
+                # M2 shadow (P2.41): never blocks or changes the production package.
+                try:
+                    result["saves_m2_shadow"] = saves_mixture_shadow.capture(destination)
+                except Exception as shadow_error:
+                    result["saves_m2_shadow"] = {"status": "FAILED_WARN_ONLY",
+                                                 "failure": f"{type(shadow_error).__name__}:{shadow_error}"}
     except RosterObservationNotReady as error:
         result.update(
             status="ROSTER_NOT_READY",

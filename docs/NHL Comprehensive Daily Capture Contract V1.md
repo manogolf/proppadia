@@ -818,6 +818,31 @@ lines (18.5-30.5, an observed ladder without research behind it) and the
 conditional-start semantics are unchanged. One-step rollback: `PRODUCTION =
 PHOENIX_V2` restores the previous Poisson GLM with its isotonic 24.5 map.
 
+Saves M2 shadow (from the 2026-11-22 slate, P2.41; operator 2026-11-21
+"Shadow M2"). `NHL_SAVES_PULLED_MIXTURE_M2` (`backend/nhl/saves_mixture_shadow.py`)
+keeps V1's inputs and replaces only the count distribution: a mixture of a
+complete game (negative binomial, mean 1.194 + 0.966 x base, ratio 1.48) and a
+pulled starter (ice time under 50 minutes; mean 0.434 x base, ratio 3.57),
+pulled share 0.0517, base = V1 expected saves / V1 scale. All parameters
+were fitted on the 2025 regular season by
+`backend/nhl/scripts/freeze_nhl_saves_mixture_m2.py` (two fits identical;
+`artifacts/analysis/nhl/saves_refit_2026-11-01/frozen_m2_2026-11-21/params.json`,
+identity `2c0a0d1c…`). No calibration layer. After each new Saves
+prediction-only package, the Saves observer
+(`nhl_prediction_only_common.observe`) writes the shadow package with the
+same run_id under `artifacts/operational/nhl/saves_m2_shadow/season=/slate_date=/phase=/run_id=/`
+(`shadow_predictions.csv` at lines 14.5-39.5, the range the books quote,
+and `manifest.json` with source, params and module hashes). The capture never
+blocks or changes production; its result is recorded as `saves_m2_shadow` in
+the observer status (`FAILED_WARN_ONLY` on error). Production, uploads and
+the governed grades are unchanged. Graded by
+`backend/nhl/scripts/grade_nhl_saves_m2_shadow.py` (paired with production on
+the same run_id; spines: production's ladder, lines BetOnline/Novig/Pinnacle
+quoted before the game, lines any book quoted; output under
+`saves_m2_shadow/grades/`). Promotion follows route A of
+`docs/nhl/model_promotion_rules.md`, with quoted lines at the operator's books
+as the deciding level.
+
 Production SOG scorer (2026-10-25, P2.33; V2 from the 2026-11-15 slate,
 P2.51). Production SOG is the frozen HGB Poisson count model
 `NHL_SOG_COUNT_HGB_V2` (receipt identity `hgb_count / NHL_SOG_COUNT_HGB_V2`,
