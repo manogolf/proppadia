@@ -5397,6 +5397,29 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
       game (season-to-date miss vs next miss: correlation -0.10; last 5:
       -0.02). No flag added; recheck the team table at month-end (about 20
       starts per team now).
+  - **Same question for SOG and Points (2026-11-21, operator: "check under
+    for points and shots when playing teams with a high shots allowed
+    stat"; research only).** `tmp/skater_unders_vs_leaky_defense.py`,
+    `tmp/skater_unders_vs_leaky_defense_2.py`: governed weekly-evaluation
+    rows, each model window labelled, opponent's strict-prior shots against
+    per game (season-to-date shrunk to last season) relative to the league,
+    quarters fixed on all 2026 team-games (cuts 0.984 / 1.015 / 1.049).
+    Gap = (Over hit - model P(over)) against the leakiest quarter minus the
+    other three, points, game-clustered bootstrap:
+    - SOG HGB V1 10-25..11-14 (146 games): +0.5 [-1.4, 2.3], two-sided +0.3;
+      leaky-quarter Unders 2338-559 (80.7%) at 81.4% confidence. V2
+      11-15..11-19 (33 games): +5.1 [0.8, 9.7], Unders 542-146 (78.8%) at
+      82.2%. SOG already has `opp_sa_10` as an input; the longer V1 window
+      shows nothing, so V2's week is watched, not acted on.
+    - Points G+A 8cda6061 11-01..11-14 (99 games): +2.0 [-1.0, 5.2] (rises
+      across quarters -1.5 / +0.3 / +1.3 / +1.9), two-sided +3.7 [-1.4, 9.2].
+      Current refits 11-15..11-19 (33 games): +5.6 [1.4, 10.0]; two-sided
+      +9.0 [1.9, 16.4], leaky-quarter Unders 250-99 (71.6%) at 79.8%.
+    - The Points model has no opponent input (own scoring rates only). The
+      11-01 search found the same direction on the 2025 holdout (weakest-
+      defence fifth actual/expected 1.10) but opponent goals-against inputs
+      and multipliers were noise-level (intervals included zero). Opponent
+      shots allowed as the input has not been tested.
   - Fixed 2026-11-01: the 8rain selector labelled every Saves row
     `NHL_SAVES_PHOENIX_PHOENIX_V2_REFERENCE` (a default, not the run's model;
     lineage only, the upload CSV has no model column).
