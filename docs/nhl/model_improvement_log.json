@@ -1533,7 +1533,203 @@
       "last_flagged": "2026-11-14",
       "weeks_flagged": 1,
       "retired_note": "2026-11-15: NHL_SOG_COUNT_HGB_V1 replaced by V2 (corrected PP TOI, P2.51); V2 segments are tracked as new entries."
+    },
+    {
+      "id": "IMP-039",
+      "key": "NHL_POINTS_HGB_2f0824cf|points|0.5|OVER|.55-.60",
+      "level": "all",
+      "lane": "points",
+      "model": "NHL_POINTS_HGB_2f0824cf",
+      "line": 0.5,
+      "side": "OVER",
+      "band": ".55-.60",
+      "first_flagged": "2026-11-21",
+      "status": "OPEN",
+      "finding": "points 0.5 OVER, P(over) .55-.60: model is underconfident (wins 65.9% vs 57.5% expected, n=82).",
+      "suggested_checks": "Model may be too cautious here; check whether the market agrees before trusting larger confidence.",
+      "hypothesis": "",
+      "next_step": "",
+      "history": [
+        {
+          "as_of": "2026-11-21",
+          "n": 82,
+          "win_rate": 0.6585,
+          "predicted": 0.5754,
+          "gap": 0.0832,
+          "flagged": true
+        }
+      ],
+      "last_flagged": "2026-11-21",
+      "weeks_flagged": 1
+    },
+    {
+      "id": "IMP-040",
+      "key": "NHL_POINTS_HGB_2f0824cf|points|0.5|OVER|.60-.70",
+      "level": "all",
+      "lane": "points",
+      "model": "NHL_POINTS_HGB_2f0824cf",
+      "line": 0.5,
+      "side": "OVER",
+      "band": ".60-.70",
+      "first_flagged": "2026-11-21",
+      "status": "OPEN",
+      "finding": "points 0.5 OVER, P(over) .60-.70: model is underconfident (wins 72.7% vs 64.1% expected, n=66).",
+      "suggested_checks": "Model may be too cautious here; check whether the market agrees before trusting larger confidence.",
+      "hypothesis": "",
+      "next_step": "",
+      "history": [
+        {
+          "as_of": "2026-11-21",
+          "n": 66,
+          "win_rate": 0.7273,
+          "predicted": 0.6409,
+          "gap": 0.0863,
+          "flagged": true
+        }
+      ],
+      "last_flagged": "2026-11-21",
+      "weeks_flagged": 1
+    },
+    {
+      "id": "IMP-041",
+      "key": "NHL_SOG_COUNT_HGB_V2|sog|2.5|UNDER|.40-.45",
+      "level": "all",
+      "lane": "sog",
+      "model": "NHL_SOG_COUNT_HGB_V2",
+      "line": 2.5,
+      "side": "UNDER",
+      "band": ".40-.45",
+      "first_flagged": "2026-11-21",
+      "status": "OPEN",
+      "finding": "sog 2.5 UNDER, P(over) .40-.45: model is underconfident (wins 70.6% vs 57.6% expected, n=68).",
+      "suggested_checks": "Model may be too cautious here; check whether the market agrees before trusting larger confidence.",
+      "hypothesis": "",
+      "next_step": "",
+      "history": [
+        {
+          "as_of": "2026-11-21",
+          "n": 68,
+          "win_rate": 0.7059,
+          "predicted": 0.5756,
+          "gap": 0.1303,
+          "flagged": true
+        }
+      ],
+      "last_flagged": "2026-11-21",
+      "weeks_flagged": 1
+    },
+    {
+      "id": "IMP-042",
+      "key": "NHL_SOG_COUNT_HGB_V2|two_sided|sog|2.5|UNDER|.30-.40",
+      "level": "two_sided",
+      "lane": "sog",
+      "model": "NHL_SOG_COUNT_HGB_V2",
+      "line": 2.5,
+      "side": "UNDER",
+      "band": ".30-.40",
+      "first_flagged": "2026-11-21",
+      "status": "OPEN",
+      "finding": "two-sided lines: sog 2.5 UNDER, P(over) .30-.40: model is overconfident (wins 55.0% vs 65.7% expected, n=40).",
+      "suggested_checks": "Check this group's feature inputs against training; compare with the market on two-sided lines; test a calibration layer as a shadow.",
+      "hypothesis": "",
+      "next_step": "",
+      "history": [
+        {
+          "as_of": "2026-11-21",
+          "n": 40,
+          "win_rate": 0.55,
+          "predicted": 0.6571,
+          "gap": -0.1071,
+          "flagged": true
+        }
+      ],
+      "last_flagged": "2026-11-21",
+      "weeks_flagged": 1
+    },
+    {
+      "id": "IMP-043",
+      "key": "NHL_POINTS_HGB_2f0824cf|two_sided|points|0.5|UNDER|.00-.30",
+      "level": "two_sided",
+      "lane": "points",
+      "model": "NHL_POINTS_HGB_2f0824cf",
+      "line": 0.5,
+      "side": "UNDER",
+      "band": ".00-.30",
+      "first_flagged": "2026-11-21",
+      "status": "OPEN",
+      "finding": "two-sided lines: points 0.5 UNDER, P(over) .00-.30: model is overconfident (wins 67.4% vs 74.9% expected, n=215).",
+      "suggested_checks": "Check this group's feature inputs against training; compare with the market on two-sided lines; test a calibration layer as a shadow.",
+      "hypothesis": "",
+      "next_step": "",
+      "history": [
+        {
+          "as_of": "2026-11-21",
+          "n": 215,
+          "win_rate": 0.6744,
+          "predicted": 0.7485,
+          "gap": -0.0741,
+          "flagged": true
+        }
+      ],
+      "last_flagged": "2026-11-21",
+      "weeks_flagged": 1
+    },
+    {
+      "id": "IMP-044",
+      "key": "NHL_POINTS_HGB_2f0824cf|two_sided|points|0.5|OVER|.60-.70",
+      "level": "two_sided",
+      "lane": "points",
+      "model": "NHL_POINTS_HGB_2f0824cf",
+      "line": 0.5,
+      "side": "OVER",
+      "band": ".60-.70",
+      "first_flagged": "2026-11-21",
+      "status": "OPEN",
+      "finding": "two-sided lines: points 0.5 OVER, P(over) .60-.70: model is underconfident (wins 72.7% vs 64.1% expected, n=66).",
+      "suggested_checks": "Model may be too cautious here; check whether the market agrees before trusting larger confidence.",
+      "hypothesis": "",
+      "next_step": "",
+      "history": [
+        {
+          "as_of": "2026-11-21",
+          "n": 66,
+          "win_rate": 0.7273,
+          "predicted": 0.6409,
+          "gap": 0.0863,
+          "flagged": true
+        }
+      ],
+      "last_flagged": "2026-11-21",
+      "weeks_flagged": 1
+    },
+    {
+      "id": "IMP-045",
+      "key": "NHL_POINTS_HGB_2f0824cf|two_sided|points|0.5|OVER|.55-.60",
+      "level": "two_sided",
+      "lane": "points",
+      "model": "NHL_POINTS_HGB_2f0824cf",
+      "line": 0.5,
+      "side": "OVER",
+      "band": ".55-.60",
+      "first_flagged": "2026-11-21",
+      "status": "OPEN",
+      "finding": "two-sided lines: points 0.5 OVER, P(over) .55-.60: model is underconfident (wins 67.1% vs 57.5% expected, n=79).",
+      "suggested_checks": "Model may be too cautious here; check whether the market agrees before trusting larger confidence.",
+      "hypothesis": "",
+      "next_step": "",
+      "history": [
+        {
+          "as_of": "2026-11-21",
+          "n": 79,
+          "win_rate": 0.6709,
+          "predicted": 0.5753,
+          "gap": 0.0955,
+          "flagged": true
+        }
+      ],
+      "last_flagged": "2026-11-21",
+      "weeks_flagged": 1
     }
   ],
-  "updated_as_of": "2026-11-14"
+  "updated_as_of": "2026-11-21"
 }
