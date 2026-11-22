@@ -3536,9 +3536,18 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   (signed request, scripted for the operator to run); only that key goes in `backend/.env`. With
   it, the history endpoint maps trade files back to 2026-08-03 (about 22 GB of daily files to
   stream; check bandwidth and Novig's terms first).
-- Open: evaluation after about two weeks: taker share by side and resting stack by side vs the
-  no-vig price and the result, by line (SOG 1.5, Points 0.5, moneyline first), at morning,
-  afternoon and late captures.
+- Key done 2026-11-22: the operator created the management key and ran
+  `setup_novig_read_key.py` (paste mode; the key was not written to disk; one paste landed in
+  zsh history and the operator removed it). Read key saved to `backend/.env`; history check OK.
+  `GET /v3/history/markets/{id}` returns player, line and each outcome's settled WIN/LOSS (Mark
+  Stone 2.5 SOG: Over LOSS, Under WIN), so past trades grade without our reconciliation.
+- Backfill approved ("Yes, run it"): `backfill_nhl_novig_history.py --first-date 2026-09-25`
+  (58 trade days, about 11.6 GB streamed; about 850 modelled NHL markets traded per day, about
+  40,000 lookups at 4 per second). Resting depth has no history; that test builds forward from
+  the captures.
+- Open: evaluation: taker share by side (season, from the backfill) and resting stack by side
+  (forward, from the captures) vs the no-vig price and the result, by line (SOG 1.5, Points 0.5,
+  moneyline first).
 
 ### P2.64 Daily Faceoff line combinations with power-play units (trial, 2026-11-22 to 2026-12-31)
 - Operator 2026-11-22: "add daily faceoff trial". Why: Points 0.5 research (P2.58 area,

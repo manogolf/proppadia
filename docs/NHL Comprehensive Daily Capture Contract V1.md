@@ -401,6 +401,18 @@ the late lineup watch (books only, `--no-trades`). Output:
 requested and fetched, orders, failures, trade days saved; status `COMPLETE`, `PARTIAL` or
 `NO_SLATE_EVENTS`). Read-only; no model and no watch reads it. Novig's site terms page did not load
 (2026-11-22); the trade files are published for public use.
+Read-only key and season backfill (operator 2026-11-22). The pipeline holds only a
+`trading::read` key on an empty subaccount (`proppadia-research`; no orders, no money), in
+`backend/.env` as `NOVIG_READ_KEY_ID` and `NOVIG_READ_PRIVATE_KEY_B64`, made once by the operator
+with `backend/nhl/scripts/setup_novig_read_key.py` (management key pasted, never stored). Requests
+are signed by `backend/nhl/novig_api.py` (NOVIG-V3; checked against Novig's 30 signing vectors,
+`backend/tests/fixtures/novig_signing_vectors.json`). Limits on this key: history 512 tokens,
+refill 4 per second; read 64, refill 16. `backend/nhl/scripts/backfill_nhl_novig_history.py`
+(resumable) saves every published trade day from `--first-date` (2026-09-25) like the collector,
+then looks up each traded NHL market of the modelled types once (`GET /v3/history/markets/{id}`:
+player and line, strike, event, each outcome's settled status) into
+`artifacts/operational/nhl/novig/market_history/markets.csv`, each event once
+(`GET /v3/history/events/{id}`) into `events.csv`, failures into `lookup_failures.csv`.
 
 06:00 PT odds-only trial (operator-approved 2026-10-22; slates 2026-10-23 to
 2026-10-29). `backend/nhl/scripts/run_nhl_early_prop_odds_trial.py`
