@@ -5434,6 +5434,23 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
         8cda6061 -2.2 [-4.6, 0.2], Unders slightly better).
       - Reading: the driver, if any, is the opponent (Points has no opponent
         input); a both-leaky game adds a little on top. Not acted on.
+    - Raw running stat, both teams 29+ (operator: the raw shots-against stat
+      runs 21.6 to 31.5; "if two teams are playing and both have a running
+      stat of 29+ sa there should not be an under"). `tmp/skater_unders_raw_sa29.py`:
+      team mean shots against over its 2026 games before this one (5+
+      games; spread SD 2.59 vs 1.36 for the shrunk rate, correlation 0.90,
+      so the earlier quarters held mostly the same teams). 14 games
+      10-26..11-19 had both teams at 29+. Unders, over-hit minus model:
+      SOG V1 (10 games) 777-170 (82.0%) at 81.9% confidence, -2.0 [-4.6,
+      0.6]; SOG V2 (4) 299-76 at 82.2%, +3.4 [-1.1, 8.1]; Points 8cda6061 (5)
+      464-59 at 87.7%, -1.1 [-6.0, 4.0]; current Points (4) 351-61 at 88.0%,
+      +3.5 [0.7, 6.3]. Opposite signs between the older and newer windows
+      on 4-10 games each: no consistent effect. Most Unders in these games
+      are 2.5/3.5 SOG and 1.5/2.5 Points, which won 82-100% as expected; the
+      near-even lines are SOG 1.5 (V1 168-79 at 67.4%, V2 61-36 at 68.5%) and
+      Points 0.5 (113-50 at 70.0%; 81-43 at 71.1%). Prior ice time does not
+      separate them (no band consistent across windows). Recheck at
+      month-end; not acted on.
   - Fixed 2026-11-01: the 8rain selector labelled every Saves row
     `NHL_SAVES_PHOENIX_PHOENIX_V2_REFERENCE` (a default, not the run's model;
     lineage only, the upload CSV has no model column).
