@@ -5473,6 +5473,36 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
         the 2025 holdout and 2026 by line, against the 11-01 goals-against
         result (noise-level). SOG V2: watch with V1's response as the
         reference.
+    - **Opponent shots allowed tested for Points 0.5 (2026-11-21, operator:
+      "Test the input"; scope set by the operator to Points 0.5 only, the
+      line paper-traded; 1.5 and 2.5 excluded).** `tmp/points_opp_sa_test.py`
+      (2025 holdout, production goals + assists recipe fit on 2023-24) and
+      `tmp/points_opp_sa_live.py` (2026 governed production rows; production
+      P(over 0.5) is exactly Poisson in expected points, so mu = -ln(1-p)).
+      Opponent shots against per team-game, strict prior, over the league's
+      level so far: raw running mean (5+ games), last 10, shrunk.
+      - 2025 holdout (47,023 rows), paired log loss x1000 vs baseline: as
+        tree inputs +0.10 / -0.01 / +0.13 (raw / l10 / all three); as a
+        pass-through expected points x rel^b (b fitted on 2023-24: raw 1.130,
+        l10 0.674, shrunk 1.492): -0.07 [-0.74, 0.57], -0.32, -0.36, all
+        spanning zero. The effect exists but is small in 2025: 29+ opponents
+        Over hit 0.360 vs model 0.340 (pass-through 0.366, -1.81 [-3.32,
+        -0.21]); under 27.5 hit 0.339 vs 0.339 (pass-through 0.323, +0.93
+        [-0.06, 1.98]). Tier check: no tier significantly worse; early-season
+        star forwards +4.83 [-3.39, 13.84] (n 345).
+      - 2026 live, same b unchanged, new - production: raw pass-through
+        8cda6061 (14 slates, 3,502 rows) -2.68 [-4.94, 0.23], two-sided -2.23;
+        current refits (5 slates, 1,180) -3.53 [-5.04, -2.13], two-sided
+        -4.72 [-7.75, -2.09]. Shrunk pass-through -2.37 [-4.05, -0.25] /
+        -3.36 [-5.31, -1.60]; last 10 -0.87 / -0.73 (n.s.). Production runs
+        high against stingy opponents too (under 27.5: hit 0.307 vs 0.348)
+        and the pass-through lowers it; against 29+ it moves 0.349 -> 0.376
+        (hit 0.400), closing about half the gap. Side flips at 0.5: 91 of
+        3,502 and 33 of 1,180.
+      - Reading: a real but modest correction; it helps clearly on 2026 and
+        is neutral on 2025. Not adopted; a pass-through on the model's
+        expectation is a model change needing operator approval (it adds an
+        input; it does not re-map probabilities).
   - Fixed 2026-11-01: the 8rain selector labelled every Saves row
     `NHL_SAVES_PHOENIX_PHOENIX_V2_REFERENCE` (a default, not the run's model;
     lineage only, the upload CSV has no model column).
