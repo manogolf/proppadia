@@ -52,8 +52,14 @@ def post(mgmt_id: str, mgmt_key, path: str, payload: dict) -> dict:
     return response.json()
 
 
+def _pkcs8(key) -> bytes:
+    return key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())
+
+
 def pem_from_text(text: str) -> bytes | None:
-    """A loadable PKCS#8 PEM from pasted key text (full PEM on one or several lines, or only the base64), else None."""
+    """A loadable PKCS#8 PEM from pasted key text, else None. Accepts the full PEM (one or several
+    lines), only its base64 body, or a raw Ed25519 key (32-byte seed or 64-byte seed+public) in
+    base64, base64url or hex."""
     body = "".join(text.replace("-----BEGIN PRIVATE KEY-----", "").replace("-----END PRIVATE KEY-----", "").split())
     if not body:
         return None
@@ -61,15 +67,30 @@ def pem_from_text(text: str) -> bytes | None:
     pem = f"-----BEGIN PRIVATE KEY-----\n{wrapped}\n-----END PRIVATE KEY-----\n".encode()
     try:
         load_pem_private_key(pem, None)
+        return pem
     except ValueError:
-        return None
-    return pem
+        pass
+    for decode in (lambda s: bytes.fromhex(s), lambda s: base64.b64decode(s + "=" * (-len(s) % 4), validate=True),
+                   lambda s: base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))):
+        try:
+            raw = decode(body)
+        except ValueError:
+            continue
+        if len(raw) in (32, 64):
+            return _pkcs8(Ed25519PrivateKey.from_private_bytes(raw[:32]))
+    return None
 
 
-def pasted_key_pem() -> bytes:
-    """Read a pasted private key with echo off; stops as soon as the text read so far is a complete key
-    (or on an empty line). Accepts the full text on one or several lines, or only the long base64 line."""
-    print("Paste the private key and press Enter (nothing will show):")
+def describe(text: str) -> str:
+    """Shape of what was pasted, without revealing it: lines, characters, character set."""
+    body = "".join(text.split())
+    kinds = ("hex" if body and all(c in "0123456789abcdefABCDEF" for c in body) else
+             "base64" if body and all(c.isalnum() or c in "+/=-_" for c in body.replace("BEGINPRIVATEKEY", "").replace("ENDPRIVATEKEY", "")) else "other characters")
+    return (f"{len([l for l in text.splitlines() if l.strip()])} line(s), {len(body)} characters, {kinds}, "
+            f"{'with' if 'PRIVATE KEY' in text else 'without'} BEGIN/END lines")
+
+
+def read_pasted() -> tuple[str, bytes | None]:
     fd = sys.stdin.fileno()
     old = termios.tcgetattr(fd)
     new = termios.tcgetattr(fd)
@@ -85,10 +106,22 @@ def pasted_key_pem() -> bytes:
             pem = pem_from_text(text)
     finally:
         termios.tcsetattr(fd, termios.TCSADRAIN, old)
-    if pem is None:
-        raise SystemExit("That is not a readable private key. Copy it again from the password manager.")
-    print("Key received.")
-    return pem
+    return text, pem
+
+
+def pasted_key_pem() -> bytes:
+    """Read a pasted private key with echo off; stops as soon as the text so far is a complete key
+    (or on an empty line). Up to three tries inside the script, so a retry never lands in the shell."""
+    for attempt in range(3):
+        print("Paste the private key and press Enter (nothing will show):")
+        text, pem = read_pasted()
+        if pem is not None:
+            print("Key received.")
+            return pem
+        print(f"Not a readable private key. Received: {describe(text)}.")
+        if attempt < 2:
+            print("Copy it again from the password manager and paste below (or press Control-C to stop).")
+    raise SystemExit("Stopped after three tries. Nothing was created at Novig. Send Claude the 'Received:' lines above.")
 
 
 def main() -> int:
@@ -101,7 +134,7 @@ def main() -> int:
     try:
         mgmt_key = load_pem_private_key(pem, None)
     except ValueError:
-        raise SystemExit("That is not a readable private key. Copy it again from the password manager.")
+        raise SystemExit("That file is not a readable private key. Run again and press Enter to paste instead.")
     sub = post(mgmt_id, mgmt_key, "/v3/account/subaccounts",
                {"label": LABEL, "publicKey": public_pem(Ed25519PrivateKey.generate()), "algorithm": "Ed25519"})
     reader = Ed25519PrivateKey.generate()
