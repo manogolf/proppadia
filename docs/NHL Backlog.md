@@ -5539,6 +5539,31 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
           dropping both-29+ games would remove 43 of 364 bets and not fix it.
           The larger defect is the general Over under-rating for players the
           books price.
+      - **Why (2026-11-21, operator: "Investigate it").**
+        `tmp/points_holdout_2025_dump.py`, `tmp/points05_overrating_diag.py`.
+        - 2025 holdout level: unpriced player-games actual/expected points
+          0.999 (35,610); priced 1.111 (11,413), P(point) hit 0.493 vs 0.454.
+          Scaling priced expected points by 1.111 gives 0.488, so it is level,
+          not shape. Same in every probability band, position, ice-time band
+          and month; larger where shrinkage pulls the season rate down most
+          (+5.5 vs +1.8 points). The book's choice to price a player carries
+          information the model lacks.
+        - 2026 live, two-sided priced lines: 8cda6061 hit 0.418 vs 0.414,
+          current refits 0.435 vs 0.411. The priced-level gap is smaller
+          (production trains on 2023-25).
+        - Disagreement with the market is the main defect. BetOnline two-
+          sided 2025 (10,353 lines): model 8+ points below market no-vig ->
+          hit 0.485-0.492, model 0.348-0.400, market 0.497-0.503; 8+ above ->
+          hit 0.338, model 0.498, market 0.399. Log loss model 0.6796 vs
+          market 0.6721; the best logit blend weight on the model is 0.005.
+          2026 governed two-sided: 8cda6061 0.6352 vs 0.6298 (weight 0.086),
+          current 0.6412 vs 0.6345 (0.044); model 8+ below -> hit 0.371 /
+          0.437 vs model 0.304 / 0.338 vs market 0.413 / 0.449; 4+ above -> hit
+          0.403 / 0.466 vs model 0.498 / 0.509 vs market 0.436 / 0.450.
+        - Reading: for Points 0.5 the model is not at market parity, and its
+          disagreements with the market (the station's Over and Under edges)
+          are mostly model error; the market is right in both directions.
+          Not changed. SOG 1.5 not yet checked the same way.
   - Fixed 2026-11-01: the 8rain selector labelled every Saves row
     `NHL_SAVES_PHOENIX_PHOENIX_V2_REFERENCE` (a default, not the run's model;
     lineage only, the upload CSV has no model column).
