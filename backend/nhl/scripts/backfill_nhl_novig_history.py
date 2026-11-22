@@ -70,7 +70,10 @@ def event_row(e: dict) -> dict:
 def traded_markets(root: Path) -> pd.DataFrame:
     parts = []
     for f in sorted((root / "trades").glob("date=*/nhl_trades.csv.gz")):
-        t = pd.read_csv(f, usecols=["marketId", "marketType"])
+        try:
+            t = pd.read_csv(f, usecols=["marketId", "marketType"])
+        except pd.errors.EmptyDataError:   # a day with no NHL trades (2026-09-25)
+            continue
         parts.append(t[t.marketType.isin(books.BOOK_TYPES)].drop_duplicates("marketId"))
     return pd.concat(parts, ignore_index=True).drop_duplicates("marketId") if parts else pd.DataFrame(columns=["marketId", "marketType"])
 

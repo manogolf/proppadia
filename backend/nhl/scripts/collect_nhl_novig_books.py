@@ -131,6 +131,8 @@ def save_trades(day: str, root: Path) -> dict:
                 writer.writeheader()
             writer.writerow(row)
             kept += 1
+        if writer is None and reader.fieldnames:   # no NHL rows that day: keep the header so readers see an empty table
+            csv.DictWriter(handle, fieldnames=reader.fieldnames).writeheader()
     tmp.rename(folder / "nhl_trades.csv.gz")
     summary = {"date": day, "source": f"{DATA}/{day}/trades.csv", "rows_read": total, "nhl_straight_rows": kept,
                "saved_at_utc": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")}
