@@ -5582,6 +5582,40 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
           interval reaches zero) and its largest disagreements have been
           right in 2026; the 2025 replay, on a one-season fit, trails the
           market. Points 0.5 trails the market in both seasons.
+      - **Points 0.5 toward market parity (2026-11-21, operator: "get the
+        points model to parity"; research only).** Yardstick: model - market
+        log loss on two-sided 0.5 lines (2025 BetOnline 10,353 lines; 2026
+        Oct `market_2026` 2,012 lines), plus paired log loss on every 2025
+        player-game. Baseline (production goals + assists recipe, train
+        2023-24): +7.55 [5.22, 9.95] vs market on 2025.
+        - Where the market departs (`tmp/points_parity_diag.py`): market well
+          above the model on short-history players (72 vs 95+ career games
+          in the frame, less PP time): hit 0.482, model 0.391, market 0.494;
+          well below on long-history players, more PP time, more defensemen:
+          hit 0.428, model 0.465, market 0.423.
+        - Rate construction (`tmp/points_parity_candidates.py`): shrink K
+          20/10, last-season weight 0.6-0.75, trend inputs: all vs baseline
+          -0.06 to -0.29 (intervals reach zero); vs market +6.84 to +7.26.
+        - Level vs information: scaling priced expected points x1.08-1.11
+          gives +4.55 to +4.88; an in-sample logit refit +4.4. About 3 points
+          are level, the rest is information the market has.
+        - Tonight's projected line (NHL.com captures, 12 slates, 1,702
+          two-sided lines; `tmp/points_lineup_role_gap.py`): F1 hit 0.615,
+          model 0.533, market 0.546; F2 0.469 / 0.438 / 0.459; D2 0.262 /
+          0.333 / 0.343; D3 0.266 / 0.309 / 0.336. Neither prices the line
+          fully. No PP units in the captures.
+        - Role stand-in with history (`tmp/points_role_proxy.py`): previous
+          game TOI rank within team position, last-3 rank, previous PP TOI,
+          top-5 PP share over 3. 2025 all rows -1.45 [-1.99, -0.95] vs
+          baseline (largest Points input gain found); vs market +7.55 ->
+          +5.36 [3.30, 7.37]. 2026 Oct (`tmp/points_role_proxy_2026.py`,
+          train 2023-25, 15 slates): baseline +4.71 [-1.85, 9.88], role
+          +4.33 [-0.67, 8.47], role - baseline -0.39 [-2.44, 1.93].
+        - Status: not at parity. Best candidate (role stand-in) closes about
+          2 of 7.5 on 2025 and is neutral on October 2026. Open: tonight's
+          actual line (captures from 11-06 only), the priced-player level,
+          and the MLB-style market blend (a calibration layer: needs
+          approval).
   - Fixed 2026-11-01: the 8rain selector labelled every Saves row
     `NHL_SAVES_PHOENIX_PHOENIX_V2_REFERENCE` (a default, not the run's model;
     lineage only, the upload CSV has no model column).
