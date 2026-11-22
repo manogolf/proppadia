@@ -36,7 +36,6 @@ from __future__ import annotations
 import argparse
 import csv
 import gzip
-import io
 import json
 import time
 from datetime import datetime, timedelta, timezone
@@ -116,7 +115,8 @@ def save_trades(day: str, root: Path) -> dict:
     """Stream one day's trade file and keep NHL single-outcome rows."""
     folder = root / "trades" / f"date={day}"
     response = get(f"{DATA}/{day}/trades.csv", stream=True)
-    reader = csv.DictReader(io.TextIOWrapper(response.raw, encoding="utf-8"))
+    # iter_lines decodes any transfer compression; reading response.raw directly failed (closed file, 2026-11-22).
+    reader = csv.DictReader(response.iter_lines(decode_unicode=True))
     folder.mkdir(parents=True, exist_ok=True)
     kept = total = 0
     tmp = folder / "nhl_trades.csv.gz.partial"

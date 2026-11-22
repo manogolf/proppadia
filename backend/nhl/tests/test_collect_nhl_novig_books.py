@@ -25,6 +25,9 @@ class Response:
     def json(self):
         return self.payload
 
+    def iter_lines(self, decode_unicode=False):
+        return iter(self.raw.read().decode().splitlines())
+
 
 class NovigBooksTest(unittest.TestCase):
     def test_slate_window_is_six_am_eastern_to_six_am(self):
