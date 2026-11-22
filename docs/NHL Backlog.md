@@ -5515,6 +5515,30 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
         Under search wins about 8 points below the model's probability in
         every matchup group. SOG 1.5 quotes are not in this price source
         (`production_quotes` carries Points only); not run.
+      - **2025 replay (operator: "replay 2025").** `tmp/points_under05_replay_2025.py`:
+        production goals + assists recipe trained on 2023-24, every 2025
+        player-game out of sample; 2025 daily prop snapshots (about 7 pm ET,
+        unstarted events, 124 slates; regions us,us2 only, so of the
+        operator's books only BetOnline; Novig, Pinnacle/bet105, Kalshi and
+        Bookmaker were not requested). Matchup by raw running team shots
+        against (5+ games).
+        - Station search (Under 0.5, fair -300..-133, edge 4-6), BetOnline:
+          neither 29+ 61-55 (52.6%), own 29+ only 50-32 (61.0%), opponent 29+
+          only 50-38 (56.8%), both 29+ 22-21 (51.2%; 32 games), breakeven
+          59-60%, model 64-65%. Season 206-158 (56.6%), -$219 at $10. Best
+          price all books: both 29+ 30-23, opponent only 81-51 (61.4%),
+          neither 91-77; season 298-226, -$277.
+        - Calibration on every priced player-game, Over hit vs model
+          (BetOnline view): neither 0.479 vs 0.448 (+3.1), own only +2.9,
+          opponent only +4.8, both 29+ 0.498 vs 0.430 (+6.8, n 821). All
+          books: +2.9 / +3.4 / +5.0 / +7.0. The model under-rates Overs for
+          priced players everywhere, about twice as much when both defenses
+          are leaky.
+        - Reading: the operator's sense holds in the calibration (both-leaky
+          games are the worst group), but the search loses in every matchup;
+          dropping both-29+ games would remove 43 of 364 bets and not fix it.
+          The larger defect is the general Over under-rating for players the
+          books price.
   - Fixed 2026-11-01: the 8rain selector labelled every Saves row
     `NHL_SAVES_PHOENIX_PHOENIX_V2_REFERENCE` (a default, not the run's model;
     lineage only, the upload CSV has no model column).
