@@ -5752,15 +5752,47 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
             first) level 21%, + player out -1%; 2026 live (fit on 2025, 4,412
             lines) level 32%, + player out 31%. 2026 groups are small (139 /
             92) and point the other way for top-6 players. Not a gap closer.
-          - Gap closed so far (Points 0.5 vs market): role stand-in about 29%
-            on 2025 (7.55 -> 5.36), the only input that closes a material
-            share; a priced-line level correction 21-58% depending on the
-            sample, but fitted on priced lines it is a calibration layer
-            (needs operator approval); line slot about 3 more points;
-            linemates, top player out and recent-season refits none.
-          - Open: the role input shadowing from 11-22; the team-goals arm
-            (decision about 12-14); a historical linemate test would need
-            lines from shift charts.
+          - Lines from shift charts, full samples (operator: "if 13 slates is
+            too few then test more"; `tmp/points_lines_hist/build_lines.py`,
+            `test_lines.py`). Source: nhl.shiftcharts_shifts (2025 1,036
+            games, 2026 372 to 11-21) plus the 276 saved 2025 JSON games
+            (`points_onice_xg_2026-11-16/shifts_2025_missing`): every 2025
+            regular-season game. Per player-game: shared ice time gives the
+            top-2 forward linemates (top D partner for defense); slot = TOI
+            rank within team F/D (F1 = ranks 1-3, D1 = 1-2); PP1 = top-5 PP
+            TOI (skater logs). Pregame inputs = the player's previous game;
+            linemate rate = linemates' points per game over 82 games
+            (official outcomes, shrunk 30). The TOI-rank slot is crude: it
+            matches the NHL.com projected line 51% (top line 76%; 2,986
+            player-games). 9,987 2025 BetOnline lines (122 slates), 4,412
+            2026 live lines (41 slates).
+            - 2025 beyond the model (z): PP1 +0.205 (4.7), linemate rate
+              +0.070 per sd (3.4), line number +0.027 (1.0); beyond the
+              market PP1 +0.119 (2.7), linemate rate +0.043 (2.1). PP1 last
+              game: hit 54.2, model 48.2, market 51.8.
+            - Gap closed vs market (correction fit on the earlier data, scored
+              held out): 2025 second half: level 16%, + PP1 37%, + linemate
+              rate 27%, + line, PP1, linemates 47% (vs level -1.90 [-3.37,
+              -0.30] x1000); line slot alone adds nothing. 2026 live (fit on
+              2025): level 32%, all three 41% (-1.56 [-3.19, 0.05]).
+              Same-game values (not knowable pregame; upper bound): 92% on
+              2025, 42% on 2026.
+            - Correction: the 13-slate linemate test was underpowered; on the
+              full season linemate rate adds information beyond the model and
+              the market. PP role and linemates close about 9-31 points of
+              the gap beyond the level; tonight's actual deployment would
+              close most of it on 2025.
+          - Gap closed so far (Points 0.5 vs market): PP role + linemates 9-31
+            points beyond the level (above); role stand-in about 29% on 2025
+            (7.55 -> 5.36, a full refit; overlaps the PP role); a priced-line
+            level correction 16-58% depending on the sample, but fitted on
+            priced lines it is a calibration layer (needs operator approval);
+            line slot, top player out and recent-season refits none.
+          - Open: the role input shadowing from 11-22; linemate rate as a
+            model input (shift charts exist for 2025-26 only, so a refit would
+            train on 2025; 2023-24 shifts are not loaded); tonight's PP unit
+            and lines pregame (the captures carry no PP units); the
+            team-goals arm (decision about 12-14).
         - Found while verifying, not fixed (same 9 failures before and after
           this change): `backend/tests/test_nhl_cross_market_daily_readiness.py`
           (2), `test_nhl_points_hgb_per_game_source.py` (2),
