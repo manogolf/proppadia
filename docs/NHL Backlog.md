@@ -5503,6 +5503,18 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
         is neutral on 2025. Not adopted; a pass-through on the model's
         expectation is a model change needing operator approval (it adds an
         input; it does not re-map probabilities).
+      - Station-level check (operator example CHI @ CGY 11-21, both 29+: Points
+        Under 0.5 2-3 on the day). `tmp/station_unders_by_matchup.py`
+        reproduces the Points Under 0.5 search (fair -300..-133, edge 4-6,
+        best price at BetOnline/Novig/Kalshi/Pinnacle) for 11-01..11-20:
+        neither 29+ 29-23 (55.8%, model 64.4%), own 29+ only 11-8, opponent
+        29+ only 15-5, both 29+ 5-7 (6 games). At any positive edge: both 29+
+        43-26 (62.3%), neither 97-85 (53.3%). Too few bets to separate
+        matchups (operator: "I would likely not have enough paper trades to
+        make a conclusion from either way"); the clearer pattern is that the
+        Under search wins about 8 points below the model's probability in
+        every matchup group. SOG 1.5 quotes are not in this price source
+        (`production_quotes` carries Points only); not run.
   - Fixed 2026-11-01: the 8rain selector labelled every Saves row
     `NHL_SAVES_PHOENIX_PHOENIX_V2_REFERENCE` (a default, not the run's model;
     lineage only, the upload CSV has no model column).
