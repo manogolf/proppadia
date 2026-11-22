@@ -5563,7 +5563,25 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
         - Reading: for Points 0.5 the model is not at market parity, and its
           disagreements with the market (the station's Over and Under edges)
           are mostly model error; the market is right in both directions.
-          Not changed. SOG 1.5 not yet checked the same way.
+          Not changed.
+      - **SOG 1.5, same check (operator: "Check SOG 1.5").**
+        - 2026 live, governed two-sided 1.5 lines (`tmp/sog15_model_vs_market_2026.csv.gz`;
+          market cache through 11-16): V1 10-25..11-14 (2,224 lines) model
+          - market log loss -4.3 [-9.9, 1.4], best blend weight on the model
+          0.667. Extremes go to the model: 12+ above market hit 0.757, model
+          0.760, market 0.577; 12+ below hit 0.337, model 0.305, market 0.460.
+          Moderate gaps lean to the market: 4-12 above hit 0.598 / 0.600,
+          model 0.646 / 0.682, market 0.589 / 0.586. V2 (2 slates, 133
+          lines) -14.2 [-33.8, -6.9], too few to read.
+        - 2025 replay (`tmp/sog15_replay_2025.py`): V2 recipe fitted on 2024
+          only (production trains on 2024-25), every 2025 player-game out of
+          sample, runs low (1.496 vs 1.549 shots). BetOnline two-sided (5,522)
+          +4.2 [1.0, 7.5], weight 0.250; all books (9,356) +3.4 [1.0, 6.0],
+          weight 0.282; at 8+ gaps either way the market is right.
+        - Reading: SOG 1.5 is near market parity live (V1 slightly better,
+          interval reaches zero) and its largest disagreements have been
+          right in 2026; the 2025 replay, on a one-season fit, trails the
+          market. Points 0.5 trails the market in both seasons.
   - Fixed 2026-11-01: the 8rain selector labelled every Saves row
     `NHL_SAVES_PHOENIX_PHOENIX_V2_REFERENCE` (a default, not the run's model;
     lineage only, the upload CSV has no model column).
