@@ -5332,6 +5332,34 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
       add false Over edges). Next candidate: fit the count distribution's
       spread (and shape) together with the level, walk-forward, scored on
       quoted lines.
+  - **Level and spread fitted together (2026-11-21, operator: "Fit spread
+    and level"; research only).** Cause of the wide spread: about 5% of
+    starts end with the starter pulled (ice time under 50 minutes); those
+    games are low and scattered (variance ratio about 3.6) and inflate V1's
+    single ratio (1.97; complete games alone about 1.5 in 2025, 1.33-1.40 in
+    2026). `tmp/saves_mixture_test.py` (M) and `tmp/saves_mixture2_test.py`
+    (M2), every parameter fitted on the 2025 season only, tested on 2026:
+    P(over) = (1-pi) NB(complete) + pi NB(pulled), pi 0.0517; pulled mean
+    0.434 x base, ratio 3.57; complete ratio 1.48; base = expected shots
+    against x shrunk save rate (V1 inputs). M2 complete mean 1.194 + 0.966 x
+    base (2025 OLS; 2026 actual-on-predicted slope is 0.79, 2025 0.92).
+    Paired M2 - V1 x1000 (slate bootstrap 5,000):
+    - Governed ladder 18.5-30.5 (8,541): log loss -6.35 [-10.51, -2.10],
+      Brier -2.83 [-4.66, -1.02]; live Nov -6.73 [-14.94, -0.04]; better in
+      7 of 8 weeks; A4 worst 30.5 UNDER +0.54.
+    - Quoted lines, your books (4,809): -1.93 [-6.11, 1.84], Brier -1.05
+      [-2.96, 0.65]; better in the last 4 weeks; A4 28.5 UNDER +2.21 (over
+      the 2-point limit). Above 30.5 still worse than V1, Brier +0.42 [0.14,
+      0.67]: Overs at 28.5-33.5 hit 0.174 / 0.079 vs M2 0.208 / 0.107 (2026's
+      complete-game spread is narrower than 2025's).
+    - Quoted lines, all books (9,048): -2.84 [-6.42, 0.31]; inside the old
+      ladder -4.85 [-9.87, -0.12].
+    - Against market no-vig: M2 -2.84 (your books, 862) and +0.30 (all
+      books, 1,293), intervals about +/-12; level with the market.
+    - M2 beats M on every spine (your books -0.90 [-1.49, -0.30]).
+    - Status: best candidate, not frozen. It passes route A2-A4 on the
+      model's ladder but not on quoted lines (A2 intervals reach zero; one
+      A4 segment over the limit).
   - Fixed 2026-11-01: the 8rain selector labelled every Saves row
     `NHL_SAVES_PHOENIX_PHOENIX_V2_REFERENCE` (a default, not the run's model;
     lineage only, the upload CSV has no model column).
