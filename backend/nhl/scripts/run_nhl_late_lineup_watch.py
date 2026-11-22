@@ -6,7 +6,7 @@ changing until game time (a funeral absence on 2026-11-17 was posted after the 1
 This runs the lineup collection again and re-renders the input watch from the day's latest
 scheduled run -- the same predictions, Points capture and odds already captured -- so the watch
 shows the newest lines, status report and tags. No odds or provider requests besides the NHL.com
-page; no model, prediction or database change. Its watch is filed as
+page and the Daily Faceoff team pages (P2.64 trial); no model, prediction or database change. Its watch is filed as
 ``run_id=<scheduled run>__late_lineup_<utc>`` and is excluded from removal and hot-streak grading
 (games may have started by then).
 
@@ -56,6 +56,10 @@ def main() -> int:
     collect = subprocess.run([str(PYTHON), str(ROOT / "backend/nhl/scripts/collect_nhl_projected_lineups.py"),
                               "--slate-date", slate], capture_output=True, text=True)
     print(collect.stdout.strip() or collect.stderr.strip()[-400:])
+    # Trial (P2.64): Daily Faceoff line combinations with power-play units; collection only, non-blocking.
+    dfo = subprocess.run([str(PYTHON), str(ROOT / "backend/nhl/scripts/collect_nhl_dailyfaceoff_lineups.py"),
+                          "--slate-date", slate], capture_output=True, text=True)
+    print(dfo.stdout.strip() or dfo.stderr.strip()[-400:])
     found = latest_scheduled_run(slate)
     if found is None:
         print(f"NHL_LATE_LINEUP_WATCH=SKIPPED_NO_SCHEDULED_RUN slate={slate}")
@@ -69,7 +73,7 @@ def main() -> int:
                             operational_root=OPERATIONAL, prior_date=prior)
     news = watch.get("news") or {}
     print("NHL_LATE_LINEUP_WATCH=" + json.dumps({
-        "slate": slate, "from_run": run_id, "lineup_collect_exit": collect.returncode,
+        "slate": slate, "from_run": run_id, "lineup_collect_exit": collect.returncode, "dailyfaceoff_collect_exit": dfo.returncode,
         "news": news.get("status"), "line_changes": len(news.get("line_changes") or []),
         "games_with_status_report": news.get("games_with_status_report"), "path": f"{watch['path']}/input_watch.md"}))
     return 0

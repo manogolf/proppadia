@@ -3515,6 +3515,28 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     them the same way as Utah (boxscores for 469 games), if the operator
     wants.
 
+### P2.64 Daily Faceoff line combinations with power-play units (trial, 2026-11-22 to 2026-12-31)
+- Operator 2026-11-22: "add daily faceoff trial". Why: Points 0.5 research (P2.58 area,
+  "Actual deployment 2023-2026") found the night's power-play unit and linemates behind most of
+  the gap to the market; the NHL.com article (P2.47) publishes no PP units. Daily Faceoff team
+  pages list lines, pairs, goalies, PP1/PP2, PK1/PK2 and injuries with a source and update time.
+  Some pages only repeat the previous game ("Last Game" source, e.g. STL 2026-11-22); others cite
+  a team article (EDM 2026-11-22, whose PP units are not in that article, so they are Daily
+  Faceoff's own). Daily Faceoff's contract fields link to PuckPedia (salary-cap and contract data;
+  PuckPedia also sells lineup data by API, operator found 2026-11-22; not pursued during the trial).
+- Done: `backend/nhl/scripts/collect_nhl_dailyfaceoff_lineups.py` (tests
+  `test_collect_nhl_dailyfaceoff_lineups.py`), step `00b_dailyfaceoff_lineups_trial` of each
+  scheduled run (non-blocking) and in the late lineup watch (14:30 local). Contract:
+  Comprehensive Daily Capture Contract ("Daily Faceoff line-combinations trial").
+- History for the same information: actual lines and PP units per game from the official shift
+  charts, 2023-2026 (`tmp/points_lines_hist/build_actual_lines.py`); pregame pages before
+  2026-11-22 cannot be recovered.
+- Open (evaluate at the trial end, or earlier at about 300 team-games): PP1 and line agreement with
+  the actual units, by `source_kind` and update time vs puck drop, and vs the previous game's
+  units; whether REPORT pages beat LAST_GAME. If Daily Faceoff adds information, a Points shadow
+  with tonight's PP unit and linemates (needs a training-time equivalent: actual units from
+  shift charts); if not, consider a paid source (PuckPedia) only after the operator decides.
+
 ### P2.63 Same-team stacked plays and opponent defence (review at month end, 2026-11-20)
 
 - Status: **DEFERRED to the 11-28/11-30 reviews; no rule or model change.** Operator

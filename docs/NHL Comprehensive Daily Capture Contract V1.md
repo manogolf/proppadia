@@ -343,6 +343,30 @@ The watch adds JSON key `news` (`line_changes`, `games` with tagged `sentences`)
 section "Lineup news"; Highlights list line moves for players with a market tonight (largest
 move first) and the status tags (players with a market first).
 
+Daily Faceoff line-combinations trial (operator 2026-11-22: "add daily faceoff trial"; slates
+2026-11-22 to 2026-12-31; P2.64; collection only). Why: the NHL.com article has no power-play
+units, and research put the night's power-play deployment and linemates behind most of the
+Points 0.5 gap to the market. Source: each slate team's Daily Faceoff page
+(`https://www.dailyfaceoff.com/teams/<slug>/line-combinations`; robots.txt allows `/teams/`; no
+terms page was found, the usual address returns 404). Each page embeds its data as JSON
+(`__NEXT_DATA__` -> `props.pageProps.combinations`): players with group `f1`-`f4`, `d1`-`d3`,
+`g` (listed order: `G1` first), `pp1`/`pp2`, `pk1`/`pk2` and `ir` (with `injuryStatus` and
+`gameTimeDecision`), plus `sourceName`, `source` and `updatedAt`. `source_kind` is `LAST_GAME`
+when `sourceName` starts "Last Game" (the page repeats the previous game's deployment, which the
+shift charts already give) and `REPORT` otherwise. Only slate teams are requested (all 32 without
+a names file), one second apart, ordinary retry (3 attempts with backoff); names match through the
+NHL.com trial's matcher. Runs as step `00b_dailyfaceoff_lineups_trial` of each scheduled run
+(after step 00, non-blocking: a failure is `dailyfaceoff_trial_warning` in the run summary) and
+in the late lineup watch. Output:
+`artifacts/operational/nhl/projected_lineups/dailyfaceoff/season=<s>/slate_date=<d>/observation=<utc>/`
+(`combinations.json` raw per team, `lineups.csv` one row per player and unit,
+`observation_summary.json` with teams requested and fetched, failures, teams with PP units,
+`source_kind` and `updatedAt` per team, matched and unmatched names; status `COMPLETE`, `PARTIAL`
+or `FAILED`). Read-only; no model and no watch reads it during the trial. Evaluation: against the
+actual power-play units and lines from the next day's shift charts
+(`tmp/points_lines_hist/build_actual_lines.py` method), by `source_kind`, and against the
+previous game's deployment.
+
 06:00 PT odds-only trial (operator-approved 2026-10-22; slates 2026-10-23 to
 2026-10-29). `backend/nhl/scripts/run_nhl_early_prop_odds_trial.py`
 (LaunchAgent `com.proppadia.nhl.early-prop-odds-trial`, 06:00 and 06:15 PT,

@@ -36,26 +36,26 @@ class ScheduledDailyTests(unittest.TestCase):
 
     def test_all_steps_run_in_order_and_record_the_upload_csv(self):
         calls, a, b = self.fake_steps({"01_daily_with_odds": 0, "02_cross_market_capture": 0, "03_8rain_export": 0,
-                                       "00_projected_lineups_trial": 0, "06_points_candidate_shadows": 0,
+                                       "00_projected_lineups_trial": 0, "00b_dailyfaceoff_lineups_trial": 0, "06_points_candidate_shadows": 0,
                                        "07_sog_candidate_shadows": 0})
         with a, b:
             self.assertEqual(job.main([]), 0)
         # Step 05 (Points per-minute shadow) was retired 2026-11-16; step 06 runs the candidate arms (P2.58); step 07 the SOG arms (P2.60).
-        self.assertEqual(calls, ["00_projected_lineups_trial", "01_daily_with_odds", "02_cross_market_capture",
+        self.assertEqual(calls, ["00_projected_lineups_trial", "00b_dailyfaceoff_lineups_trial", "01_daily_with_odds", "02_cross_market_capture",
                                  "03_8rain_export", "06_points_candidate_shadows", "07_sog_candidate_shadows"])
         self.assertEqual((self.summary()["status"], self.summary()["upload_csv"]), ("READY", "artifacts/x.csv"))
 
     def test_a_daily_run_that_is_not_ready_stops_before_the_export(self):
-        calls, a, b = self.fake_steps({"00_projected_lineups_trial": 0, "01_daily_with_odds": 0},
+        calls, a, b = self.fake_steps({"00_projected_lineups_trial": 0, "00b_dailyfaceoff_lineups_trial": 0, "01_daily_with_odds": 0},
                                       classification="FAILED_BUDGET_GUARD")
         with a, b:
             self.assertEqual(job.main([]), 1)
-        self.assertEqual(calls, ["00_projected_lineups_trial", "01_daily_with_odds"])
+        self.assertEqual(calls, ["00_projected_lineups_trial", "00b_dailyfaceoff_lineups_trial", "01_daily_with_odds"])
         self.assertEqual(self.summary()["status"], "FAILED_DAILY")
 
     def test_a_failed_game_line_refresh_still_exports_with_a_warning(self):
         calls, a, b = self.fake_steps({"01_daily_with_odds": 0, "02_cross_market_capture": 2, "03_8rain_export": 0,
-                                       "00_projected_lineups_trial": 0, "06_points_candidate_shadows": 0,
+                                       "00_projected_lineups_trial": 0, "00b_dailyfaceoff_lineups_trial": 0, "06_points_candidate_shadows": 0,
                                        "07_sog_candidate_shadows": 0})
         with a, b:
             self.assertEqual(job.main([]), 0)
@@ -63,13 +63,14 @@ class ScheduledDailyTests(unittest.TestCase):
 
     def test_a_failed_lineup_trial_warns_and_keeps_the_run_ready(self):
         calls, a, b = self.fake_steps({"01_daily_with_odds": 0, "02_cross_market_capture": 0, "03_8rain_export": 0,
-                                       "00_projected_lineups_trial": 1, "06_points_candidate_shadows": 2,
+                                       "00_projected_lineups_trial": 1, "00b_dailyfaceoff_lineups_trial": 4, "06_points_candidate_shadows": 2,
                                        "07_sog_candidate_shadows": 3})
         with a, b:
             self.assertEqual(job.main([]), 0)
         self.assertEqual(self.summary()["status"], "READY")
         self.assertEqual(self.summary()["upload_csv"], "artifacts/x.csv")
         self.assertEqual(self.summary()["lineups_trial_warning"], "collector exit 1")
+        self.assertEqual(self.summary()["dailyfaceoff_trial_warning"], "collector exit 4")
         self.assertNotIn("points_per_minute_shadow_warning", self.summary())
         self.assertEqual(self.summary()["points_candidate_shadows_warning"], "shadow exit 2")
         self.assertEqual(self.summary()["sog_candidate_shadows_warning"], "shadow exit 3")
@@ -93,9 +94,10 @@ class ScheduledDailyTests(unittest.TestCase):
                 job.main(["--dry-run"])
             steps = json.loads(printed.call_args[0][0])["steps"]
             self.assertTrue(steps[0][1].endswith("collect_nhl_projected_lineups.py"))
-            self.assertEqual(steps[1][-2:], ["daily", "--with-odds"])
-            self.assertIn(phase, steps[2])
-            self.assertEqual(steps[3][-1], "--latest-refresh")
+            self.assertTrue(steps[1][1].endswith("collect_nhl_dailyfaceoff_lineups.py"))
+            self.assertEqual(steps[2][-2:], ["daily", "--with-odds"])
+            self.assertIn(phase, steps[3])
+            self.assertEqual(steps[4][-1], "--latest-refresh")
 
 
 if __name__ == "__main__":

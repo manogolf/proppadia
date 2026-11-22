@@ -126,6 +126,9 @@ def main(argv: list[str] | None = None) -> int:
         # Runs first so this run's input watch (inside step 01) reads this run's lineups (2026-11-13).
         ("00_projected_lineups_trial", [PYTHON, ROOT / "backend/nhl/scripts/collect_nhl_projected_lineups.py",
                                         "--slate-date", slate]),
+        # Trial (P2.64): Daily Faceoff line combinations with power-play units; non-blocking, collection only.
+        ("00b_dailyfaceoff_lineups_trial", [PYTHON, ROOT / "backend/nhl/scripts/collect_nhl_dailyfaceoff_lineups.py",
+                                            "--slate-date", slate]),
         ("01_daily_with_odds", [PYTHON, "-m", "backend.nhl.cli", "daily", "--with-odds"]),
         ("02_cross_market_capture", [PYTHON, ROOT / "backend/nhl/scripts/run_nhl_mainline_cross_market_capture_warn_only.py",
                                      "--slate-date", slate, "--phase", phase, "--env-file", ENV_FILE]),
@@ -178,6 +181,8 @@ def main(argv: list[str] | None = None) -> int:
             summary["sog_candidate_shadows_warning"] = f"shadow exit {result['exit_code']}"
         elif name == "00_projected_lineups_trial" and result["exit_code"] != 0:
             summary["lineups_trial_warning"] = f"collector exit {result['exit_code']}"
+        elif name == "00b_dailyfaceoff_lineups_trial" and result["exit_code"] != 0:
+            summary["dailyfaceoff_trial_warning"] = f"collector exit {result['exit_code']}"
         write()
     else:
         summary["status"] = "READY"
