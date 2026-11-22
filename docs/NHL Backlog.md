@@ -5380,6 +5380,23 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
       2,000+ paired quoted lines, both intervals excluding zero, 3 of the
       last 4 weeks better, no A4 segment over 2 Brier points. Not in the
       weekly evaluation report yet (run the grader with `--start 2026-11-22`).
+  - **High shots-against defenses and Unders (2026-11-21, operator: "a way
+    to identify defenses that allow shots against at a high rate to
+    understand under is not a good prediction"; research only).**
+    `tmp/saves_defense_shots.py`, `tmp/saves_defense_persistence.py`, 657
+    graded 2026 starters, M2 expected saves. Not supported so far:
+    - The model already carries the defense (team shots against shrunk to
+      last season, last 10, opponent shots for). Top quarter of strict-prior
+      shots against: actual vs expected shots 29.5 vs 28.9, saves vs M2
+      +0.0; on your books' quoted 20.5-27.5 lines Over hit 0.501 vs M2 0.494.
+      Same for last-10 and opponent shots-for tiers (no tier off by more than
+      about 1.5 standard errors).
+    - Team outliers (saves minus M2): SJS +2.7 (SE 1.3), PIT +2.1 (1.5), STL
+      +1.9 (1.1); WSH -2.1, SEA -2.2. With 32 teams about 1-2 such are
+      expected by chance, and a team's earlier misses do not predict the next
+      game (season-to-date miss vs next miss: correlation -0.10; last 5:
+      -0.02). No flag added; recheck the team table at month-end (about 20
+      starts per team now).
   - Fixed 2026-11-01: the 8rain selector labelled every Saves row
     `NHL_SAVES_PHOENIX_PHOENIX_V2_REFERENCE` (a default, not the run's model;
     lineage only, the upload CSV has no model column).
