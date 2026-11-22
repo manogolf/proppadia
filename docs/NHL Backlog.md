@@ -5420,6 +5420,20 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
       defence fifth actual/expected 1.10) but opponent goals-against inputs
       and multipliers were noise-level (intervals included zero). Opponent
       shots allowed as the input has not been tested.
+    - Own team and both teams (operator: "especially when two poor defenses
+      ... play each other"; `tmp/skater_unders_both_leaky.py`; leaky = team
+      shots against above the median of 2026 team-games, 1.015 x league).
+      Gap vs the rest, all predictions / two-sided:
+      - Both leaky: SOG V1 +1.2 [-1.3, 3.6] / +0.6 (21 of 146 games); SOG V2
+        +4.5 [0.9, 8.5] (6 of 33 games); Points 8cda6061 +1.0 [-2.5, 4.4] /
+        +2.1; current Points +2.6 [-0.9, 5.8] / +5.8 [0.9, 10.4] (6 games).
+        Same direction in every window, significant only in the short
+        current windows on few games; the top-quarter-both subgroup flips
+        sign in the older windows (2-7 games).
+      - Own team leaky alone: no effect (SOG V1 +0.8 [-0.9, 2.5]; Points
+        8cda6061 -2.2 [-4.6, 0.2], Unders slightly better).
+      - Reading: the driver, if any, is the opponent (Points has no opponent
+        input); a both-leaky game adds a little on top. Not acted on.
   - Fixed 2026-11-01: the 8rain selector labelled every Saves row
     `NHL_SAVES_PHOENIX_PHOENIX_V2_REFERENCE` (a default, not the run's model;
     lineage only, the upload CSV has no model column).
