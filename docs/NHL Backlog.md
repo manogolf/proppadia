@@ -5674,6 +5674,49 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
             beats the market; blending would drop the winners. Open: whether
             to apply a lane-specific blend to the upload or the station
             weighting (needs operator approval).
+          - Operator (2026-11-22): SOG performs as reported over time; the
+            problem is the Points model, and the blend acts as a filter.
+        - **Points 0.5 gap: filters, ranking and linemates (2026-11-22,
+          research only; nothing changed).**
+          - Station filters (`tmp/market_blend_test/points_filter_proxies.py`,
+            2026 station bets to 11-21): on Points, station Edge tracks the
+            model - market gap (corr 0.85), so the Edge cap already acts as
+            market influence. Under by Edge: 4-6 -2.3%, 8-10 -10.3%, 10-14
+            -10.8%, 14+ -8.9%; win rate follows the market. Inside the search
+            settings Under 42-31 -$19, Over 41-34 -$26; outside them Under
+            -$187, Over -$117 (Over Edge 0-4: 17-28 -$174). Over in-search by
+            month: Oct +2.8%, Nov -16.9% (12-12). The blend kept no profitable
+            Points group beyond Under market-only (28 bets, +$31).
+          - Model vs market (`points_gap_diag.py`): outcome on logit(model) +
+            logit(market) gives model 0.17 (se 0.09) / market 0.97 on 2025
+            (10,353), model 0.07 (se 0.09) / market 1.10 on 2026 (4,412).
+            Where they disagree, the result lands on the market (2026 model
+            15+ below: hit 51.8, model 31.1, market 52.2). Level 3-5 points
+            low in every month, position, TOI and PP group; market P(over)
+            above 0.5: model 7-10 points below actual (2026 0.6-1.0 band hit
+            71.3, model 61.4, market 65.5).
+          - Ranking (`points_ranking_diag.py`, 2025, production's 14 inputs):
+            the inputs explain 16% of logit(market) - logit(model). The market
+            leans less on last season, PP TOI, long careers and defensemen and
+            more on this season, last 10 and TOI, but those differences are
+            mostly not in the outcomes (z below 2). Constant +0.15 logit beyond
+            the model (the level). The rest is information outside the inputs.
+          - Linemate quality (`points_linemate_test.py`): tonight's projected
+            line (NHL.com captures, latest before 19:35Z), linemates' points
+            per game over their last 82 games (official outcomes, shrunk 30
+            games), 1,393 two-sided lines, 13 slates 11-07..11-21. Forwards
+            with the strongest linemates: hit 60.8, model 52.6, market 54.1,
+            but the model error does not rise steadily with linemate quality
+            (-6.0 / -4.6 / -8.2). Beyond the model +0.078 per sd (z 1.2);
+            the market leans on it slightly (+0.016, z 2.7); defense none.
+            Held-out second half (806 lines): model 0.6751, level correction
+            0.6698, + linemates 0.6703, market 0.6636. Not the missing
+            information on this sample; the level correction closes about
+            half the held-out gap.
+          - Open: the level (a refit on recent seasons, not a calibration
+            layer); the role input shadowing from 11-22; lineup changes (a top
+            player out); the team-goals arm (decision about 12-14); a
+            historical linemate test would need lines from shift charts.
         - Found while verifying, not fixed (same 9 failures before and after
           this change): `backend/tests/test_nhl_cross_market_daily_readiness.py`
           (2), `test_nhl_points_hgb_per_game_source.py` (2),
