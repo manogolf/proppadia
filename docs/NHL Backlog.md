@@ -5782,6 +5782,32 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
               the market. PP role and linemates close about 9-31 points of
               the gap beyond the level; tonight's actual deployment would
               close most of it on 2025.
+          - Actual deployment 2023-2026, no proxies (operator 2026-11-22: "a
+            missing piece of data is not a reason to proxy if that data is
+            available"; "whatever information we capture daily ... should
+            match our data history back to 2023").
+            `tmp/points_lines_hist/build_actual_lines.py`: saved official
+            shift charts (events cache of `research_nhl_points_onice_xg.py`:
+            2023 1,312 games, 2024 1,255 (57 empty at the NHL source), 2025
+            1,311) + nhl.shiftcharts_shifts 2026 (372). Strength from the
+            shifts (skaters per team per second, both goalies in): 5v5 trios
+            and pairs grouped by shared 5v5 time, ranked by 5v5 TOI; PP
+            seconds and PP1 (top 5) when the team has more skaters. Team PP
+            about 277 s per game. Actual 5v5 unit vs the NHL.com projected
+            unit: same 53%, top line 77% (2,986 player-games, 11-06..11-21).
+            `test_actual_lines.py` (10,198 2025 lines, 4,412 2026): beyond the
+            model PP1 +0.208 (z 5.1), linemate rate +0.086 (4.0), line number
+            +0.038 (1.6); beyond the market PP1 (3.1), linemates (3.0).
+            Gap closed, previous game: 2025 second half level 18%, + line,
+            PP1, linemates 53% (-2.07 [-3.91, -0.18]); 2026 level 32%, 40%.
+            Same game (not knowable pregame): 2025 89-112%, 2026 44-63%
+            (PP share). Same reading as the TOI-rank version: the PP unit and
+            linemates carry the information; line number adds nothing; the
+            night's actual PP deployment is worth most of the gap.
+            Not recoverable for history: pregame lineup news before our
+            captures (NHL.com overwrites one article; captures from 11-06).
+            Not published by our source: PP units (the NHL.com article lists
+            lines, pairs, goalies, scratches and injuries only).
           - Gap closed so far (Points 0.5 vs market): PP role + linemates 9-31
             points beyond the level (above); role stand-in about 29% on 2025
             (7.55 -> 5.36, a full refit; overlaps the PP role); a priced-line
