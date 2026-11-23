@@ -3556,6 +3556,25 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   (3,141); moneyline +0.2 (763); Saves Over +3.1 (1,072). The close is close to calibrated after
   the spread; the first pregame price scores the same as the close (Brier equal to 0.001), so the
   average price barely moves before puck drop. One standard error is about 0.75 point at n 4,500.
+- Taker flow 2026-11-22 (operator "Yes, run both"; scratch `tmp/novig_probe/taker_flow.py`), pregame
+  only, two-sided markets, heavier taker side vs its close: no lane shows the heavy side beating
+  its price. Props run the other way: Points 0.5 -1.8 points (n 2,548), SOG 1.5 -0.4 (3,354; -2.6
+  at 90%+ one-sided), Saves -3.6 (736). Big tickets (top 1% of single-trade payout per lane: SOG 1.5
+  $616+, Points 0.5 $513+): their side won 4.3 points under its close on SOG 1.5 (n 933, 2.6 SE)
+  and 8.6 under on Points 0.5 (n 335, 3.2 SE), for Over and Under alike and in both October and
+  November. At their own fill prices, big tickets returned -4.4% (SOG 1.5, $777k staked) and -14%
+  (Points 0.5, $216k) vs -2.0% and -3.7% for the rest; moneyline big tickets -5.6% ($13.2M, about
+  390 games). Large prop takers at Novig look recreational, not sharp; many cells were tested, so
+  only the Points 0.5 big-ticket result is clear of chance.
+- Model vs Novig close 2026-11-22 (scratch `tmp/novig_probe/model_vs_close.py`): production p_over
+  at the time (weekly-evaluation cache) vs Novig no-vig close, joined by player name and ET slate
+  date; markets with both sides traded pregame; our grading agrees with Novig's on 99.7-99.9%.
+  Points 0.5 (n 1,870): log loss model 0.6888, Novig 0.6704, same-book consensus 0.6715; joint fit
+  Novig 1.29 (SE 0.19), model -0.03 (0.15): the model adds nothing to Novig, as in the Points gap
+  work. SOG 1.5 (n 2,815): model 0.6837, Novig 0.6788; joint fit Novig 0.71 (0.18), model 0.34
+  (0.10): the model carries information Novig's close lacks. Where the model is 10+ points above
+  Novig the Over won 59.1% vs Novig 52.3% (n 252); 10+ below, 41.0% vs 49.1% (n 310). Measurement
+  only; a blend is calibration-type and needs approval.
 - Open: evaluation: taker share by side (season, from the backfill) and resting stack by side
   (forward, from the captures) vs the no-vig price and the result, by line (SOG 1.5, Points 0.5,
   moneyline first).
