@@ -3613,6 +3613,17 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   price matched the Over rate in early weeks (10-12: 0.508 vs 0.504), so the miss was who shoots,
   not the league level. Seasons 2023 and 2024 have no early-season model-vs-market file; a
   strict-prior formula replay against the stored odds would be needed.
+- FanDuel vs Novig 2026-11-22 (operator: FanDuel is an originator; scratch
+  `tmp/novig_probe/fanduel_vs_novig.py`): FanDuel's last pregame quote in `odds_observations`
+  (closing captures included) vs Novig's last pregame trades, joined by player name or teams and
+  start time, 09-28..11-21. FanDuel posts Points 0.5 as an Over-only alternate and SOG 1.5 often
+  only as an alternate, so each price is refit alone (level and scale) before comparing. SOG 1.5
+  (n 2,181): AUC Novig 0.576, FanDuel 0.564; joint Novig 1.19 (0.35), FanDuel -0.13 (0.34).
+  Points 0.5 (1,896): 0.613 vs 0.607; joint 1.66 (0.50) vs -0.39 (0.44). Moneyline (273 games,
+  both no-vig): 0.653 vs 0.660, logits correlate 1.00, joint undecided. Novig props are at least
+  as informed as FanDuel's and carry what FanDuel knows; props correlate 0.86-0.96. FanDuel SOG
+  was also uninformed to 10-24 (gain over base rate 0.001 vs Novig 0.003, then 0.015 vs 0.017),
+  so the early-October SOG miss included the originator. Which venue moves first is not tested.
 - Open: evaluation: taker share by side (season, from the backfill) and resting stack by side
   (forward, from the captures) vs the no-vig price and the result, by line (SOG 1.5, Points 0.5,
   moneyline first).
