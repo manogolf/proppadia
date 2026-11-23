@@ -3686,6 +3686,13 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   to a point; no shift beats static by more than its SE. Output
   `artifacts/analysis/nhl/novig_paper_maker/2026-11-23/summary_novig_fair_rebalance_post3h_cancel0h.csv`.
   The daily ledger stays static (operator 2026-11-23, "Keep it static").
+  Case to review with the 11-23 graded slate (operator watched it live 2026-11-23, early
+  afternoon Pacific): Matt Coronato SOG 2.5 (CGY at OTT, 4:30 PM). The book was quiet for a long
+  time, then a one-way burst of takers bought No (Under) at about 62.0-62.5%; a maker refilled the
+  38.0% Yes bid ($36 gone within a minute), the best bid fell to 37.5% and returned to 38.0%. The
+  paper Yes bid rested at 37.5% (posted 11:34). Check: the burst's times in the trade file, whether
+  it lined up with news or other books' moves in the day's captures (lineup watch, Daily Faceoff,
+  odds observations), whether the paper bid filled, and the result (informed flow or noise).
   Open: review the ledger against the replay after about 2 weeks (about 2026-12-07); at that review,
   rerun the rebalancing replay on the added slates and revisit static vs a half-point move.
 - Open: evaluation: taker share by side (season, from the backfill) and resting stack by side
