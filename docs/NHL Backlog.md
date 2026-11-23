@@ -3638,6 +3638,24 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   (Points makers' pooled profit about $69k in two months); posting needs a trading key, not the
   read-only one. A paper-maker replay (resting order at a chosen price, filled from the trade tape
   and book captures) would test what a new maker would actually get.
+- Paper-maker replay 2026-11-22 (operator "yes build it"; operator's concern: a small maker gets
+  picked off by bigger ones). `backend/nhl/scripts/research_nhl_novig_paper_maker.py` (tests
+  `test_research_nhl_novig_paper_maker.py`; output `artifacts/analysis/nhl/novig_paper_maker/<date>/`).
+  At T = start - 3h (or 6h), fair = Novig no-vig from each side's last taker price; rest both sides
+  at fair minus a margin, $100 payout each, until start (or start - 1h); filled only by real takers
+  who paid more than our offer (equal price = behind the queue), scored on the settlement. 6,733
+  markets (Points 0.5, Saves, SOG 1.5 and 2.5), 3h to start:
+  - Margin 0: fill rate 62%, ROI -0.3% (SE 0.9). Filled orders won at their price (50.3% at 50.5%):
+    resting at fair breaks even; no sign of being picked off on average.
+  - Margin 1 point: fill 41%, ROI +2.6% (SE 1.3), $4,557 profit on $178k staked; 2 points: fill 22%,
+    +4.5% (2.0); 3 points: 12%, +6.9% (3.0). Margin 1 by lane: Points 0.5 +3.6% (3.4), Saves +2.9%
+    (4.3), SOG 1.5 +2.0% (2.0), SOG 2.5 +2.7% (2.5). Positive before and after 10-25; 57% of 53
+    slates positive, median +$84 a slate, worst -$656.
+  - Cancelling 1h before start lowered fills and returns (margin 1: +1.9%), so late fills did not
+    hurt here. Posting at 6h: margin 1 +2.7% (1.5); Saves turned negative on 256 markets.
+  - Limits: a taker who passed at the old price might have traded at ours (fills are a floor);
+    other makers could step ahead of us by a cent (fewer fills, not losses); profits are small in
+    dollars because fills are capped by taker flow. Fees assumed zero pregame (unconfirmed).
 - Open: evaluation: taker share by side (season, from the backfill) and resting stack by side
   (forward, from the captures) vs the no-vig price and the result, by line (SOG 1.5, Points 0.5,
   moneyline first).
