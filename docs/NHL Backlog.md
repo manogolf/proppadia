@@ -3589,6 +3589,18 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   n 223), mostly model Unders. No filter for the current model is supported; October Novig prices
   were barely informative (coefficient 0.17), so the baseline result may reflect a thin early
   market, not a model edge. Recheck HGB V2 at 10+ gaps as the season adds slates.
+- Early-season window 2026-11-22 (operator "yes run it"; scratch `tmp/novig_probe/formula_vs_novig.py`):
+  the baseline formula kept scoring as a shadow from 10-25 (`artifacts/operational/nhl/sog_formula_shadows`,
+  23 slates to 11-16; latest run per slate; its production column equals the HGB rows). SOG 1.5, 3h
+  before puck drop, formula 10+ points from Novig: to 10-24 +7.4 (SE 2.6, n 354, 49% of rows);
+  10-25..11-07 -3.8 (2.9, n 302, 41%); 11-08..11-16 -3.0 (3.7, n 186, 41%); 1h the same pattern.
+  Joint fit, formula coefficient 0.49 (0.13) then -0.12 (0.15) then -0.34 (0.19); Novig 0.15, then
+  1.35, then 1.90. Weekly Novig SOG 1.5 close gained nothing over the base rate until mid-October
+  (09-28 -0.010, 10-05 0.001, 10-12 0.005, 10-19 0.014, 10-26 0.020 log loss), at similar dollar
+  volume. The formula disagreed as often after 10-24, so the edge closed because Novig's prices
+  became informed in late October, not because production moved to HGB. One season, 15 early
+  slates; Novig history starts 2026-08-03, so earlier Octobers can only be checked against other
+  books' history (2023 on).
 - Open: evaluation: taker share by side (season, from the backfill) and resting stack by side
   (forward, from the captures) vs the no-vig price and the result, by line (SOG 1.5, Points 0.5,
   moneyline first).
