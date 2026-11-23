@@ -3693,6 +3693,8 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   paper Yes bid rested at 37.5% (posted 11:34). Check: the burst's times in the trade file, whether
   it lined up with news or other books' moves in the day's captures (lineup watch, Daily Faceoff,
   odds observations), whether the paper bid filled, and the result (informed flow or noise).
+  Lineup at the time (Daily Faceoff, page updated 2026-11-23 17:37Z, in the 19:30Z capture): Martin
+  Pospisil (F2 in the morning capture) injured, Sam Morton in at F4; Coronato unchanged at F1 and PP1.
   Open: review the ledger against the replay after about 2 weeks (about 2026-12-07); at that review,
   rerun the rebalancing replay on the added slates and revisit static vs a half-point move.
 - Open: evaluation: taker share by side (season, from the backfill) and resting stack by side
