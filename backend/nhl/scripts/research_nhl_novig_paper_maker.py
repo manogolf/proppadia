@@ -20,6 +20,11 @@ Rules:
   the taker's qty up to the remaining size. A taker who did not trade at the old price might
   have traded at ours; that is not counted, so fills are a floor.
 - Fees: none charged (pregame straight trades; third-party fee guides, not confirmed).
+- Rebalancing (``--shifts``, operator 2026-11-23 "test the rebalancing idea"): takers on both sides
+  are replayed in time order and the maker moves its line after each fill, as a book does: a fill
+  on the Over bid (a taker bought Under) lowers fair by ``shift`` x (filled / size), so the next Over
+  bid is lower and the Under bid higher, and the reverse for an Under fill. Shift 0 is the static
+  replay. Sizes are not refilled.
 
     ./bin/python backend/nhl/scripts/research_nhl_novig_paper_maker.py [--post-hours 3] [--cancel-hours 0]
 """
@@ -106,6 +111,59 @@ def replay(o: pd.DataFrame, t: pd.DataFrame, *, post_hours: float, cancel_hours:
     return pd.DataFrame(rows)
 
 
+def replay_rebalanced(o: pd.DataFrame, t: pd.DataFrame, *, post_hours: float, cancel_hours: float, margin: float,
+                      size: float, shift: float) -> pd.DataFrame:
+    """Both sides rest from T; after each fill the line moves ``shift`` (probability) per full size filled."""
+    wide = o.pivot_table(index=["market_id", "market_type", "strike", "starts_ts"], columns="side",
+                         values=["outcome_id", "status"], aggfunc="first").reset_index()
+    wide.columns = ["_".join(c).strip("_") for c in wide.columns]
+    t = t.merge(o[["outcome_id", "market_id", "side"]], on="outcome_id")
+    groups = dict(tuple(t.groupby("market_id")))
+    rows = []
+    for w in wide.itertuples(index=False):
+        g = groups.get(w.market_id)
+        if g is None:
+            continue
+        post, cancel = w.starts_ts - post_hours * 3600_000, w.starts_ts - cancel_hours * 3600_000
+        last = g[g.ts < post].groupby("side").price.last()
+        if not {"Over", "Under"} <= set(last.index):
+            continue
+        fair0 = fair = last["Over"] / (last["Over"] + last["Under"])
+        left = {"Over": size, "Under": size}
+        filled = {"Over": 0.0, "Under": 0.0}
+        stake = {"Over": 0.0, "Under": 0.0}
+        during = g[(g.ts >= post) & (g.ts < cancel)]
+        for taker_side, q, n in zip(during.side.to_numpy(), during.price.to_numpy(), during.qty.to_numpy()):
+            mine = "Over" if taker_side == "Under" else "Under"        # the bid this taker can hit
+            p = fair - margin if mine == "Over" else 1 - fair - margin
+            if left[mine] <= 0 or not 0.01 <= p <= 0.99 or not q > 1 - p + 1e-9:
+                continue
+            amt = min(left[mine], n)
+            left[mine] -= amt
+            filled[mine] += amt
+            stake[mine] += amt * p
+            move = shift * amt / size
+            fair = min(0.98, max(0.02, fair - move if mine == "Over" else fair + move))
+        win_over = int(w.status_Over == "WIN")
+        for side in ("Over", "Under"):
+            won = win_over if side == "Over" else 1 - win_over
+            f = filled[side]
+            rows.append(dict(market_id=w.market_id, market_type=w.market_type, strike=w.strike, starts_ts=w.starts_ts,
+                             margin=margin, shift=shift, side=side, fair_over=fair0, fair_over_end=fair,
+                             maker_price=stake[side] / f if f else (fair0 - margin if side == "Over" else 1 - fair0 - margin),
+                             filled=f, stake=stake[side], payout=f * won, won=won))
+    return pd.DataFrame(rows)
+
+
+def matched(r: pd.DataFrame) -> pd.DataFrame:
+    """Share of filled dollars matched by a fill on the other side of the same market."""
+    w = r.pivot_table(index=["market_id", "shift", "margin"], columns="side", values="filled", aggfunc="sum").fillna(0)
+    w = w[(w.Over + w.Under) > 0]
+    g = w.assign(m=2 * np.minimum(w.Over, w.Under), tot=w.Over + w.Under).groupby(["shift", "margin"])
+    return pd.DataFrame({"markets_filled": g.size(), "both_sides_share": g.apply(lambda x: ((x.Over > 0) & (x.Under > 0)).mean()),
+                         "matched_share": g.m.sum() / g.tot.sum()}).reset_index()
+
+
 def summarize(r: pd.DataFrame, size: float) -> pd.DataFrame:
     r = r.assign(lane=np.where(r.market_type == "SAVES", "SAVES", r.market_type + " " + r.strike.astype(str)))
     def s(x):
@@ -132,11 +190,28 @@ def main() -> int:
     ap.add_argument("--size", type=float, default=100.0, help="payout dollars per resting order")
     ap.add_argument("--model-rows", type=Path, default=None, help="CSV with market_id, p_over (model-priced fair)")
     ap.add_argument("--label", default="novig_fair")
+    ap.add_argument("--shifts", default=None, help="comma list of line moves per full fill, e.g. 0,0.01,0.02 (rebalancing)")
     ap.add_argument("--out", type=Path, default=OUT / date.today().isoformat())
     a = ap.parse_args()
     o = outcomes(a.root)
     t = taker_trades(a.root, set(o.outcome_id))
     model = pd.read_csv(a.model_rows) if a.model_rows else None
+    if a.shifts:
+        parts = [replay_rebalanced(o, t, post_hours=a.post_hours, cancel_hours=a.cancel_hours, margin=float(m),
+                                   size=a.size, shift=float(k))
+                 for k in a.shifts.split(",") for m in a.margins.split(",")]
+        r = pd.concat(parts, ignore_index=True)
+        a.out.mkdir(parents=True, exist_ok=True)
+        tag = f"{a.label}_rebalance_post{a.post_hours:g}h_cancel{a.cancel_hours:g}h"
+        r.to_csv(a.out / f"orders_{tag}.csv.gz", index=False)
+        s = pd.concat([summarize(x.drop(columns="shift"), a.size).assign(shift=k) for k, x in r.groupby("shift")],
+                      ignore_index=True).merge(matched(r).assign(lane="ALL", side="both"), how="left",
+                                               on=["shift", "margin", "lane", "side"])
+        s.to_csv(a.out / f"summary_{tag}.csv", index=False)
+        pd.set_option("display.width", 240)
+        print(f"NOVIG_PAPER_MAKER {tag}: {r.market_id.nunique()} markets")
+        print(s[s.side == "both"].round(3).to_string(index=False))
+        return 0
     r = replay(o, t, post_hours=a.post_hours, cancel_hours=a.cancel_hours,
                margins=[float(x) for x in a.margins.split(",")], size=a.size, model=model)
     a.out.mkdir(parents=True, exist_ok=True)

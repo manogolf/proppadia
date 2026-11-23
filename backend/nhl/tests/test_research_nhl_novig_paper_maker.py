@@ -32,6 +32,23 @@ class PaperMakerTest(unittest.TestCase):
         self.assertEqual(over.payout, 60)              # Over won
         self.assertEqual(r[r.side == "Under"].iloc[0].filled, 0)
 
+    def test_rebalancing_moves_the_line_after_a_fill(self):
+        start = 10 * H
+        o = pd.DataFrame({"market_id": ["m", "m"], "market_type": ["POINTS"] * 2, "strike": [0.5] * 2,
+                          "outcome_id": ["ov", "un"], "side": ["Over", "Under"], "status": ["WIN", "LOSS"],
+                          "starts_ts": [start] * 2})
+        # fair 0.50, margin 0.01: Over bid 0.49, Under bid 0.49 (an Over taker must pay > 0.51 to hit it)
+        t = pd.DataFrame({"outcome_id": ["ov", "un", "un", "ov"], "ts": [start - 5 * H, start - 4 * H, start - 2 * H, start - H],
+                          "price": [0.505, 0.505, 0.52, 0.505], "qty": [10, 10, 100, 100]}).sort_values("ts")
+        static = pm.replay_rebalanced(o, t, post_hours=3, cancel_hours=0, margin=0.01, size=100, shift=0.0).set_index("side")
+        moved = pm.replay_rebalanced(o, t, post_hours=3, cancel_hours=0, margin=0.01, size=100, shift=0.02).set_index("side")
+        self.assertEqual((static.loc["Over", "filled"], static.loc["Under", "filled"]), (100, 0))
+        # after the full Over fill the line drops 2 points: Under bid 0.51, so the Over taker at 0.505 > 0.49 now hits it
+        self.assertEqual((moved.loc["Over", "filled"], moved.loc["Under", "filled"]), (100, 100))
+        self.assertAlmostEqual(moved.loc["Under", "stake"], 51.0)
+        base = pm.replay(o, t, post_hours=3, cancel_hours=0, margins=[0.01], size=100).set_index("side")
+        self.assertEqual(list(base.filled), list(static.filled))   # shift 0 is the static replay
+
 
 if __name__ == "__main__":
     unittest.main()

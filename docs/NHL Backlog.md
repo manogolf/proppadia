@@ -3676,6 +3676,16 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   under $1 to buy; in the 11:30 capture a sub-$1 order was a best price on 40 of 162 posted markets
   (fair moved by a median of 0.5 points, up to 20; 2 markets would have been skipped). Orders posted
   before the fix stay as posted (11-22 and the 11-23 11:30 capture).
+  Rebalancing replay (operator 2026-11-23, "test the rebalancing idea"; `--shifts`, both sides'
+  takers in time order, line moved after each fill by the shift per full $100 size filled, sizes not
+  refilled; season trade files to 2026-11-22, 6,733 markets, posted 3h before start): at a 1-point
+  margin, shift 0 (static) +2.6% (SE 1.3), matched 25% of filled dollars; 0.5 point +2.8% (SE 1.2),
+  matched 32%; 1 point +2.4% (1.1), 38%; 2 points +1.8% (1.0), 47%; 3 points +1.7% (0.9), 54%. At a
+  2-point margin: +4.5%, +5.0%, +5.0%, +4.1%, +3.3%. Moving the line balances the book (more matched,
+  smaller swings) but each move gives edge to the next taker, so return falls past about half a point
+  to a point; no shift beats static by more than its SE. Output
+  `artifacts/analysis/nhl/novig_paper_maker/2026-11-23/summary_novig_fair_rebalance_post3h_cancel0h.csv`.
+  The daily ledger is unchanged (static orders).
   Open: review the ledger against the replay after about 2 weeks.
 - Open: evaluation: taker share by side (season, from the backfill) and resting stack by side
   (forward, from the captures) vs the no-vig price and the result, by line (SOG 1.5, Points 0.5,
