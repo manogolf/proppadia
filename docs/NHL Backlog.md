@@ -3572,9 +3572,23 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   Points 0.5 (n 1,870): log loss model 0.6888, Novig 0.6704, same-book consensus 0.6715; joint fit
   Novig 1.29 (SE 0.19), model -0.03 (0.15): the model adds nothing to Novig, as in the Points gap
   work. SOG 1.5 (n 2,815): model 0.6837, Novig 0.6788; joint fit Novig 0.71 (0.18), model 0.34
-  (0.10): the model carries information Novig's close lacks. Where the model is 10+ points above
-  Novig the Over won 59.1% vs Novig 52.3% (n 252); 10+ below, 41.0% vs 49.1% (n 310). Measurement
-  only; a blend is calibration-type and needs approval.
+  (0.10). Where the model is 10+ points above Novig the Over won 59.1% vs Novig 52.3% (n 252);
+  10+ below, 41.0% vs 49.1% (n 310). Corrected the same day: these SOG rows mix three production
+  generations, and the added information is the retired baseline only (10-10..10-24, n 879: model
+  0.50 (0.12), Novig 0.17 (0.29)). HGB V1 (10-25..11-14, n 1,465): Novig 1.51 (0.34), model -0.15
+  (0.24); HGB V2 (11-15..11-21, n 471): Novig 0.83 (0.53), model 0.10 (0.39). The current SOG model
+  adds nothing measurable to Novig's close. Measurement only; a blend is calibration-type.
+- Bet-time test 2026-11-22 (operator "yes run it"; scratch `tmp/novig_probe/model_vs_bettime.py`,
+  `bettime_robust.py`): Novig no-vig from each side's last pregame taker price 3h and 1h before
+  puck drop; $1 on the model's side at that side's taker price. SOG 1.5 with model 10+ points from
+  Novig, 3h: n 475, 41 slates, won 59.4% at 53.0% paid, +6.4 points (SE 2.3), ROI +12.7%; 1h
+  similar (+6.1, n 516). It held by month, picked-side liquidity, price staleness, direction, and
+  without the 10 most frequent players. By generation it is the retired baseline: baseline 3h +7.4
+  (n 354, 15 slates; half its rows were 10+ from Novig); HGB V1 +4.7 (SE 5.1, n 92); HGB V2 -0.7
+  (SE 9.4, n 29). The HGB models disagree by 10+ on about 7% of rows. Points 0.5 at 10+: -3.4 (3h,
+  n 223), mostly model Unders. No filter for the current model is supported; October Novig prices
+  were barely informative (coefficient 0.17), so the baseline result may reflect a thin early
+  market, not a model edge. Recheck HGB V2 at 10+ gaps as the season adds slates.
 - Open: evaluation: taker share by side (season, from the backfill) and resting stack by side
   (forward, from the captures) vs the no-vig price and the result, by line (SOG 1.5, Points 0.5,
   moneyline first).
