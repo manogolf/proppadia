@@ -3624,6 +3624,20 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   as informed as FanDuel's and carry what FanDuel knows; props correlate 0.86-0.96. FanDuel SOG
   was also uninformed to 10-24 (gain over base rate 0.001 vs Novig 0.003, then 0.015 vs 0.017),
   so the early-October SOG miss included the originator. Which venue moves first is not tested.
+- Maker returns 2026-11-22 (operator "sure, run it"; scratch `tmp/novig_probe/maker_returns.py`,
+  pregame trades saved to `tmp/novig_probe/pregame_trades.parquet`): a MAKER row holds the side
+  opposite its taker; ROI = payout on wins / stake - 1, all makers pooled, gross. Third-party fee
+  guides (2026) say pregame straight trades carry no fee on either side; not confirmed with Novig.
+  Pregame maker ROI (SE from per-market P&L, games not clustered): Points 0.5 +7.6% (2.4; $907k
+  staked), Saves +12.4% (3.8; $1.29M), SOG 1.5 +2.1% (1.8; $6.34M), SOG 2.5 +1.5%, moneyline +2.7%
+  (1.9; $28.2M), totals +2.7%, spreads -1.3%. Points 0.5 makers: Over +10.6%, Under +6.0%; same
+  before and after 10-24 (+7.5/+7.6%); positive at every fill size and lead time; 67% of 55 slates
+  positive (median +4.9%). SOG 1.5 makers: Under +3.3%, Over -0.7%; fills under 1h before puck
+  drop -2.9% (2,765 markets). Saves makers: Over +18%, Under +10%. Limits: pooled makers include
+  whoever sets the price, so a new maker's fills would be selected against it; capacity is small
+  (Points makers' pooled profit about $69k in two months); posting needs a trading key, not the
+  read-only one. A paper-maker replay (resting order at a chosen price, filled from the trade tape
+  and book captures) would test what a new maker would actually get.
 - Open: evaluation: taker share by side (season, from the backfill) and resting stack by side
   (forward, from the captures) vs the no-vig price and the result, by line (SOG 1.5, Points 0.5,
   moneyline first).
