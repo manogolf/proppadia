@@ -55,6 +55,7 @@ If the question is “what is the active runtime path right now?”:
 - `docs/Supabase Optimization Planning Note.md`: placeholder note for future measured Supabase scaling/optimization planning as live workload grows.
 - `docs/Readiness Checkpoint 2026-02-24.md`: dated MLB preseason + NHL restart readiness snapshot, known caveats, and next checks.
 - `docs/Runtime Surface.md`: currently served FastAPI routes and entrypoint.
+- `docs/Where To Look.md`: where files live and where each pipeline writes, repo-wide (the files opened most, top-level folders, `artifacts/`, what runs on the Mac, NHL and MLB folders); keep it current when a new folder starts being written.
 - `docs/Legacy Quarantine Map.md`: backend archive/legacy move map to `backend/_legacy/*`.
 - `docs/Workflow Classification.md`: current keep/suspend/archive workflow status map.
 - `make phase-status-json`: machine-readable summary of the phase tracker in `docs/Execution Plan.md`.
