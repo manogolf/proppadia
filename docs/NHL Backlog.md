@@ -3685,7 +3685,7 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   smaller swings) but each move gives edge to the next taker, so return falls past about half a point
   to a point; no shift beats static by more than its SE. Output
   `artifacts/analysis/nhl/novig_paper_maker/2026-11-23/summary_novig_fair_rebalance_post3h_cancel0h.csv`.
-  The daily ledger is unchanged (static orders).
+  The daily ledger stays static (operator 2026-11-23, "Keep it static").
   Open: review the ledger against the replay after about 2 weeks.
 - Open: evaluation: taker share by side (season, from the backfill) and resting stack by side
   (forward, from the captures) vs the no-vig price and the result, by line (SOG 1.5, Points 0.5,
