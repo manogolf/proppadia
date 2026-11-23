@@ -3668,8 +3668,11 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   duration from placement. Novig also
   runs a paper exchange (`api.paper.novig.com`). First slate 2026-11-22: 198 orders on 99 markets
   posted from the 22:14Z and 22:30Z captures (posted the same evening from those saved captures,
-  using only data captured then). Open: grade 11-22 when its trade file is published; review the
-  ledger against the replay after about 2 weeks.
+  using only data captured then). Graded 2026-11-23 automatically: 40 of 196 scored orders filled,
+  +$19.48 on $173.03 staked (one slate, 3 games; 29 of 40 fills on the Under/No side). Queue rule
+  (operator 2026-11-23): keep the 1-point margin and stand behind orders at the same price rather
+  than step one notch above the best bid to be first in line (the app pre-fills best bid + 0.5).
+  Open: review the ledger against the replay after about 2 weeks.
 - Open: evaluation: taker share by side (season, from the backfill) and resting stack by side
   (forward, from the captures) vs the no-vig price and the result, by line (SOG 1.5, Points 0.5,
   moneyline first).
