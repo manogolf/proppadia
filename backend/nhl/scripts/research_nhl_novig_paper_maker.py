@@ -36,6 +36,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
+from backend.nhl.novig_paper_maker import fill  # noqa: E402,F401  shared fill rule (daily ledger and replay)
 from backend.nhl.scripts import collect_nhl_novig_books as books  # noqa: E402
 
 OUT = ROOT / "artifacts/analysis/nhl/novig_paper_maker"
@@ -65,22 +66,6 @@ def taker_trades(root: Path, outcome_ids: set[str]) -> pd.DataFrame:
     t["ts"] = pd.to_datetime(t.timestamp, format="ISO8601").astype("int64") // 10**6
     t["price"] = t.cost / t.qty
     return t[["outcome_id", "ts", "price", "qty"]].sort_values("ts", kind="stable")
-
-
-def fill(offer_price: float, taker_prices: np.ndarray, taker_qty: np.ndarray, size: float) -> float:
-    """Payout filled on a resting order that offers the taker side at ``offer_price``.
-
-    ``taker_prices``/``taker_qty`` are the takers who bought that side while the order rested, in
-    time order. Each taker who paid strictly more than the offer is filled by us first.
-    """
-    left = size
-    for q, n in zip(taker_prices, taker_qty):
-        if q > offer_price + 1e-9:
-            take = min(left, n)
-            left -= take
-            if left <= 0:
-                break
-    return size - left
 
 
 def replay(o: pd.DataFrame, t: pd.DataFrame, *, post_hours: float, cancel_hours: float, margins: list[float],

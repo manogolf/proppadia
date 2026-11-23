@@ -3656,6 +3656,18 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   - Limits: a taker who passed at the old price might have traded at ours (fills are a floor);
     other makers could step ahead of us by a cent (fewer fills, not losses); profits are small in
     dollars because fills are capped by taker flow. Fees assumed zero pregame (unconfirmed).
+- Daily paper-maker ledger 2026-11-22 (operator: "build that"; the operator is new to making and
+  will learn on paper, then with small real orders on one line). `backend/nhl/novig_paper_maker.py`
+  (tests `test_novig_paper_maker.py`), run by the collector after each capture; the replay now
+  shares its fill rule. Contract: "Novig paper-maker ledger". Fees confirmed from Novig's own
+  market listings (`fee.charged: WHEN_LIVE`, coefficient 0.06): pregame trades are free. Voids:
+  `voids: FMV` (settled at fair market value), the 149 fractional settlements in the backfill.
+  Order API: `tif` GTC, GTT (expires after `ttl`), IOC, FOK, PO (post-only, optional `ttl`), so a
+  maker-only order can expire at puck drop; whether the app offers this is unchecked. Novig also
+  runs a paper exchange (`api.paper.novig.com`). First slate 2026-11-22: 198 orders on 99 markets
+  posted from the 22:14Z and 22:30Z captures (posted the same evening from those saved captures,
+  using only data captured then). Open: grade 11-22 when its trade file is published; review the
+  ledger against the replay after about 2 weeks.
 - Open: evaluation: taker share by side (season, from the backfill) and resting stack by side
   (forward, from the captures) vs the no-vig price and the result, by line (SOG 1.5, Points 0.5,
   moneyline first).

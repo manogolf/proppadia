@@ -414,6 +414,23 @@ player and line, strike, event, each outcome's settled status) into
 `artifacts/operational/nhl/novig/market_history/markets.csv`, each event once
 (`GET /v3/history/events/{id}`) into `events.csv`, failures into `lookup_failures.csv`.
 
+Novig paper-maker ledger (operator 2026-11-22: "build that"; P2.65; paper only, no order is
+sent and no money moves). After each Novig capture, `backend/nhl/novig_paper_maker.py` posts paper
+maker orders for the slate's Points 0.5, SOG 1.5 and 2.5, and Saves markets whose game starts 1 to
+6 hours later (each market once per slate): fair = midpoint of the two sides' best bids in the
+captured book (a book row is a resting order to buy that outcome), skipped when either side has
+no bid or the gap exceeds 6 points; one order on each side at fair minus 1 point, rounded down to
+Novig's price grid, 1,000 contracts ($10 payout), resting until puck drop. When a run saves the
+slate's trade file, the ledger fills each order from the takers who bought the other side at a
+price above 1 minus ours (equal price is behind the queue) between posting and puck drop, and
+settles it from Novig's market history (read-only key; voids, which Novig settles at fair value,
+are left unscored). Output under `artifacts/operational/nhl/novig/paper_maker/`:
+`season=<s>/slate_date=<d>/orders.csv`, `graded.csv`, and `summary.csv` (season to date by line and
+side). A ledger failure is recorded in the capture's summary (`paper_maker_error`) and never stops
+the capture. Season replay with the same fill rule:
+`backend/nhl/scripts/research_nhl_novig_paper_maker.py`. Market listings carry Novig's fee terms
+(`fee.charged: WHEN_LIVE`): pregame trades are not charged.
+
 06:00 PT odds-only trial (operator-approved 2026-10-22; slates 2026-10-23 to
 2026-10-29). `backend/nhl/scripts/run_nhl_early_prop_odds_trial.py`
 (LaunchAgent `com.proppadia.nhl.early-prop-odds-trial`, 06:00 and 06:15 PT,

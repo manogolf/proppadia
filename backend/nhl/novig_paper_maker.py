@@ -1,0 +1,223 @@
+"""Daily paper-maker ledger on Novig NHL props (NHL Backlog P2.65; paper only, no orders sent).
+
+Operator 2026-11-22 ("build that"): learn making with no money at risk. Each Novig capture posts
+paper maker orders for games starting 1-6 hours later; once Novig publishes that day's trade file,
+each order is filled from the real takers and settled from Novig's market history.
+
+Rules (the season replay, ``research_nhl_novig_paper_maker.py``, chose margin 1 point):
+- Lines: ``LANES`` (Points 0.5, SOG 1.5 and 2.5, Saves).
+- Fair = midpoint of the best bids on the two sides of the captured book (a book row is a resting
+  order to buy that outcome; a taker buys Over at 1 - best Under bid). Skipped when either side
+  has no bid or the gap between the two prices is wider than ``MAX_SPREAD``.
+- Orders: buy Over at fair - ``MARGIN`` and buy Under at (1 - fair) - ``MARGIN``, rounded down to
+  Novig's price grid, ``CONTRACTS`` contracts each (a contract pays 1 cent), resting from the
+  capture until puck drop (the API's post-only order with a time-to-live does the same).
+- Fill (``fill``): a taker who bought the other side at a price above 1 - our price would have hit
+  our better bid first; equal price is behind the queue. Fills are a floor.
+- Settlement: ``GET /v3/history/markets/{id}`` with the read-only key; WIN/LOSS only (voids are
+  settled by Novig at fair value and are left unscored).
+
+Output under ``artifacts/operational/nhl/novig/paper_maker/``: ``season=<s>/slate_date=<d>/orders.csv``
+(posted orders), ``graded.csv`` once graded, and ``summary.csv`` (season to date by line and side).
+"""
+from __future__ import annotations
+
+import math
+from datetime import datetime, timezone
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+LANES = {"POINTS": {0.5}, "SHOTS_ON_GOAL": {1.5, 2.5}, "SAVES": None}   # None = every strike
+MARGIN = 0.01
+CONTRACTS = 1000          # $10 payout per order
+MAX_SPREAD = 0.06
+POST_WINDOW_HOURS = (1.0, 6.0)
+ORDER_FIELDS = ["slate_date", "posted_at_utc", "observation", "event_id", "starts_ts", "market_id", "description",
+                "market_type", "strike", "outcome_id", "side", "best_bid_over", "best_bid_under", "fair_over",
+                "maker_price", "american", "contracts", "payout_usd"]
+
+
+def grid_floor(p: float) -> float:
+    """Round a probability down to Novig's submittable grid (0.001 steps at the ends, 0.005 between)."""
+    if 0.055 <= p <= 0.945:
+        return round(math.floor(round(p / 0.005, 6)) * 0.005, 3)
+    return round(math.floor(round(p / 0.001, 6)) * 0.001, 3)
+
+
+def american(p: float) -> int:
+    return int(round(-100 * p / (1 - p))) if p >= 0.5 else int(round(100 * (1 - p) / p))
+
+
+def fill(offer_price: float, taker_prices, taker_qty, size: float) -> float:
+    """Contracts filled on a resting order that, seen from the taker, offers a side at ``offer_price``.
+
+    Takers who bought that side while the order rested, in time order; each who paid strictly
+    more than the offer is filled by us first.
+    """
+    left = size
+    for q, n in zip(taker_prices, taker_qty):
+        if q > offer_price + 1e-9:
+            left -= min(left, n)
+            if left <= 0:
+                break
+    return size - left
+
+
+def _in_lanes(market_type: str, strike) -> bool:
+    if market_type not in LANES:
+        return False
+    strikes = LANES[market_type]
+    return strikes is None or float(strike) in strikes
+
+
+def build_orders(books: pd.DataFrame, events: list[dict], *, slate_date: str, posted_at: datetime,
+                 observation: str, already: set[str]) -> pd.DataFrame:
+    """Paper orders for slate markets whose game starts 1-6 hours after ``posted_at``."""
+    if books.empty:
+        return pd.DataFrame(columns=ORDER_FIELDS)
+    now_ms = posted_at.timestamp() * 1000
+    lo, hi = (now_ms + h * 3600_000 for h in POST_WINDOW_HOURS)
+    starts = {e["eventId"]: int(e.get("startsTs") or 0) for e in events}
+    lanes = np.array([_in_lanes(t, s) for t, s in zip(books.market_type, books.strike)], dtype=bool)
+    b = books[lanes & ~books.market_id.isin(already).to_numpy()].copy()
+    b["starts_ts"] = b.event_id.map(starts)
+    b = b[(b.starts_ts >= lo) & (b.starts_ts <= hi)]
+    b["side"] = b.outcome.astype(str).str.split().str[0]
+    rows = []
+    for market_id, g in b.groupby("market_id"):
+        best = g.groupby("side").price.max()
+        ids = g.groupby("side").outcome_id.first()
+        if not {"Over", "Under"} <= set(best.index):
+            continue
+        bid_over, bid_under = float(best["Over"]), float(best["Under"])
+        if 1 - bid_over - bid_under > MAX_SPREAD:
+            continue
+        fair = (bid_over + 1 - bid_under) / 2
+        first = g.iloc[0]
+        for side, p in (("Over", fair - MARGIN), ("Under", 1 - fair - MARGIN)):
+            price = grid_floor(p)
+            if not 0.02 <= price <= 0.98:
+                continue
+            rows.append({"slate_date": slate_date, "posted_at_utc": posted_at.isoformat().replace("+00:00", "Z"),
+                         "observation": observation, "event_id": first.event_id, "starts_ts": int(first.starts_ts),
+                         "market_id": market_id, "description": first.description, "market_type": first.market_type,
+                         "strike": first.strike, "outcome_id": ids[side], "side": side, "best_bid_over": bid_over,
+                         "best_bid_under": bid_under, "fair_over": round(fair, 4), "maker_price": price,
+                         "american": american(price), "contracts": CONTRACTS, "payout_usd": CONTRACTS / 100})
+    return pd.DataFrame(rows, columns=ORDER_FIELDS)
+
+
+def post(root: Path, books: pd.DataFrame, events: list[dict], *, slate_date: str, season: int,
+         posted_at: datetime, observation: str) -> dict:
+    """Append this capture's paper orders to the slate's ``orders.csv``; a market is posted once."""
+    folder = root / "paper_maker" / f"season={season}" / f"slate_date={slate_date}"
+    path = folder / "orders.csv"
+    already = set(pd.read_csv(path, usecols=["market_id"]).market_id) if path.is_file() else set()
+    orders = build_orders(books, events, slate_date=slate_date, posted_at=posted_at, observation=observation, already=already)
+    if not orders.empty:
+        folder.mkdir(parents=True, exist_ok=True)
+        orders.to_csv(path, mode="a", header=not path.is_file(), index=False)
+    return {"orders_posted": int(len(orders)), "markets_posted": int(orders.market_id.nunique()) if len(orders) else 0,
+            "markets_already_posted": len(already)}
+
+
+def _trades_for(root: Path, slate_date: str) -> pd.DataFrame | None:
+    """Taker trades from the slate's trade file and the next day's (late games cross 05:00 UTC)."""
+    files = [root / "trades" / f"date={slate_date}" / "nhl_trades.csv.gz"]
+    if not files[0].is_file():
+        return None
+    nxt = (pd.Timestamp(slate_date) + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
+    files.append(root / "trades" / f"date={nxt}" / "nhl_trades.csv.gz")
+    parts = [pd.read_csv(f, usecols=["timestamp", "outcomeId", "cost", "qty", "side"]) for f in files if f.is_file()]
+    t = pd.concat(parts, ignore_index=True)
+    t = t[t.side == "TAKER"].rename(columns={"outcomeId": "outcome_id"})
+    if t.empty:
+        return t.assign(ts=pd.Series(dtype="int64"), price=pd.Series(dtype=float))
+    t["ts"] = pd.to_datetime(t.timestamp, format="ISO8601").astype("int64") // 10**6
+    t["price"] = t.cost / t.qty
+    return t.sort_values("ts", kind="stable")
+
+
+def grade_orders(orders: pd.DataFrame, trades: pd.DataFrame, settled: dict[str, dict[str, str]]) -> pd.DataFrame:
+    """Fill each order from the takers on the other side between posting and puck drop; settle WIN/LOSS."""
+    g = orders.copy()
+    g["posted_ms"] = pd.to_datetime(g.posted_at_utc, format="ISO8601").astype("int64") // 10**6
+    by_outcome = dict(tuple(trades.groupby("outcome_id"))) if len(trades) else {}
+    other = g.groupby("market_id").outcome_id.apply(list).to_dict()
+    filled, status = [], []
+    for r in g.itertuples(index=False):
+        opp = [o for o in other[r.market_id] if o != r.outcome_id]
+        hit = by_outcome.get(opp[0]) if opp else None
+        if hit is not None:
+            hit = hit[(hit.ts >= r.posted_ms) & (hit.ts < r.starts_ts)]
+            filled.append(fill(1 - r.maker_price, hit.price.to_numpy(), (hit.qty * 100).round().to_numpy(), r.contracts))
+        else:
+            filled.append(0.0)
+        status.append(settled.get(r.market_id, {}).get(r.outcome_id))
+    g["filled_contracts"] = filled
+    g["status"] = status
+    g["stake_usd"] = g.filled_contracts * g.maker_price / 100
+    g["return_usd"] = np.where(g.status == "WIN", g.filled_contracts / 100, 0.0)
+    g["profit_usd"] = np.where(g.status.isin(["WIN", "LOSS"]), g.return_usd - g.stake_usd, np.nan)
+    return g.drop(columns="posted_ms")
+
+
+def summary(root: Path) -> pd.DataFrame:
+    files = sorted((root / "paper_maker").glob("season=*/slate_date=*/graded.csv"))
+    if not files:
+        return pd.DataFrame()
+    g = pd.concat([pd.read_csv(f) for f in files], ignore_index=True)
+    g = g[g.status.isin(["WIN", "LOSS"])]
+    g["line"] = np.where(g.market_type == "SAVES", "SAVES", g.market_type + " " + g.strike.astype(str))
+    def s(x):
+        f = x[x.filled_contracts > 0]
+        stake = f.stake_usd.sum()
+        return pd.Series({"slates": x.slate_date.nunique(), "orders": len(x), "filled_orders": len(f),
+                          "fill_rate": len(f) / len(x) if len(x) else np.nan, "stake_usd": round(stake, 2),
+                          "profit_usd": round(f.profit_usd.sum(), 2), "roi": f.profit_usd.sum() / stake if stake else np.nan,
+                          "first_slate": x.slate_date.min(), "last_slate": x.slate_date.max()})
+    out = pd.concat([g.groupby(["line", "side"]).apply(s).reset_index(),
+                     g.groupby("line").apply(s).reset_index().assign(side="both"),
+                     pd.DataFrame([s(g)]).assign(line="ALL", side="both")], ignore_index=True)
+    out.to_csv(root / "paper_maker" / "summary.csv", index=False)
+    return out
+
+
+def grade_pending(root: Path, get_market) -> list[dict]:
+    """Grade every posted slate whose trade file is saved and that has no ``graded.csv`` yet.
+
+    ``get_market(market_id)`` returns Novig's history record (outcomes with WIN/LOSS status).
+    A slate whose markets are not all settled is left for the next run.
+    """
+    done = []
+    for path in sorted((root / "paper_maker").glob("season=*/slate_date=*/orders.csv")):
+        folder = path.parent
+        if (folder / "graded.csv").is_file():
+            continue
+        slate = folder.name.split("=", 1)[1]
+        trades = _trades_for(root, slate)
+        if trades is None:
+            continue
+        orders = pd.read_csv(path)
+        settled, open_markets = {}, 0
+        for market_id in orders.market_id.unique():
+            m = get_market(market_id)
+            st = {o.get("outcomeId"): o.get("status") for o in m.get("outcomes") or []}
+            if not set(st.values()) & {"WIN", "LOSS"} and not any(str(v).replace(".", "", 1).isdigit() for v in st.values()):
+                open_markets += 1
+            settled[market_id] = st
+        if open_markets:
+            continue
+        graded = grade_orders(orders, trades, settled)
+        graded.to_csv(folder / "graded.csv", index=False)
+        done.append({"slate_date": slate, "orders": len(graded), "filled": int((graded.filled_contracts > 0).sum()),
+                     "profit_usd": round(float(graded.profit_usd.sum()), 2)})
+    if done:
+        summary(root)
+    return done
+
+
+def utc_now() -> datetime:
+    return datetime.now(timezone.utc)

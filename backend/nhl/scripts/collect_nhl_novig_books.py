@@ -37,6 +37,7 @@ import argparse
 import csv
 import gzip
 import json
+import sys
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -46,6 +47,9 @@ import pandas as pd
 import requests
 
 ROOT = Path(__file__).resolve().parents[3]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from backend.nhl import novig_paper_maker as paper  # noqa: E402
 API = "https://api.novig.com"
 DATA = "https://data.novig.com/reporting/trade-data"
 OUT = ROOT / "artifacts/operational/nhl/novig"
@@ -197,6 +201,16 @@ def main() -> int:
         except (RuntimeError, OSError, csv.Error) as exc:
             summary["trades_error"] = str(exc)[:200]
     summary["trades_saved"] = [{k: t[k] for k in ("date", "nhl_straight_rows")} for t in trades]
+    try:   # paper maker ledger (P2.65): post for games 1-6h out; grade slates whose trade file is saved
+        summary["paper_maker"] = paper.post(args.output_root, books, events, slate_date=day, season=season_of(day),
+                                            posted_at=fetched, observation=out.name)
+        if not args.no_trades:
+            from backend.nhl import novig_api
+            key = novig_api.read_key()
+            summary["paper_maker"]["graded"] = paper.grade_pending(
+                args.output_root, lambda market_id: novig_api.get(f"/v3/history/markets/{market_id}", key=key))
+    except Exception as exc:  # noqa: BLE001  research ledger never blocks the capture
+        summary["paper_maker_error"] = f"{type(exc).__name__}: {str(exc)[:160]}"
     (out / "observation_summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     print("NHL_NOVIG_BOOKS=" + json.dumps({k: summary[k] for k in (
         "status", "nhl_markets_listed", "slate_events", "book_markets_fetched", "book_orders", "trades_saved")} | {"path": str(out)}))
