@@ -3601,6 +3601,18 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   became informed in late October, not because production moved to HGB. One season, 15 early
   slates; Novig history starts 2026-08-03, so earlier Octobers can only be checked against other
   books' history (2023 on).
+- Earlier Octobers 2026-11-22 (operator: "I think you'll find we already have"). Existing work:
+  MLB strikeouts 2024-26 (MLB Post-Phase-6 Backlog, 2026-11-20): model departures fully right in
+  April (0.98) and in a pitcher's first 0-4 starts, fading later; the same early-window pattern.
+  NHL, from existing files: the 2025 HGB SOG replay vs BetOnline no-vig
+  (`tmp/sog15_replay_2025_betonline.csv.gz`, 5,522 rows, 10-07..03-08): to 10-24 BetOnline 0.89,
+  model 0.11 (SE 0.24), 10+ gaps +2.9 (SE 4.9, n 104); no early window in 2025. Formula vs
+  BetOnline by month (`tmp/nhl_sog_base_vs_betonline_monthly.csv`, log loss only; its ROI columns
+  hold inf values): SOG 1.5 October 2025 formula worse by 0.022, October 2026 better by 0.022. So
+  October 2026's uninformed market was not Novig-only and not every October. Novig's average Over
+  price matched the Over rate in early weeks (10-12: 0.508 vs 0.504), so the miss was who shoots,
+  not the league level. Seasons 2023 and 2024 have no early-season model-vs-market file; a
+  strict-prior formula replay against the stored odds would be needed.
 - Open: evaluation: taker share by side (season, from the backfill) and resting stack by side
   (forward, from the captures) vs the no-vig price and the result, by line (SOG 1.5, Points 0.5,
   moneyline first).
