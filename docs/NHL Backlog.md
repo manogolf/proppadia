@@ -3672,6 +3672,10 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   +$19.48 on $173.03 staked (one slate, 3 games; 29 of 40 fills on the Under/No side). Queue rule
   (operator 2026-11-23): keep the 1-point margin and stand behind orders at the same price rather
   than step one notch above the best bid to be first in line (the app pre-fills best bid + 0.5).
+  Dust fix (operator 2026-11-23, "make the dust fix"): fair and the gap now ignore price levels worth
+  under $1 to buy; in the 11:30 capture a sub-$1 order was a best price on 40 of 162 posted markets
+  (fair moved by a median of 0.5 points, up to 20; 2 markets would have been skipped). Orders posted
+  before the fix stay as posted (11-22 and the 11-23 11:30 capture).
   Open: review the ledger against the replay after about 2 weeks.
 - Open: evaluation: taker share by side (season, from the backfill) and resting stack by side
   (forward, from the captures) vs the no-vig price and the result, by line (SOG 1.5, Points 0.5,

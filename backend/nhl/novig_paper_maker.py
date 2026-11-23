@@ -7,8 +7,11 @@ each order is filled from the real takers and settled from Novig's market histor
 Rules (the season replay, ``research_nhl_novig_paper_maker.py``, chose margin 1 point):
 - Lines: ``LANES`` (Points 0.5, SOG 1.5 and 2.5, Saves).
 - Fair = midpoint of the best bids on the two sides of the captured book (a book row is a resting
-  order to buy that outcome; a taker buys Over at 1 - best Under bid). Skipped when either side
-  has no bid or the gap between the two prices is wider than ``MAX_SPREAD``.
+  order to buy that outcome; a taker buys Over at 1 - best Under bid). A price level worth less
+  than ``MIN_LEVEL_USD`` to buy (all orders at that price together) is ignored (operator
+  2026-11-23: dust orders such as a 15-cent bid set the best price on 40 of 162 markets and moved
+  fair up to 20 points). Skipped when either side has no bid or the gap between the two prices is
+  wider than ``MAX_SPREAD``.
 - Orders: buy Over at fair - ``MARGIN`` and buy Under at (1 - fair) - ``MARGIN``, rounded down to
   Novig's price grid, ``CONTRACTS`` contracts each (a contract pays 1 cent), resting from the
   capture until puck drop (the API's post-only order with a time-to-live does the same).
@@ -33,6 +36,7 @@ LANES = {"POINTS": {0.5}, "SHOTS_ON_GOAL": {1.5, 2.5}, "SAVES": None}   # None =
 MARGIN = 0.01
 CONTRACTS = 1000          # $10 payout per order
 MAX_SPREAD = 0.06
+MIN_LEVEL_USD = 1.0      # ignore price levels that cost less than this to buy (book qty is in contracts)
 POST_WINDOW_HOURS = (1.0, 6.0)
 ORDER_FIELDS = ["slate_date", "posted_at_utc", "observation", "event_id", "starts_ts", "market_id", "description",
                 "market_type", "strike", "outcome_id", "side", "best_bid_over", "best_bid_under", "fair_over",
@@ -85,6 +89,8 @@ def build_orders(books: pd.DataFrame, events: list[dict], *, slate_date: str, po
     b["starts_ts"] = b.event_id.map(starts)
     b = b[(b.starts_ts >= lo) & (b.starts_ts <= hi)]
     b["side"] = b.outcome.astype(str).str.split().str[0]
+    level_usd = (b.qty * b.price / 100).groupby([b.market_id, b.side, b.price]).transform("sum")
+    b = b[level_usd >= MIN_LEVEL_USD]
     rows = []
     for market_id, g in b.groupby("market_id"):
         best = g.groupby("side").price.max()

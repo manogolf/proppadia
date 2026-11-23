@@ -418,8 +418,9 @@ Novig paper-maker ledger (operator 2026-11-22: "build that"; P2.65; paper only, 
 sent and no money moves). After each Novig capture, `backend/nhl/novig_paper_maker.py` posts paper
 maker orders for the slate's Points 0.5, SOG 1.5 and 2.5, and Saves markets whose game starts 1 to
 6 hours later (each market once per slate): fair = midpoint of the two sides' best bids in the
-captured book (a book row is a resting order to buy that outcome), skipped when either side has
-no bid or the gap exceeds 6 points; one order on each side at fair minus 1 point, rounded down to
+captured book (a book row is a resting order to buy that outcome), ignoring any price level worth
+less than $1 to buy (operator 2026-11-23, from the 2026-11-23 14:30 capture on), skipped when either
+side has no bid or the gap exceeds 6 points; one order on each side at fair minus 1 point, rounded down to
 Novig's price grid, 1,000 contracts ($10 payout), resting until puck drop. When a run saves the
 slate's trade file, the ledger fills each order from the takers who bought the other side at a
 price above 1 minus ours (equal price is behind the queue) between posting and puck drop, and

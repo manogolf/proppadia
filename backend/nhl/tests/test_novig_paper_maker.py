@@ -37,6 +37,13 @@ class PaperMakerTest(unittest.TestCase):
         self.assertEqual((over.maker_price, under.maker_price), (0.47, 0.51))
         self.assertEqual(over.contracts, pm.CONTRACTS)
 
+    def test_price_levels_under_a_dollar_are_ignored(self):
+        rows = book() + [dict(book()[1], price=0.505, qty=30, level=0)]   # 15-cent Under bid above the real 0.50
+        o = pm.build_orders(pd.DataFrame(rows), [{"eventId": "e1", "startsTs": START}], slate_date="2026-11-23",
+                            posted_at=NOW, observation="obs", already=set())
+        self.assertEqual(o.best_bid_under.iloc[0], 0.50)
+        self.assertAlmostEqual(o.fair_over.iloc[0], 0.48)
+
     def test_post_appends_and_never_reposts_a_market(self):
         with tempfile.TemporaryDirectory(dir="tmp") as d:
             root = Path(d).resolve()
