@@ -3663,7 +3663,9 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   market listings (`fee.charged: WHEN_LIVE`, coefficient 0.06): pregame trades are free. Voids:
   `voids: FMV` (settled at fair market value), the 149 fractional settlements in the backfill.
   Order API: `tif` GTC, GTT (expires after `ttl`), IOC, FOK, PO (post-only, optional `ttl`), so a
-  maker-only order can expire at puck drop; whether the app offers this is unchecked. Novig also
+  maker-only order can expire at puck drop. The app does the same (operator screenshot 2026-11-22,
+  "Make Order Duration"): default "Game Start" (active until the game starts), or a custom
+  duration from placement. Novig also
   runs a paper exchange (`api.paper.novig.com`). First slate 2026-11-22: 198 orders on 99 markets
   posted from the 22:14Z and 22:30Z captures (posted the same evening from those saved captures,
   using only data captured then). Open: grade 11-22 when its trade file is published; review the
