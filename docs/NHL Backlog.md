@@ -3545,6 +3545,17 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   (58 trade days, about 11.6 GB streamed; about 850 modelled NHL markets traded per day, about
   40,000 lookups at 4 per second). Resting depth has no history; that test builds forward from
   the captures.
+- Backfill done 2026-11-22: 58 trade days (09-25 to 11-21; 09-25 had no NHL trades), 22,764
+  modelled markets looked up with 0 failures (SOG 10,006, Points 6,042, Total 2,820, Spread 2,345,
+  Saves 1,161, moneyline 390), 390 events. 22,598 settled WIN/LOSS, 17 open, 149 player props
+  settled at a fraction (95 SOG, 50 Points, 4 Saves; looks like void at a price, unconfirmed).
+- First readout 2026-11-22 (scratch `tmp/novig_probe/pregame_close.py`): taker price = cost/qty;
+  1,157,455 taker rows mapped, 79% pregame ($115.7M payout). Last pregame taker price per outcome
+  vs result: Over and Under closes sum to 1.015 median (about 1 point per side). Close minus win
+  rate: SOG 1.5 Over +1.9 (n 4,573), Under +0.2 (3,532); Points 0.5 Over +1.7 (4,535), Under +1.8
+  (3,141); moneyline +0.2 (763); Saves Over +3.1 (1,072). The close is close to calibrated after
+  the spread; the first pregame price scores the same as the close (Brier equal to 0.001), so the
+  average price barely moves before puck drop. One standard error is about 0.75 point at n 4,500.
 - Open: evaluation: taker share by side (season, from the backfill) and resting stack by side
   (forward, from the captures) vs the no-vig price and the result, by line (SOG 1.5, Points 0.5,
   moneyline first).
