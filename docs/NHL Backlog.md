@@ -5151,6 +5151,37 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     leans Over. The input watch's highlight ("the SOG model has been the better guide")
     rests on the 11-06 grading and is now stale. Open (operator to choose): change the
     watch's SOG wording or add role-down Overs as removal candidates, as for Points.
+- Role change as a SOG input, 2026-11-24 (operator: "testing role change as an input ... move
+  to the front of the line"; wants a real fix, not calibration). V2's 5/10/20-game windows
+  cross the season boundary and it has no input for last season's ice time.
+  `backend/nhl/scripts/research_nhl_sog_role_change_input.py` (read-only; output
+  `artifacts/analysis/nhl/sog_role_change_input_2026-11-24/`). ROLE = V2 + last season's TOI
+  and PP TOI per game, this season's PP TOI so far, and the two changes (season so far minus
+  last season); ROLE_D = V2 + the two changes. Poisson log loss x1000 vs the V2 recipe
+  (negative = better), date-clustered 95% CI:
+  - Early-season holdout (fit 2024-25, score 2025-10..12, 22,366 rows): ROLE -0.85
+    [-1.84, 0.11]; role down (1,503) -1.12 [-4.55, 2.22]; role up +4.20 [1.11, 7.26].
+  - Late holdout (2026-01..04, 24,215): ROLE -0.47 [-1.22, 0.29]; role down -0.22.
+  - Live (graded 2026-10-25..11-23, 7,322): ROLE +0.53 [-0.48, 1.73]; role down (727)
+    +2.58 [-1.36, 6.63]; role up +4.36 [0.55, 8.23]. ROLE_D within +/-1.5 everywhere.
+  - Result: no gain; not a contributor. The model already prices role-down players at the
+    right average level: P(Over 1.5) live 36.0% (production 36.0%) vs 34.9% actual; early
+    holdout 31.5% vs 31.9%. On two-sided lines the market is the one too high there (live
+    role down, 454 lines: actual Over 34.1%, market 38.8%, V2 recipe 35.0%).
+  - Where the overstatement is: in the model's departures from the market, not its level.
+    Production SOG 1.5 vs two-sided market, 2026-10-25..11-16 (2,357 lines; market rows end
+    11-16): model above market by 2-5 points won 56.9% (model 60.6%, market 57.1%); by 5-10,
+    59.7% (65.5%, 58.4%); by 10+, 72.2% (73.8%, 57.5%). Below market by 5-10, 47.4% (41.2%,
+    48.4%); by 10+, 39.0% (33.3%, 46.7%). Small and medium departures land at about the
+    market's price, large ones mostly at the model's: overconfident where it disagrees, the
+    same reading as the MLB strikeout model (MLB backlog, two-part structure). On role-down
+    players the Over departures carried nothing (role-down check above). The live model
+    averages 42.5% Over vs 42.1% actual overall.
+  - Reading: "Overs overstated" is a selection effect: the bets are the rows where the model
+    sits above the market, and those carry the model's error. The fix to find is why small
+    and medium departures are wrong, input by input (an audit of the departures, as the MLB
+    disagreement audit did), not the season's level. A market blend would be the
+    calibration-type fix MLB adopted for strikeouts; it needs operator approval.
 - Removal candidates graded daily (implemented 2026-11-08, operator
   request; first deferred the same morning): each watch grades the prior
   slate's Points 0.5 model-side plays on "model likely behind" players at $10
