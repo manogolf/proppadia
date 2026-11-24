@@ -3756,6 +3756,24 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   14 LAST_GAME at 08:30). 26 team-games so far. SOG now also depends on this: tonight's PP1,
   line and linemates close most of the SOG model's gap to the market (P2.44, deployment test);
   the evaluation should score SOG with the projected units as well as Points.
+- First accuracy check, 2026-11-24 (operator: "Yes, measure accuracy"; 11-22..11-23, 12 games,
+  22-24 team-games). `backend/nhl/scripts/research_nhl_dailyfaceoff_accuracy.py --start --end`
+  (read-only; output `artifacts/analysis/nhl/dailyfaceoff_accuracy/`). Actual units from
+  `nhl.shiftcharts_shifts` with the training-history rules (matches
+  `tmp/points_lines_hist/build_actual_lines.py` on every 11-21 player-game). Last capture before
+  puck drop; share of actual PP1 players projected on PP1, skaters on the right unit, actual F1
+  projected on F1, actual linemates projected together, projected skaters who dressed:
+  - Daily Faceoff: PP1 92.7%, unit 51.8%, F1 57.6%, linemates 73.6%, dressed 97.2% (22).
+  - NHL.com: no PP; unit 51.2%, F1 61.1%, linemates 74.4%, dressed 97.2% (24).
+  - Previous game's actual units: PP1 89.2%, unit 44.7%, F1 50.0%, linemates 63.0%, 93.1% (24).
+  - By capture: PP1 86% at 05:45 and 08:30, 93% at 11:30, 92% at 14:30; linemates 63% to 78%
+    at 11:30. Team reports (13) PP1 95%, linemates 82%; "Last Game" copies (4) PP1 85%.
+  - Reading: Daily Faceoff's PP units are new information (NHL.com has none) but only a few points
+    better than repeating the previous game's PP1; lines are no better than NHL.com's. Unit
+    numbering is strict (actual lines ranked by tonight's 5v5 TOI), so linemates is the fairer
+    line measure. Two slates are too few; rerun at the evaluation. Open: which part of the
+    deployment card carries the SOG gain (PP1, line or linemates) decides which accuracy matters;
+    the card's gain may include in-game changes (tonight's PP rank and TOI rank).
 
 ### P2.63 Same-team stacked plays and opponent defence (review at month end, 2026-11-20)
 
