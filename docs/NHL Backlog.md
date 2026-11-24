@@ -5375,6 +5375,18 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     / 0.6456). Result: at most a small gain on 2025-26 that does not show live or on priced lines;
     not a contributor now. Accuracy is the only part worth a recheck later in the season (live
     window is 4 weeks).
+  - Test (3), line shot rates together (operator: "Run the line shot-rates test next").
+    `backend/nhl/scripts/research_nhl_sog_line_rates.py` (read-only; output
+    `artifacts/analysis/nhl/sog_line_rates_2026-11-24/`). Tonight's unit = the player and his
+    starting linemates (starting lineup from shift charts); its history = MoneyPuck 5v5 line and
+    pairing games before tonight (from 2023-24): SOG per 60 together, shrunk to the league line or
+    pair rate over 30 minutes (2025-26 10th-90th percentile 23.3-32.7), and minutes together
+    (median 65; 7% new combinations). x1000 vs V2 recipe, all rows (Oct-Dec / Jan-Apr / live):
+    line rates alone +0.00 / -0.51 / -0.00; starting card -3.47 / -2.78 / -3.16; card + line
+    rates -3.10 / -3.03 / -3.06, i.e. vs the card alone +0.38 / -0.26 / +0.10 (all span zero).
+    SOG 1.5 vs market: card + line 0.6589 / 0.6585 / 0.6445 vs card 0.6590 / 0.6594 / 0.6445.
+    Result: no gain; the unit's shot rate together adds nothing beyond the players' own rates and
+    the starting card. MoneyPuck tests (1)-(3) are finished; the move to the drive (above) is due.
 - Removal candidates graded daily (implemented 2026-11-08, operator
   request; first deferred the same morning): each watch grades the prior
   slate's Points 0.5 model-side plays on "model likely behind" players at $10
