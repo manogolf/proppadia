@@ -5345,6 +5345,22 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     tests (1)-(3) are done, move `artifacts/raw/nhl/moneypuck/2026-11-24/` (1.1 GB) to
     `/Volumes/ACASIS 1/proppadia_nhl_external_backup_v1/moneypuck/` (rsync, diff, then delete
     locally) and record it in `docs/README.md` and `docs/Where To Look.md`.
+  - Test (1) replaced: tonight's expected PP minutes was already tested 2026-11-15 (situation
+    ablation, set C: holdout -0.57 n.s., live +2.0 worse); MoneyPuck's minutes are the same
+    official data. Ran instead (operator: "Yes, test suppression") situation shot rates:
+    `backend/nhl/scripts/research_nhl_sog_situation_suppression.py` (read-only; output
+    `artifacts/analysis/nhl/sog_situation_suppression_2026-11-24/`). Per team, last 20 games,
+    shrunk to the previous season's league rate: team SOG per 60 on the 5-on-4 PP and at 5-on-5,
+    opponent SOG allowed per 60 killing 4-on-5 and at 5-on-5 (2025-26 10th-90th percentile: PP
+    for 45.6-56.3, PK against 45.0-56.7, 5v5 23.5-29.0); matchups = player's PP minutes x opponent
+    PK rate, non-PP minutes x opponent 5v5 rate. x1000 vs V2 recipe, all rows (Oct-Dec / Jan-Apr /
+    live): rates +0.43 / -0.46 / +0.02; rates + matchups +1.03 [0.03, 2.03] / -0.35 / -0.37;
+    matchups alone -0.14 / -0.09 / +0.08; heavy-PP players (2+ PP minutes) within -0.4 to +2.5.
+    SOG 1.5 vs market: no change (0.6608 / 0.6596 / 0.6447 vs V2 0.6605 / 0.6602 / 0.6456).
+    Result: no gain; not a contributor (V2's opponent shots against per game already carries
+    it, and team differences are small next to a player's own volume). A first run shrank the PK
+    rate to the league shorthanded shots-for rate (a bug, fixed before reading; same reading).
+    Remaining MoneyPuck tests: (2) shooter shot quality, (3) line shot rates together.
 - Removal candidates graded daily (implemented 2026-11-08, operator
   request; first deferred the same morning): each watch grades the prior
   slate's Points 0.5 model-side plays on "model likely behind" players at $10
