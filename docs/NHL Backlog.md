@@ -5313,6 +5313,19 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     SOG is mostly elsewhere. It is the best-supported deployment input so far: a SOG candidate
     trained on starting units and fed Daily Faceoff live would earn part of the -3 (Daily
     Faceoff vs starting units below).
+  - Goalie starts and teammates out, 2026-11-24 (operator: "Test goalie starts and teammates out
+    for SOG"). `backend/nhl/scripts/research_nhl_sog_goalie_absences.py` (read-only; output
+    `artifacts/analysis/nhl/sog_goalie_absences_2026-11-24/`). Starters from
+    `nhl.goalie_game_logs_raw.start_flag`; GOALIE = opposing starter's share of his team's last 20
+    starts, his shrunk prior save % (.900 over 600 shots), own starter's share; OUT = summed V2
+    expected SOG and count of the team's regulars (3+ of the last 5 games) not in tonight's lineup
+    (1.78 per team-game). x1000 vs V2 recipe, all rows (Oct-Dec / Jan-Apr / live): GOALIE +1.00
+    [-0.13, 2.16] / +0.19 / -0.14; OUT +0.21 / -0.55 [-1.14, 0.04] / -0.63 [-1.32, 0.10]; BOTH
+    +0.22 / +0.17 / -0.69 [-1.40, -0.05]. SOG 1.5 vs market: BOTH 0.6624 / 0.6608 / 0.6441 (V2
+    0.6605 / 0.6602 / 0.6456). Rows facing a low-share starter (52%) or missing a regular: within
+    about +/-1.4. Result: no gain; not contributors (V2 already reads opponent shots against and
+    the player's own recent ice time, which moves when a teammate is out). Same as the Points
+    test of a top player out (P2.58 area).
 - Removal candidates graded daily (implemented 2026-11-08, operator
   request; first deferred the same morning): each watch grades the prior
   slate's Points 0.5 model-side plays on "model likely behind" players at $10

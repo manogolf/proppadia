@@ -34,7 +34,8 @@ OUT = ROOT / "artifacts/analysis/nhl/sog_deployment_input_2026-11-24/starting_li
 EV_UNTIL, PP_FIRST, PP_MIN = 1200, 60, 20
 
 
-def main() -> int:
+def load_shifts() -> tuple[pd.DataFrame, dict, pd.DataFrame]:
+    """Regular-season shifts 2023-24..2026-27 (seconds from puck drop), positions (F/D/G) and games."""
     _, _, S = joblib.load(EVENTS)
     with psycopg.connect(database_url("research", environ=research_env()), prepare_threshold=None) as c, c.cursor() as cur:
         cur.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
@@ -52,6 +53,11 @@ def main() -> int:
     S = pd.concat([S[S.end > S.start], s26], ignore_index=True).astype(
         {"game_id": "int64", "player_id": "int64", "team_id": "int64", "start": "int64", "end": "int64"})
     S = S[S.game_id.astype(str).str[4:6].eq("02")]
+    return S, pos, games
+
+
+def main() -> int:
+    S, pos, games = load_shifts()
     L = acc.actual_units(S, pos, ev_until=EV_UNTIL, pp_first=PP_FIRST).merge(games, on="game_id")
     # PP1 fallback: under PP_MIN team PP seconds -> the team's previous game's starting PP1
     L = L.sort_values(["team_id", "game_date", "game_id"])
