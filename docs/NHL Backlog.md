@@ -5326,6 +5326,21 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     about +/-1.4. Result: no gain; not contributors (V2 already reads opponent shots against and
     the player's own recent ice time, which moves when a teammate is out). Same as the Points
     test of a top player out (P2.58 area).
+  - MoneyPuck data for research, 2026-11-24 (operator: "Yes, download them for research
+    testing"; the external drive `ACASIS 1/nhl` holds MoneyPuck season totals, which leak per
+    game). Downloaded from moneypuck.com/data.htm (data updated 2026-11-24 08:36 ET) to
+    `artifacts/raw/nhl/moneypuck/2026-11-24/` (git-ignored; `SHA256SUMS` there): game-by-game
+    lines and pairings (5v5) and skaters (all, 5on5, 5on4, 4on5, other) for 2023-24..2026-27,
+    shots 2025-26 and 2026-27 (2023-24 and 2024-25 copied from the drive), `all_teams.csv` (team
+    games by situation, 2008 on) and the two data dictionaries. Every regular-season game: 1,312 a
+    season, 384 in 2026-27 to 11-23 (same as our shift charts); NHL game and player IDs. Terms:
+    free for non-commercial use, credit MoneyPuck; any other use needs their approval -- ask
+    before a model built on it goes live. Re-download: the file links on that page
+    (`peter-tanner.com/moneypuck/downloads/seasonPlayersSummary/{lines,skaters}/<season>.zip`,
+    `.../shots_<season>.zip`, `moneypuck.com/moneypuck/playerData/careers/gameByGame/all_teams.csv`).
+    Planned tests for SOG: (1) expected PP time tonight from both teams' penalties drawn and taken
+    (candidate structure item 2); (2) shooter shot quality and on-net rate from shots; (3) line
+    shot rates together (strict prior) instead of individual linemate rates.
 - Removal candidates graded daily (implemented 2026-11-08, operator
   request; first deferred the same morning): each watch grades the prior
   slate's Points 0.5 model-side plays on "model likely behind" players at $10
