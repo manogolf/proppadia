@@ -68,7 +68,7 @@ When a new folder starts being written, add it here (operator 2026-11-23).
 | [`releases/`](<../artifacts/releases/>), [`mlb_models_bundle/`](<../artifacts/mlb_models_bundle/>) | MLB model release records and bundles |
 | [`activation/`](<../artifacts/activation/>) | Database promotion and access activation records |
 | [`raw/mlb/`](<../artifacts/raw/mlb/>) | MLB feature spine source data |
-| [`raw/nhl/moneypuck/<date>/`](<../artifacts/raw/nhl/moneypuck/>) | MoneyPuck game-by-game lines, skaters, team games and shots, 2023-24 on (research only; non-commercial terms) |
+| `raw/nhl/moneypuck/<date>/` | MoneyPuck game-by-game lines, skaters, team games and shots, 2023-24 on (research only; non-commercial terms). Moved to `/Volumes/ACASIS 1/proppadia_nhl_external_backup_v1/moneypuck/` on 2026-11-24; copy back to rerun (`docs/README.md`) |
 | [`archive/`](<../artifacts/archive/>), [`archive_index/`](<../artifacts/archive_index/>), [`quarantine/`](<../artifacts/quarantine/>) | Moved-aside output and its index |
 | top-level `*.jsonl`, `*.csv` | Running histories (MLB pipeline, season activation, cutover, NHL SOG calibration) |
 

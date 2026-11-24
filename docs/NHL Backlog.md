@@ -5341,8 +5341,9 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     Planned tests for SOG: (1) expected PP time tonight from both teams' penalties drawn and taken
     (candidate structure item 2); (2) shooter shot quality and on-net rate from shots; (3) line
     shot rates together (strict prior) instead of individual linemate rates.
-    Open (operator 2026-11-24, "put in a reminder to move the files once we're finished"): when
-    tests (1)-(3) are done, move `artifacts/raw/nhl/moneypuck/2026-11-24/` (1.1 GB) to
+    Done 2026-11-24 (operator: "Yes, move them"; rsync, `diff -rq` clean, checksums verified,
+    local copy deleted; restore command in `docs/README.md`). Was open (operator 2026-11-24, "put
+    in a reminder to move the files once we're finished"): when tests (1)-(3) are done, move `artifacts/raw/nhl/moneypuck/2026-11-24/` (1.1 GB) to
     `/Volumes/ACASIS 1/proppadia_nhl_external_backup_v1/moneypuck/` (rsync, diff, then delete
     locally) and record it in `docs/README.md` and `docs/Where To Look.md`.
   - Test (1) replaced: tonight's expected PP minutes was already tested 2026-11-15 (situation
