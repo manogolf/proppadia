@@ -5361,6 +5361,20 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     it, and team differences are small next to a player's own volume). A first run shrank the PK
     rate to the league shorthanded shots-for rate (a bug, fixed before reading; same reading).
     Remaining MoneyPuck tests: (2) shooter shot quality, (3) line shot rates together.
+  - Test (2), shooter shot quality (operator: "Run the shooter shot-quality test next";
+    candidate structure item 5). `backend/nhl/scripts/research_nhl_sog_shot_quality.py`
+    (read-only; output `artifacts/analysis/nhl/sog_shot_quality_2026-11-24/`). MoneyPuck
+    unblocked attempts per player-game (game id = season x 1,000,000 + MoneyPuck id; on-goal
+    count equals the official SOG on 98.8% of 2024-26 player-games). Last 20 games, strict prior:
+    on-net rate (shrunk to the position's prior-season rate over 40 attempts), MoneyPuck's
+    expected on-net rate, the difference, unblocked attempts per 60, shot distance, rebound and
+    rush shares. x1000 vs V2 recipe, all rows (Oct-Dec / Jan-Apr / live): accuracy (on-net,
+    expected, difference) -0.89 [-1.93, 0.22] / -0.87 [-1.80, 0.04] / -0.12; volume (attempts per
+    60, distance) +0.17 / -0.60 / -0.06; all seven -1.50 [-2.47, -0.54] / -0.58 / +1.22 [-0.28,
+    2.75]. SOG 1.5 vs market: unchanged (accuracy 0.6606 / 0.6597 / 0.6458 vs V2 0.6605 / 0.6602
+    / 0.6456). Result: at most a small gain on 2025-26 that does not show live or on priced lines;
+    not a contributor now. Accuracy is the only part worth a recheck later in the season (live
+    window is 4 weeks).
 - Removal candidates graded daily (implemented 2026-11-08, operator
   request; first deferred the same morning): each watch grades the prior
   slate's Points 0.5 model-side plays on "model likely behind" players at $10
