@@ -3590,6 +3590,10 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     - Bookmaker (bookmaker.eu): not in The Odds API; no public feed known. LowVig (`us`) is listed.
     - So for NHL props the station's Polymarket and Betfair weights have no counterpart in our data,
       and a rebuilt weighting set would leave them out.
+    - LowVig and BetOnline share one prop source (Prop Kingz; operator 2026-11-24), so they are one
+      opinion, not two. In our captures LowVig has NHL `h2h` and `totals` only (224 November captures),
+      no props, so the P2.66 prop study counted BetOnline once; a main-line consensus must count the
+      pair as one source.
 
 ### P2.65 Novig order books and taker flow (trial, 2026-11-22 to 2026-12-31)
 - Operator 2026-11-22: a claim that Novig is backed by syndicates and a side "unproportionally
