@@ -3515,6 +3515,36 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     them the same way as Utah (boxscores for 469 games), if the operator
     wants.
 
+### P2.66 Top-down price edge and model agreement (research, pre-registered 2026-11-24)
+
+- Status: **OPEN; groups fixed before any result was looked at.** Operator 2026-11-24: the model's
+  objective is "to reach parity with the market win rate and then find its differences. those
+  differences are then evaluated for edge. another was to have another agreement check with the
+  market to bolster confidence"; parity is judged on win rate ("it doesn't need to agree with every
+  prediction"); "start with nhl". Top-down (the operator's point): the edge comes from a book price
+  better than the sharp consensus; the model is the confidence check.
+- Plays (reused unchanged from P2.55, `research_nhl_qualified_plays_vs_market.py`): SOG 1.5 / 2.5 /
+  3.5 and Points 0.5 / 1.5, Over and Under; price = best of BetOnline, Novig, Kalshi, Pinnacle in the
+  last observation at or before 1 PM PT and 30+ minutes before the start; market fair = median
+  proportional no-vig of the other books quoting both sides (2 or more).
+- Models, current production only, versions kept apart: SOG `NHL_SOG_COUNT_HGB_V2` and Points
+  `2f0824cf`, each slate's own production predictions, slates 2026-11-16..11-23 (window A); and SOG V2
+  rescored 2026-10-25..11-14 (P2.51 live rows; window B, reported separately).
+- Groups (fixed):
+  - Price edge (top-down): market value of the price = market fair x decimal price - 1. PRICE EDGE
+    >= +2%; THIN 0 to +2%; NONE < 0.
+  - Model agreement, the model's value of the same price = model probability x decimal - 1:
+    AGREE >= +2%; MIXED 0 to +2%; DISAGREE < 0.
+  - Main cells: PRICE EDGE x AGREE / MIXED / DISAGREE; context: THIN and NONE x the same.
+- Measures per cell, by lane, line and side, traded lines first (SOG 1.5, Points 0.5): plays, per
+  slate, won %, price implied %, market fair %, model %, ROI at the price, z of won vs market fair.
+  W/L by level: every priced play, then only plays whose own book quotes both sides. Parity (win
+  rate): on two-sided lines, the side each favors -- won % of the model's favored side vs the
+  market's favored side.
+- Reading rule (fixed): measurement only. A cell is a candidate only if PRICE EDGE x AGREE wins above
+  its market fair and above PRICE EDGE x DISAGREE; any rule is then confirmed forward from 2026-11-25
+  to the 2026-12-07 review before use. No filter, calibration or model change from this study alone.
+
 ### P2.65 Novig order books and taker flow (trial, 2026-11-22 to 2026-12-31)
 - Operator 2026-11-22: a claim that Novig is backed by syndicates and a side "unproportionally
   loaded" shows their position; the operator's screenshots (Tage Thompson 3+ SOG) showed resting
