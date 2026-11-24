@@ -3774,6 +3774,13 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     line measure. Two slates are too few; rerun at the evaluation. Open: which part of the
     deployment card carries the SOG gain (PP1, line or linemates) decides which accuracy matters;
     the card's gain may include in-game changes (tonight's PP rank and TOI rank).
+- Case to check 2026-11-25 (operator compared PuckPedia's VGK page, 2026-11-24 about 10:35 PT,
+  VGK vs EDM): even-strength lines, pairs and starting goalie (Hill) identical to Daily Faceoff's
+  (a "Last Game" copy, updated 11-23 15:08Z). PP1 differs: Daily Faceoff Eichel, Stone, Marner,
+  Hertl, Olofsson (the actual PP1 in VGK's last two games, 11-19 and 11-21, by shift charts);
+  PuckPedia Hertl, Eichel, Stone, Connelly, Theodore, with Marner on neither unit. Tonight's
+  shift chart settles which was right (`research_nhl_dailyfaceoff_accuracy.py`; PuckPedia is not
+  captured).
 
 ### P2.63 Same-team stacked plays and opponent defence (review at month end, 2026-11-20)
 
