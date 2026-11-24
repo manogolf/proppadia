@@ -5290,7 +5290,12 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     Daily Faceoff and PuckPedia's free page show only today (PuckPedia's `day=` link parameter
     returns today's lineup for 2025-12-03); the Internet Archive kept Daily Faceoff's VGK page
     108 times in 2023-2026, a few a month. PuckPedia's paid data service is unasked (operator's
-    decision). `backend/nhl/scripts/build_nhl_starting_lineups_history.py`: the same grouping on
+    decision). Official history that does exist per game (checked 2026-11-24 on 2025020400): the
+    NHL roster report `nhl.com/scores/htmlreports/<season>/RO02nnnn.HTM` (dressed players, scratches,
+    coaches; "Starting Lineup in Bold" = the six on the ice at the opening faceoff, starting goalie
+    included), gamecenter `right-rail` (scratches per team) and `play-by-play` `rosterSpots`
+    (dressed players): who played and who started, not lines or PP units.
+    `backend/nhl/scripts/build_nhl_starting_lineups_history.py`: the same grouping on
     the first period's 5v5 time and the team's first 60 PP seconds (under 20 PP seconds in the
     game: previous game's starting PP1, 4.6% of team-games); `actual_units(ev_until, pp_first)`
     in `research_nhl_dailyfaceoff_accuracy.py`. Output (git-ignored)
