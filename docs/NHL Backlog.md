@@ -3749,6 +3749,13 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   units; whether REPORT pages beat LAST_GAME. If Daily Faceoff adds information, a Points shadow
   with tonight's PP unit and linemates (needs a training-time equivalent: actual units from
   shift charts); if not, consider a paid source (PuckPedia) only after the operator decides.
+- 2026-11-24 status (operator asked whether it works as intended): every capture 11-22..11-24
+  ran (all teams fetched, PP units on every team, 0-3 unmatched names per capture: Sam Morton
+  call-up, matched by 14:30; Steven Lorentz once; "Dylan Larkin" listed under MTL never matched).
+  Watch at evaluation: `source_kind` shifts during the day (11-23: 13 of 14 REPORT at 05:45, 9 of
+  14 LAST_GAME at 08:30). 26 team-games so far. SOG now also depends on this: tonight's PP1,
+  line and linemates close most of the SOG model's gap to the market (P2.44, deployment test);
+  the evaluation should score SOG with the projected units as well as Points.
 
 ### P2.63 Same-team stacked plays and opponent defence (review at month end, 2026-11-20)
 
@@ -5210,6 +5217,30 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     and linemates behind most of its gap; the SOG equivalent is the P2.64 trial data (tonight's
     units) with shift-chart history for training (candidate structure item 3). Scratch check
     `tmp/departure_followup.py`.
+- Deployment as a SOG input, 2026-11-24 (operator: "Yes, test deployment").
+  `backend/nhl/scripts/research_nhl_sog_deployment_input.py` (read-only; output
+  `artifacts/analysis/nhl/sog_deployment_input_2026-11-24/`; deployment from
+  `tmp/points_lines_hist/actual_lines_2023_2026.pkl`, official shift charts to 2026-11-21, 96-99%
+  of rows). Same windows and markets as the departure audit. PREV = V2 + the previous game's
+  PP1, PP share, line number, 5v5 share and linemates' SOG/60; NOW = the same for tonight;
+  NOW_CARD = tonight's PP1, line number and linemates only (what a projected lineup publishes).
+  Poisson x1000 vs V2 recipe on every row; SOG 1.5 two-sided log loss and departure realization:
+  - 2025-26 Oct-Dec (6,230 lines; market 0.6562): V2 0.6601, realization 0.17; PREV +0.19 on all
+    rows, 0.6612; NOW_CARD -8.55 [-10.29, -6.70], 0.6560, realization 0.52 [0.30, 0.70].
+  - 2025-26 Jan-Apr (4,135; market 0.6548): V2 0.6602, 0.03; PREV -1.24 [-2.16, -0.34], 0.6590;
+    NOW_CARD -6.19 [-7.97, -4.42], 0.6553, 0.49 [0.27, 0.72].
+  - Live 2026-10-25..11-16 (2,357; market 0.6513): V2 0.6456, 0.68; PREV -1.60 [-2.85, -0.17],
+    0.6436, 0.78; NOW_CARD -7.48 [-9.85, -4.88], 0.6427, 0.77.
+  - NOW (adds tonight's PP share and 5v5 share) is better again (-10 to -14) but those move with
+    the game's penalties, so not a lineup's information.
+  - Reading: tonight's lineup card is the missing information. With it the 2025-26 model closes
+    90-105% of its log-loss gap to the market, and its departures go from mostly noise to about
+    half real; the previous game's deployment adds only a little. Tonight's values come from the
+    shift charts (in-game changes included), and a projected lineup is less accurate (NHL.com
+    projected units match the actual 53%, top line 77%), so this is an upper bound. Next: P2.64
+    evaluation scores how close Daily Faceoff's PP1 and lines come to the actual, then a SOG
+    candidate trained on actual units and run live on the projected ones (shadow, operator
+    approval).
 - Removal candidates graded daily (implemented 2026-11-08, operator
   request; first deferred the same morning): each watch grades the prior
   slate's Points 0.5 model-side plays on "model likely behind" players at $10
