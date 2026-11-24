@@ -3582,8 +3582,11 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
       no player props. Polymarket US was not checked separately.
     - Betfair Exchange / Sportsbook: in The Odds API under `uk`, `eu`, `au` only; its docs say player
       props are "mainly limited to US sports and US bookmakers". Confirming NHL props there needs one
-      paid event call (about 2 credits per market for uk + eu); not made. Betfair's own API needs an
-      account and application key.
+      paid event call; made 2026-11-24 (operator: "Yes, check Betfair"; 1 credit in all, scratch
+      `tmp/betfair_check/`): VGK-EDM 11-24, bookmakers `betfair_ex_uk,betfair_sb_uk,betfair_ex_eu`,
+      `player_shots_on_goal,player_points` returned no bookmakers (0 credits); `h2h` returned
+      Betfair Sportsbook and Exchange (UK) prices (1 credit). Betfair is in the feed for NHL main
+      lines, not props. Betfair's own API needs an account and application key.
     - Bookmaker (bookmaker.eu): not in The Odds API; no public feed known. LowVig (`us`) is listed.
     - So for NHL props the station's Polymarket and Betfair weights have no counterpart in our data,
       and a rebuilt weighting set would leave them out.
