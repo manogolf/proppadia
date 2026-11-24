@@ -3781,6 +3781,10 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   PuckPedia Hertl, Eichel, Stone, Connelly, Theodore, with Marner on neither unit. Tonight's
   shift chart settles which was right (`research_nhl_dailyfaceoff_accuracy.py`; PuckPedia is not
   captured).
+- Against the starting lineup (2026-11-24, `--against starting`, same 22-24 team-games): Daily
+  Faceoff PP1 96.4%, unit 50.8%, F1 66.7%, linemates 77.0%; NHL.com unit 50.2%, F1 56.9%,
+  linemates 77.5%; previous game's starting units PP1 92.5%, F1 44.4%, linemates 65.5%. Team
+  reports (13): PP1 96.9%, linemates 85.1%.
 
 ### P2.63 Same-team stacked plays and opponent defence (review at month end, 2026-11-20)
 
@@ -5281,6 +5285,29 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     So the realistic gain from projected lineups is small, not most of the gap. Next would be a
     leak-free line definition (the projected or first-shift line, not TOI rank) before any
     shadow.
+  - Starting lineup, 2026-11-24 (operator: "Build the starting lineup version from shift charts
+    and test it"). No source keeps pregame lineup history: NHL.com replaces one daily article;
+    Daily Faceoff and PuckPedia's free page show only today (PuckPedia's `day=` link parameter
+    returns today's lineup for 2025-12-03); the Internet Archive kept Daily Faceoff's VGK page
+    108 times in 2023-2026, a few a month. PuckPedia's paid data service is unasked (operator's
+    decision). `backend/nhl/scripts/build_nhl_starting_lineups_history.py`: the same grouping on
+    the first period's 5v5 time and the team's first 60 PP seconds (under 20 PP seconds in the
+    game: previous game's starting PP1, 4.6% of team-games); `actual_units(ev_until, pp_first)`
+    in `research_nhl_dailyfaceoff_accuracy.py`. Output (git-ignored)
+    `artifacts/analysis/nhl/sog_deployment_input_2026-11-24/starting_lines_2023_2026.pkl`, 152,850
+    player-games. On 11-21: starting unit = full-game unit for 59.5% of players, PP1 98%.
+  - Starting card (PP1, line, linemates) vs V2 recipe, all rows x1000 (Oct-Dec / Jan-Apr / live):
+    -3.47 [-4.57, -2.37] / -2.78 [-3.91, -1.55] / -3.18 [-4.93, -1.53]; parts: line -2.41 /
+    -1.09 / -1.35, PP1 -0.55 / -1.26 / -0.85, linemates about -0.4. SOG 1.5 vs market: 0.6590 /
+    0.6594 / 0.6445 (V2 0.6601 / 0.6602 / 0.6456; market 0.6562 / 0.6548 / 0.6513): closes about
+    28% / 15% of the 2025-26 gap; departure realization 0.26 / 0.13 / 0.73 (V2 0.17 / 0.03 /
+    0.68). Previous game's full deployment: +0.19 / -1.24 / -1.60.
+  - Reading: the coach's starting card is real pregame information worth about -3 x1000 on
+    every row, half of what the full-game card showed (the rest was the night's ice time). It
+    narrows the gap to the market by a sixth to a quarter, not most of it; the market's edge on
+    SOG is mostly elsewhere. It is the best-supported deployment input so far: a SOG candidate
+    trained on starting units and fed Daily Faceoff live would earn part of the -3 (Daily
+    Faceoff vs starting units below).
 - Removal candidates graded daily (implemented 2026-11-08, operator
   request; first deferred the same morning): each watch grades the prior
   slate's Points 0.5 model-side plays on "model likely behind" players at $10

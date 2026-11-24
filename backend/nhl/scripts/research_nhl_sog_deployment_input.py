@@ -20,6 +20,8 @@ linemates' SOG/60 (their V2 `sog60_20`, strict prior).
   NOW_CARD  A + tonight's PP1, line number and linemates only: the upper bound of a perfect
         projected lineup with PP units (what Daily Faceoff publishes)
   NOW_PP1, NOW_LINE, NOW_MATES  A + one part of tonight's card; PREV_PP1  A + last game's PP1
+  START_*  the same parts from the starting lineup (first-period 5v5 lines, first 60 PP seconds), which
+        leaves out the night's benchings, injuries and game script
 
 Windows as in the departure audit: 2025-26 fold A (fit 2024-25, score to 2025-12) and fold B
 (score 2026-01..04) with the 7 pm ET books' median no-vig; 2026-27 live (fit both seasons) with
@@ -55,7 +57,21 @@ CARD = ["pp1", "unit_no", "mate_sog60"]   # what a projected lineup publishes (P
 SETS = {"A": FEATURES, "PREV": FEATURES + PREV, "NOW": FEATURES + DEPLOY, "NOW_CARD": FEATURES + CARD,
         # the card's parts, one at a time (operator 2026-11-24: "split the gain")
         "NOW_PP1": FEATURES + ["pp1"], "NOW_LINE": FEATURES + ["unit_no"], "NOW_MATES": FEATURES + ["mate_sog60"],
-        "PREV_PP1": FEATURES + ["pp1_prev"]}
+        "PREV_PP1": FEATURES + ["pp1_prev"],
+        # starting lineup (operator 2026-11-24: "Build the starting lineup version from shift charts and test
+        # it"): first-period 5v5 lines and the first 60 PP seconds, `build_nhl_starting_lineups_history.py`
+        "START_CARD": FEATURES + ["pp1_start", "unit_no_start", "mate_sog60_start"],
+        "START_PP1": FEATURES + ["pp1_start"], "START_LINE": FEATURES + ["unit_no_start"],
+        "START_MATES": FEATURES + ["mate_sog60_start"]}
+STARTING = OUT / "starting_lines_2023_2026.pkl"
+
+
+def _mate_rate(d: pd.DataFrame, frame: pd.DataFrame) -> pd.Series:
+    rate = frame.set_index(KEYS).sog60_20
+    mates = d[["game_id", "player_id", "mates"]].explode("mates").dropna()
+    mates["mate"] = mates.mates.astype("int64")
+    mates["r"] = rate.reindex(pd.MultiIndex.from_arrays([mates.game_id, mates.mate])).to_numpy()
+    return mates.groupby(KEYS).r.mean().rename("mate_sog60")
 
 
 def deployment(frame: pd.DataFrame) -> pd.DataFrame:
@@ -74,7 +90,11 @@ def deployment(frame: pd.DataFrame) -> pd.DataFrame:
     for c in DEPLOY:
         d[f"{c}_prev"] = d.groupby("player_id")[c].shift(1)
     f = frame.merge(d[KEYS + DEPLOY + PREV], on=KEYS, how="left")
-    return f
+    st = pd.read_pickle(STARTING).astype({"game_id": "int64", "player_id": "int64"})
+    st["pp1_start"] = st.pp1.astype(float)
+    st["unit_no_start"] = pd.to_numeric(st.unit.astype(str).str[1:], errors="coerce")
+    st = st.merge(_mate_rate(st, frame).rename("mate_sog60_start").reset_index(), on=KEYS, how="left")
+    return f.merge(st[KEYS + ["pp1_start", "unit_no_start", "mate_sog60_start"]], on=KEYS, how="left")
 
 
 def realization(g: pd.DataFrame, p: str) -> dict:

@@ -19,7 +19,7 @@ Scores per team-game: PP1 players right (of the actual five), skaters on the rig
 F1 players projected on F1, actual linemates projected on the same unit, projected skaters who
 dressed. Split by Daily Faceoff's source (team report vs "Last Game" copy).
 
-    ./bin/python backend/nhl/scripts/research_nhl_dailyfaceoff_accuracy.py --start 2026-11-22 --end 2026-11-23
+    ./bin/python backend/nhl/scripts/research_nhl_dailyfaceoff_accuracy.py --start 2026-11-22 --end 2026-11-23 [--against starting]
 """
 from __future__ import annotations
 
@@ -78,8 +78,15 @@ def _units(O: np.ndarray, toi: np.ndarray, k: int) -> dict:
     return res
 
 
-def actual_units(shifts: pd.DataFrame, pos: dict) -> pd.DataFrame:
-    """Per player-game: unit (F1..F4, D1..D3), PP seconds and PP1, from shift charts."""
+def actual_units(shifts: pd.DataFrame, pos: dict, *, ev_until: int | None = None,
+                 pp_first: int | None = None) -> pd.DataFrame:
+    """Per player-game: unit (F1..F4, D1..D3), PP seconds and PP1, from shift charts.
+
+    Whole game by default (the training-history rules). ``ev_until`` limits the 5v5 time used to
+    group and rank units to the first ``ev_until`` seconds of the game; ``pp_first`` limits PP time
+    to the team's first ``pp_first`` power-play seconds. Together they give the starting lineup:
+    the coach's card at puck drop, before benchings, injuries and game script change it.
+    """
     out = []
     for gid, g in shifts.groupby("game_id"):
         T, teams = int(g.end.max()) + 1, g.team_id.unique()
@@ -103,6 +110,10 @@ def actual_units(shifts: pd.DataFrame, pos: dict) -> pd.DataFrame:
             sk, osk = M[~isg].sum(axis=0), OM[~oisg].sum(axis=0)
             both = (gk[tid] > 0) & (gk[opp] > 0)
             ev5, pp = both & (sk == 5) & (osk == 5), both & (sk > osk) & (sk >= 4) & (osk >= 3)
+            if ev_until is not None:
+                ev5 = ev5 & (np.arange(T) < ev_until)
+            if pp_first is not None:
+                pp = pp & (np.cumsum(pp) <= pp_first)
             Ms, sids = M[~isg], ids[~isg]
             isd = np.array([pos.get(p) == "D" for p in sids])
             E = Ms * ev5
@@ -120,8 +131,12 @@ def actual_units(shifts: pd.DataFrame, pos: dict) -> pd.DataFrame:
                     unit[idx[i]] = pre + str(int(rank[u]))
             pprank = pd.Series(ppt).rank(ascending=False, method="first").to_numpy()
             for i, p in enumerate(sids):
-                out.append((gid, int(tid), int(p), unit[i], float(ppt[i]), bool(ppt[i] > 0 and pprank[i] <= 5)))
-    return pd.DataFrame(out, columns=["game_id", "team_id", "player_id", "unit", "pp_sec", "pp1"])
+                same = np.where(isd == isd[i])[0]
+                same = same[same != i]
+                mates = [int(sids[j]) for j in same[np.argsort(-O5[i, same])][:1 if isd[i] else 2]]
+                out.append((gid, int(tid), int(p), unit[i], float(ppt[i]), bool(ppt[i] > 0 and pprank[i] <= 5),
+                            float(pp.sum()), mates))
+    return pd.DataFrame(out, columns=["game_id", "team_id", "player_id", "unit", "pp_sec", "pp1", "team_pp_sec", "mates"])
 
 
 def captures(kind: str, start: str, end: str) -> pd.DataFrame:
@@ -167,9 +182,11 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--start", required=True)
     ap.add_argument("--end", required=True)
+    ap.add_argument("--against", choices=("full", "starting"), default="full",
+                    help="full game units, or the starting lineup (first-period 5v5, first 60 PP seconds)")
     args = ap.parse_args()
     games, shifts, pos = pull(args.start, args.end)
-    act = actual_units(shifts, pos)
+    act = actual_units(shifts, pos, **({"ev_until": 1200, "pp_first": 60} if args.against == "starting" else {}))
     games["start_utc"] = pd.to_datetime(games.start_utc, utc=True)
     games = games.sort_values(["start_utc", "game_id"])
     tg = pd.concat([games.rename(columns={"home_id": "team_id", "home": "team_code"}).assign(opp=games.away),
@@ -197,7 +214,7 @@ def main() -> int:
                              "hours_before": np.nan, "last_before_start": True, "source": "PREVIOUS_GAME", **score(prev, a)})
     t = pd.DataFrame(rows)
     OUT.mkdir(parents=True, exist_ok=True)
-    tag = f"{args.start}_{args.end}"
+    tag = f"{args.start}_{args.end}" + ("_vs_starting" if args.against == "starting" else "")
     t.to_csv(OUT / f"team_games_{tag}.csv", index=False)
     m = ["pp1_right", "right_unit", "f1_on_f1", "linemates_together", "dressed"]
     last = t[t.last_before_start]
