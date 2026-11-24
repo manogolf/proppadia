@@ -116,6 +116,45 @@ def model_rows() -> pd.DataFrame:
     return pd.concat(rows, ignore_index=True)
 
 
+def price_plays(m: pd.DataFrame, q: pd.DataFrame, hold_cap: float | None = None) -> pd.DataFrame:
+    """Price model rows (lane, player_id, game_date, line, side, model_p, won) at the operator's best book.
+
+    Adds the play's book and decimal price, the market fair excluding that book (median no-vig of the
+    other books quoting both sides, 2 or more), whether the play's own book quotes both sides, the
+    market's and the model's value of the price, and the profit of one unit. ``hold_cap`` drops pairs
+    summing above it from the market fair (exchange placeholders, P2.61); None keeps every pair (P2.55).
+    """
+    two = q.pivot_table(index=["game_date", "market", "who", "point", "bookmaker"], columns="outcome",
+                        values="price", aggfunc="last").dropna().reset_index()
+    two["p_over"] = (1 / dec(two.Over)) / (1 / dec(two.Over) + 1 / dec(two.Under))
+    if hold_cap is not None:
+        two = two[(1 / dec(two.Over) + 1 / dec(two.Under)) <= hold_cap]
+    side_q = q[q.bookmaker.isin(MY_BOOKS)].assign(decimal=lambda x: dec(x.price))
+    best = side_q.sort_values("decimal").groupby(["game_date", "market", "who", "point", "outcome"]).tail(1)
+    nm = names()
+    m = m.copy()
+    m["who"] = m.player_id.map(nm).map(norm)
+    m["market"] = m.lane.map(MARKETS)
+    m = m.merge(best[["game_date", "market", "who", "point", "outcome", "decimal", "bookmaker"]]
+                .rename(columns={"point": "line", "outcome": "side"}), on=["game_date", "market", "who", "line", "side"])
+    fair = []
+    for r in m[["game_date", "market", "who", "line", "bookmaker"]].drop_duplicates().itertuples(index=False):
+        x = two[(two.game_date == r.game_date) & (two.market == r.market) & (two.who == r.who) & (two.point == r.line)]
+        others = x[x.bookmaker != r.bookmaker]
+        fair.append((*r, others.p_over.median() if len(others) else np.nan, others.bookmaker.nunique(),
+                     bool((x.bookmaker == r.bookmaker).any())))
+    fair = pd.DataFrame(fair, columns=["game_date", "market", "who", "line", "bookmaker", "mkt_over", "n_books", "own_book_two_sided"])
+    m = m.merge(fair, on=["game_date", "market", "who", "line", "bookmaker"])
+    m = m[m.n_books >= 2].copy()
+    m["mkt_p"] = np.where(m.side == "Over", m.mkt_over, 1 - m.mkt_over)
+    m["implied"] = 1 / m.decimal
+    m["edge"] = m.model_p - m.implied
+    m["mkt_ev"] = m.mkt_p * m.decimal - 1          # value of the price by the market's own number
+    m["model_ev"] = m.model_p * m.decimal - 1      # value of the price by the model's number
+    m["profit"] = np.where(m.won, m.decimal - 1, -1.0)
+    return m
+
+
 def main() -> int:
     import argparse
     ap = argparse.ArgumentParser()
@@ -127,31 +166,7 @@ def main() -> int:
         OUT = OUT.parent / f"{OUT.name}_{args.market_time}"
     OUT.mkdir(parents=True, exist_ok=True)
     q = quotes(args.market_time)
-    two = q.pivot_table(index=["game_date", "market", "who", "point", "bookmaker"], columns="outcome",
-                        values="price", aggfunc="last").dropna().reset_index()
-    two["p_over"] = (1 / dec(two.Over)) / (1 / dec(two.Over) + 1 / dec(two.Under))
-    side_q = q[q.bookmaker.isin(MY_BOOKS)].assign(decimal=lambda x: dec(x.price))
-    best = side_q.sort_values("decimal").groupby(["game_date", "market", "who", "point", "outcome"]).tail(1)
-    m = model_rows()
-    nm = names()
-    m["who"] = m.player_id.map(nm).map(norm)
-    m["market"] = m.lane.map(MARKETS)
-    m = m.merge(best[["game_date", "market", "who", "point", "outcome", "decimal", "bookmaker"]]
-                .rename(columns={"point": "line", "outcome": "side"}), on=["game_date", "market", "who", "line", "side"])
-    # market fair excluding the play's own book
-    fair = []
-    for r in m[["game_date", "market", "who", "line", "bookmaker"]].drop_duplicates().itertuples(index=False):
-        x = two[(two.game_date == r.game_date) & (two.market == r.market) & (two.who == r.who)
-                & (two.point == r.line) & (two.bookmaker != r.bookmaker)]
-        fair.append((*r, x.p_over.median() if len(x) else np.nan, x.bookmaker.nunique()))
-    fair = pd.DataFrame(fair, columns=["game_date", "market", "who", "line", "bookmaker", "mkt_over", "n_books"])
-    m = m.merge(fair, on=["game_date", "market", "who", "line", "bookmaker"])
-    m = m[m.n_books >= 2].copy()
-    m["mkt_p"] = np.where(m.side == "Over", m.mkt_over, 1 - m.mkt_over)
-    m["implied"] = 1 / m.decimal
-    m["edge"] = m.model_p - m.implied
-    m["mkt_ev"] = m.mkt_p * m.decimal - 1          # value of the price by the market's own number
-    m["profit"] = np.where(m.won, m.decimal - 1, -1.0)
+    m = price_plays(model_rows(), q)
     m["qualified"] = False
     for (lane, line, side), (lo, hi, plo, phi) in FILTERS.items():
         k = (m.lane == lane) & (m.line == line) & (m.side == side)

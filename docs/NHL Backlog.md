@@ -3526,7 +3526,9 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
 - Plays (reused unchanged from P2.55, `research_nhl_qualified_plays_vs_market.py`): SOG 1.5 / 2.5 /
   3.5 and Points 0.5 / 1.5, Over and Under; price = best of BetOnline, Novig, Kalshi, Pinnacle in the
   last observation at or before 1 PM PT and 30+ minutes before the start; market fair = median
-  proportional no-vig of the other books quoting both sides (2 or more).
+  proportional no-vig of the other books quoting both sides (2 or more), dropping pairs that sum
+  above `two_sided_lines.HOLD_CAP` (exchange placeholders, P2.61; added before running, as the P2.62
+  study did -- P2.55 predates the fix).
 - Models, current production only, versions kept apart: SOG `NHL_SOG_COUNT_HGB_V2` and Points
   `2f0824cf`, each slate's own production predictions, slates 2026-11-16..11-23 (window A); and SOG V2
   rescored 2026-10-25..11-14 (P2.51 live rows; window B, reported separately).
