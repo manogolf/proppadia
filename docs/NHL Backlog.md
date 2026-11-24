@@ -3546,6 +3546,26 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
 - Reading rule (fixed): measurement only. A cell is a candidate only if PRICE EDGE x AGREE wins above
   its market fair and above PRICE EDGE x DISAGREE; any rule is then confirmed forward from 2026-11-25
   to the 2026-12-07 review before use. No filter, calibration or model change from this study alone.
+- Results 2026-11-24 (`backend/nhl/scripts/research_nhl_topdown_agreement.py`, read-only; output
+  `artifacts/analysis/nhl/topdown_agreement_2026-11-24/`). Window A: 7 graded slates, 5,932 priced
+  plays (Points 3,694, SOG 2,238); window B: 21 slates, 5,519 SOG plays.
+  - Parity, win rate of the side each favors on every player-line (operator: "it doesn't need to win
+    on the same side as the market just overall win rate"), model vs market: A Points 0.5 59.6 vs 59.0
+    (972 lines), Points 1.5 82.8 vs 82.8, SOG 1.5 54.6 vs 55.4 (630), 2.5 58.8 vs 60.6, 3.5 67.3 vs
+    68.3; B SOG 1.5 54.9 vs 55.6 (1,546), 2.5 57.7 vs 58.5, 3.5 61.5 vs 58.6. Points is at parity;
+    SOG is within about 1-2 points below. Same side on 80-100% of lines; where they differ the model's
+    side won 52.3% (Points 0.5, 130) and 48.0% (SOG 1.5, 127).
+  - Top-down cells (won / market fair / ROI at price): A PRICE EDGE x AGREE 221 plays 33.0 / 40.7 /
+    -17.1% (z -2.39), x DISAGREE 547 26.0 / 27.1 / +1.4%; B PRICE EDGE x AGREE 375 44.5 / 47.4 / -1.6%
+    (z -1.1), x DISAGREE 586 42.2 / 45.0 / -1.7% (z -1.4). Own-book-two-sided level the same. THIN and
+    NONE cells win at about their market fair, below the price.
+  - Reading (rule fixed before running): no candidate. A price better than the other books' median
+    wins less than that median says, in both windows: the outlying price is more often right than the
+    consensus of the others. Model agreement does not lift it (A: below DISAGREE's z; B: equal). The
+    "price edge" plays are mostly longer prices (implied about 38-45%).
+  - Open, not run (would need its own pre-registration): a sharper reference than the all-book median
+    (Pinnacle alone, or exchanges), and timing (price vs the closing consensus, i.e. CLV) -- the
+    station's CLV fields measure the latter.
 
 ### P2.65 Novig order books and taker flow (trial, 2026-11-22 to 2026-12-31)
 - Operator 2026-11-22: a claim that Novig is backed by syndicates and a side "unproportionally
