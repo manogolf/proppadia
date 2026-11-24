@@ -3573,6 +3573,20 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     selection more important than ever". Next top-down test, if run: rebuild the operator's prop
     weighting sets (weights from the operator; Polymarket is not in our captures) and report by edge
     band (0-1, 1-2, 2-3, 3-5, 5%+), pre-registered.
+  - Sharp books we do not capture for props (operator 2026-11-24: Polymarket, Betfair Exchange,
+    Betfair Sportsbook, Bookmaker), checked 2026-11-24 without spending credits:
+    - Polymarket: in The Odds API (`us_ex`: `polymarket`, `polymarket_us`), which our captures already
+      request (`odds_regions.NHL_ODDS_REGIONS` = us, us2, us_ex). It appears in 224 November captures,
+      for NHL `h2h` and `totals` only, never props. Polymarket's own public API (gamma) lists NHL game
+      events with moneyline, spreads and game totals (VGK-EDM 11-24: 15 markets) and season futures --
+      no player props. Polymarket US was not checked separately.
+    - Betfair Exchange / Sportsbook: in The Odds API under `uk`, `eu`, `au` only; its docs say player
+      props are "mainly limited to US sports and US bookmakers". Confirming NHL props there needs one
+      paid event call (about 2 credits per market for uk + eu); not made. Betfair's own API needs an
+      account and application key.
+    - Bookmaker (bookmaker.eu): not in The Odds API; no public feed known. LowVig (`us`) is listed.
+    - So for NHL props the station's Polymarket and Betfair weights have no counterpart in our data,
+      and a rebuilt weighting set would leave them out.
 
 ### P2.65 Novig order books and taker flow (trial, 2026-11-22 to 2026-12-31)
 - Operator 2026-11-22: a claim that Novig is backed by syndicates and a side "unproportionally
