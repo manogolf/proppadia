@@ -4,7 +4,14 @@ Shadow arms beside production SOG (`NHL_SOG_COUNT_HGB_V2`): V2's own inputs and 
 
 - ``SOG_PPU``      the PP unit (``pp1_last_game``, ``pp1_share_last5``, ``pp_rank_last_game``);
 - ``SOG_TOT_PPU``  the PP unit and the morning game lines (``team_implied_goals``, ``game_total``,
-                   ``team_win_p``).
+                   ``team_win_p``);
+- ``SOG_CARD_TOT`` (operator 2026-11-24, "Build candidate anyway"; P2.44) tonight's lineup card
+                   (``pp1_start``, ``unit_no_start``, ``mate_sog60_start``) and the morning game lines.
+                   Trained on the starting lineup from shift charts (first-period 5v5 lines, first 60
+                   PP seconds); live from the latest Daily Faceoff capture before the run (PP1, line or
+                   pair number, linemates' ``sog60_20`` from the run's V2 inputs). First slate 2026-11-23
+                   (the first slate whose runs follow a Daily Faceoff capture); a run with no capture
+                   before it is left for a later run.
 
 Both inputs are built exactly as for the Points candidate shadows (`points_candidate_shadows`:
 PP unit from the capture's skater logs with the frozen previous-season tail; game lines from the
@@ -39,7 +46,11 @@ OUTPUT_ROOT = ROOT / "artifacts/operational/nhl/sog_candidate_shadows"
 SCHEMA = "NHL_SOG_CANDIDATE_SHADOW_V1"
 KEYS = ["game_id", "player_id"]
 PPU, TOT = pcs.PPU, pcs.TOT
-ARM_INPUTS = {"SOG_PPU": PPU, "SOG_TOT_PPU": TOT + PPU}
+CARD = ["pp1_start", "unit_no_start", "mate_sog60_start"]
+ARM_INPUTS = {"SOG_PPU": PPU, "SOG_TOT_PPU": TOT + PPU, "SOG_CARD_TOT": TOT + CARD}
+ARM_FIRST_SLATE = {"SOG_CARD_TOT": "2026-11-23"}
+DFO_ROOT = ROOT / "artifacts/operational/nhl/projected_lineups/dailyfaceoff"
+SKATER_UNITS = ("F1", "F2", "F3", "F4", "D1", "D2", "D3")
 LINES = (1.5, 2.5, 3.5)
 
 
@@ -65,6 +76,52 @@ def v2_inputs(run_dir: Path) -> pd.DataFrame:
     return f
 
 
+def dailyfaceoff_observation(slate_date: str, now: pd.Timestamp | None = None) -> Path | None:
+    """The latest Daily Faceoff capture of the slate taken at or before ``now`` (any time if None)."""
+    caps = []
+    for d in sorted((DFO_ROOT / f"season={pcs.season_of(slate_date)}" / f"slate_date={slate_date}").glob("observation=*")):
+        stamp = pd.Timestamp(d.name.split("=", 1)[1][:15], tz="UTC")
+        if (d / "lineups.csv").is_file() and (now is None or stamp <= now):
+            caps.append(d)
+    return caps[-1] if caps else None
+
+
+def card_inputs(frame: pd.DataFrame, lineups: pd.DataFrame | None) -> pd.DataFrame:
+    """Tonight's card per player from a projected lineup: PP1 (0/1), line or pair number, linemates' sog60_20.
+
+    Teams without a projection stay missing; a projected team's player who is not on PP1 gets 0, and one
+    not on a line or pair (scratch, extra) has no line number or linemates.
+    """
+    out = frame[KEYS + ["team_id"]].copy()
+    out["pp1_start"] = np.nan
+    out["unit_no_start"] = np.nan
+    out["mate_sog60_start"] = np.nan
+    if lineups is None or lineups.empty:
+        return out[KEYS + CARD]
+    lu = lineups[lineups.player_id.notna()].astype({"player_id": "int64"})
+    teams = frame.groupby("team_id").player_id.apply(set)
+    covered = {t for t, ids in teams.items() if set(lu.player_id) & ids}
+    pp1 = set(lu.player_id[lu.unit.eq("PP1")])
+    units = lu[lu.unit.isin(SKATER_UNITS)].drop_duplicates("player_id")
+    unit_of = dict(zip(units.player_id, units.unit))
+    rate = dict(zip(frame.player_id, frame.sog60_20))
+    team_of = dict(zip(frame.player_id, frame.team_id))
+    members: dict = {}
+    for pid, u in unit_of.items():
+        members.setdefault((team_of.get(pid), u), []).append(pid)
+    in_team = out.team_id.isin(covered)
+    out.loc[in_team, "pp1_start"] = out.player_id[in_team].isin(pp1).astype(float)
+    u = out.player_id.map(unit_of)
+    out["unit_no_start"] = pd.to_numeric(u.str[1:], errors="coerce").where(in_team)
+    mates = []
+    for pid, t, unit in zip(out.player_id, out.team_id, u):
+        ids = [m for m in members.get((t, unit), []) if m != pid] if isinstance(unit, str) else []
+        vals = [rate.get(m) for m in ids if rate.get(m) is not None and np.isfinite(rate.get(m))]
+        mates.append(float(np.mean(vals)) if vals else np.nan)
+    out["mate_sog60_start"] = np.where(in_team, mates, np.nan)
+    return out[KEYS + CARD]
+
+
 def capture_inputs(run_dir: Path, capture_dir: Path, slate_date: str, now: pd.Timestamp | None = None
                    ) -> tuple[pd.DataFrame, dict]:
     """V2 inputs of the run plus the PP unit and game lines from the same run's Points capture."""
@@ -82,9 +139,13 @@ def capture_inputs(run_dir: Path, capture_dir: Path, slate_date: str, now: pd.Ti
     obs = pcs.morning_observation(slate_date, now)
     lines = pcs.game_line_inputs(games, obs)
     frame = frame.merge(lines, on=["game_id", "team_id"], how="left", validate="many_to_one")
+    dfo = dailyfaceoff_observation(slate_date, now)
+    lineups = pd.read_csv(dfo / "lineups.csv") if dfo else None
+    frame = frame.merge(card_inputs(frame, lineups), on=KEYS, how="left", validate="one_to_one")
     meta = {"odds_observation": str(obs.relative_to(ROOT)) if obs else None,
+            "dailyfaceoff_observation": str(dfo.relative_to(ROOT)) if dfo else None,
             "games_with_lines": int(lines.game_id.nunique()), "games": int(games.game_id.nunique()),
-            "coverage": {c: float(frame[c].notna().mean()) for c in PPU + TOT}}
+            "coverage": {c: float(frame[c].notna().mean()) for c in PPU + TOT + CARD}}
     return frame, meta
 
 
@@ -119,7 +180,8 @@ def score_run(capture_dir: Path, slate_date: str, *, runs_root: Path = RUNS_ROOT
     if not (run_dir / "sog_hgb_features.csv").is_file():
         return {"status": "SKIPPED_NO_V2_FEATURES", "run_id": run_id}
     todo = [a for a in arms(contract_root)
-            if not (output_dir(slate_date, run_id, a.name.split("=", 1)[1], output_root) / "summary.json").is_file()]
+            if slate_date >= ARM_FIRST_SLATE.get(a.name.split("=", 1)[1], "")
+            and not (output_dir(slate_date, run_id, a.name.split("=", 1)[1], output_root) / "summary.json").is_file()]
     if not todo:
         return {"status": "EXISTS", "run_id": run_id}
     stamp = pd.Timestamp(re.search(r"captured_at=(\d{8}T\d{6})", str(capture_dir)).group(1), tz="UTC")
@@ -131,7 +193,9 @@ def score_run(capture_dir: Path, slate_date: str, *, runs_root: Path = RUNS_ROOT
         missing = sorted(set(contract["feature_columns"]) - set(frame.columns))
         if missing:
             return {"status": "SKIPPED_INPUTS_MISSING", "missing": missing, "run_id": run_id}
-        preds = score(frame, model, contract["feature_columns"]).merge(frame[KEYS + PPU + TOT], on=KEYS, how="left")
+        if set(CARD) & set(contract["feature_columns"]) and meta["dailyfaceoff_observation"] is None:
+            continue   # no projected lineup before this run: the card arm waits for a run that has one
+        preds = score(frame, model, contract["feature_columns"]).merge(frame[KEYS + PPU + TOT + CARD], on=KEYS, how="left")
         out = output_dir(slate_date, run_id, name, output_root)
         out.mkdir(parents=True, exist_ok=False)
         preds.to_csv(out / "predictions.csv", index=False, float_format="%.10g")
@@ -145,6 +209,8 @@ def score_run(capture_dir: Path, slate_date: str, *, runs_root: Path = RUNS_ROOT
                    "production_unchanged": True, "database_writes": 0}
         (out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
         scored.append(name)
+    if not scored:
+        return {"status": "WAITING_FOR_LINEUP", "run_id": run_id}
     return {"status": "SCORED", "arms": scored, "rows": int(len(frame)), "run_id": run_id}
 
 

@@ -4,8 +4,13 @@
 Arms (V2 recipe and hyperparameters, `sog_hgb_features.BASE_KW`, no calibration), trained on V2's own
 frozen training frame (2024-25 + 2025-26, `frozen_2026-11-15/training_frame.csv.gz`) plus:
 
-  SOG_PPU      PP unit
-  SOG_TOT_PPU  morning game lines + PP unit
+  SOG_PPU       PP unit
+  SOG_TOT_PPU   morning game lines + PP unit
+  SOG_CARD_TOT  morning game lines + the starting lineup card (operator 2026-11-24, "Build candidate
+                anyway"): PP1 in the first 60 PP seconds, line or pair number from first-period 5v5
+                time, linemates' sog60_20 (`build_nhl_starting_lineups_history.py`, P2.44)
+
+Only arms without a contract are frozen; existing arms are left as they are.
 
 Training inputs are the research builders' (the same files the Points candidate arms were frozen
 on and the P2.60 research used). Checks before writing, else no arm is written:
@@ -41,6 +46,10 @@ V2_ID, V2_CONTRACT, V2_SHA = MODEL_VERSIONS["V2"]
 V2_DIR = V2_CONTRACT.parent
 PPU_INPUTS = ROOT / "artifacts/analysis/nhl/points_ppunit_game_scoring_2026-11-16/inputs.csv.gz"
 TOT_DIR = ROOT / "artifacts/analysis/nhl/points_game_totals_2026-11-16"
+STARTING = ROOT / "artifacts/analysis/nhl/sog_deployment_input_2026-11-24/starting_lines_2023_2026.pkl"
+APPROVED = {"SOG_PPU": "operator 2026-11-20 (\"SOG PP-unit shadow\")",
+            "SOG_TOT_PPU": "operator 2026-11-20 (\"SOG PP-unit shadow\")",
+            "SOG_CARD_TOT": "operator 2026-11-24 (\"Build candidate anyway\")"}
 KEYS = ["game_id", "player_id"]
 PARITY_DAY = "2026-11-15"
 FIRST_CORRECTED_CAPTURE = "20261115T200000"
@@ -51,6 +60,18 @@ def research_inputs() -> pd.DataFrame:
     team = pd.read_csv(TOT_DIR / "player_team.csv.gz")
     gi = pd.read_csv(TOT_DIR / "game_inputs.csv.gz")
     return team.merge(gi, on=["game_id", "team_id"], how="left").merge(pp, on=KEYS, how="outer")[KEYS + shadow.TOT + shadow.PPU]
+
+
+def card_inputs(frame: pd.DataFrame) -> pd.DataFrame:
+    """Training card from the shift-chart starting lineup; linemates' rate = their sog60_20 in the V2 frame."""
+    st = pd.read_pickle(STARTING).astype({"game_id": "int64", "player_id": "int64"})
+    st["pp1_start"] = st.pp1.astype(float)
+    st["unit_no_start"] = pd.to_numeric(st.unit.astype(str).str[1:], errors="coerce")
+    rate = frame.astype({"game_id": "int64", "player_id": "int64"}).set_index(KEYS).sog60_20
+    mates = st[KEYS + ["mates"]].explode("mates").dropna()
+    mates["r"] = rate.reindex(pd.MultiIndex.from_arrays([mates.game_id, mates.mates.astype("int64")])).to_numpy()
+    st = st.merge(mates.groupby(KEYS).r.mean().rename("mate_sog60_start").reset_index(), on=KEYS, how="left")
+    return st[KEYS + shadow.CARD]
 
 
 def v2_frame() -> tuple[pd.DataFrame, dict]:
@@ -102,7 +123,8 @@ def main() -> int:
     if not np.array_equal(fit(frame, FEATURES).predict(x), v2_model.predict(x)):
         raise SystemExit("SOG_CANDIDATE_V2_REFIT_DIFFERS")
     train = frame.merge(research_inputs(), on=KEYS, how="left", validate="one_to_one")
-    coverage = {c: float(train[c].notna().mean()) for c in shadow.PPU + shadow.TOT}
+    train = train.merge(card_inputs(frame), on=KEYS, how="left", validate="one_to_one")
+    coverage = {c: float(train[c].notna().mean()) for c in shadow.PPU + shadow.TOT + shadow.CARD}
     check = parity()
     ok = (check["rows_compared"] >= 150 and all(check[f"{c}_equal_share"] >= 0.99 for c in shadow.PPU)
           and all((check[f"{c}_within_0_01_share"] or 0) >= 0.99 for c in shadow.TOT))
@@ -111,6 +133,9 @@ def main() -> int:
     for name, added in shadow.ARM_INPUTS.items():
         columns = FEATURES + added
         d = shadow.CONTRACT_ROOT / f"arm={name}"
+        if (d / "contract.json").is_file():
+            print(name, "exists; left as is")
+            continue
         d.mkdir(parents=True, exist_ok=False)
         first, second = fit(train, columns), fit(train.copy(), columns)
         art = f"nhl_sog_candidate_{name.lower()}.joblib"
@@ -121,7 +146,7 @@ def main() -> int:
             raise SystemExit(f"SOG_CANDIDATE_NOT_REPRODUCIBLE:{name}")
         contract = {
             "schema_version": "NHL_SOG_CANDIDATE_SHADOW_CONTRACT_V1", "arm": name, "role": "SHADOW",
-            "production_unchanged": True, "approved": "operator 2026-11-20 (\"SOG PP-unit shadow\")",
+            "production_unchanged": True, "approved": APPROVED[name], "first_slate": shadow.ARM_FIRST_SLATE.get(name),
             "feature_columns": columns, "added_inputs": added, "hyperparameters": BASE_KW,
             "distribution": "Poisson", "calibration_layer": "NONE",
             "training_frame": str((V2_DIR / v2["training_frame_file"]).relative_to(ROOT)),
@@ -135,11 +160,13 @@ def main() -> int:
             "input_module_sha256": pcs.sha256(ROOT / "backend/nhl/sog_candidate_shadows.py"),
             "research_inputs": {"pp_unit": str(PPU_INPUTS.relative_to(ROOT)), "pp_unit_sha256": pcs.sha256(PPU_INPUTS),
                                 "game_lines": str((TOT_DIR / "game_inputs.csv.gz").relative_to(ROOT)),
-                                "game_lines_sha256": pcs.sha256(TOT_DIR / "game_inputs.csv.gz")},
+                                "game_lines_sha256": pcs.sha256(TOT_DIR / "game_inputs.csv.gz"),
+                                **({"starting_lineups": str(STARTING.relative_to(ROOT)), "starting_lineups_sha256": pcs.sha256(STARTING)}
+                                   if any(c in added for c in shadow.CARD) else {})},
             "prior_season_pp_units": {"path": str(pcs.PRIOR_SEASON_PP.relative_to(ROOT)),
                                       "sha256": pcs.sha256(pcs.PRIOR_SEASON_PP)},
             "reproducibility": {"refit_runs": 2, "status": "PASS", "scored_rows": int(len(train))},
-            "live_parity": check, "evidence": "NHL Backlog P2.60",
+            "live_parity": check, "evidence": "NHL Backlog P2.44" if name == "SOG_CARD_TOT" else "NHL Backlog P2.60",
         }
         contract["model_identity_sha256"] = identity(contract)
         (d / "contract.json").write_text(json.dumps(contract, indent=2) + "\n")

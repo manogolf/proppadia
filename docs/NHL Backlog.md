@@ -5405,6 +5405,18 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     the other half remains. A SOG candidate would be V2 + starting card + totals, trained on
     starting units and morning lines, fed Daily Faceoff and the morning capture live (route A
     shadow, operator approval).
+  - Shadow built 2026-11-24 (operator: "Build candidate anyway", after noting parity models
+    did not beat the market through the station search -- Points P2.55 -- and that top-down may be
+    the better route). Third arm `SOG_CARD_TOT` (`c57eed4e…`) in `backend/nhl/sog_candidate_shadows.py`:
+    V2 frame + morning lines + starting card; live card from the latest Daily Faceoff capture before
+    the run (`card_inputs`, `dailyfaceoff_observation`); runs without a capture wait
+    (`WAITING_FOR_LINEUP`). First slate 2026-11-23 (11-23, 11-24 scored retrospectively); the grader
+    now grades each arm on its own slates. Live coverage: card 77-80% of the run's rows (the run
+    lists about 45 players a game, Daily Faceoff the dressed 36), lines 100%. First grade, 11-23
+    only (252 player-games): x1000 vs V2 -1.72 / -2.40 / -2.04 at 1.5 / 2.5 / 3.5 (one slate; no
+    two-sided rows yet). Review with the other arms at the month-end grades and the 4-week route A
+    evaluation; no promotion without operator approval. Open (operator's point): top-down (book
+    prices vs the sharp consensus) is unscoped in the repo.
 - Removal candidates graded daily (implemented 2026-11-08, operator
   request; first deferred the same morning): each watch grades the prior
   slate's Points 0.5 model-side plays on "model likely behind" players at $10

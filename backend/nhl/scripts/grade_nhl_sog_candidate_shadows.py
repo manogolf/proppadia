@@ -37,7 +37,7 @@ def log_loss(p: np.ndarray, y: np.ndarray) -> np.ndarray:
 
 def slate_rows(day: str) -> pd.DataFrame:
     stamp = lambda c: pd.Timestamp(re.search(r"captured_at=(\d{8}T\d{6})", str(c)).group(1), tz="UTC")  # noqa: E731
-    names = [a.name.split("=", 1)[1] for a in shadow.arms()]
+    names = [n for n in (a.name.split("=", 1)[1] for a in shadow.arms()) if day >= shadow.ARM_FIRST_SLATE.get(n, "")]
     caps = [c for c in shadow.runs_for(day)
             if all((shadow.output_dir(day, shadow.run_id_of(c), n) / "predictions.csv").is_file() for n in names)]
     if not caps:
@@ -91,25 +91,30 @@ def main() -> int:
     if frame.empty:
         print("NHL_SOG_CANDIDATE_GRADES=" + json.dumps({"status": "NO_GRADED_ROWS", "days": days}))
         return 0
-    names = ["V2"] + [a.name.split("=", 1)[1] for a in shadow.arms()]
-    frame = frame.dropna(subset=names)
+    # each arm is graded on the slates it ran (ARM_FIRST_SLATE), against V2 on the same player-games
+    names = ["V2"] + [a.name.split("=", 1)[1] for a in shadow.arms() if a.name.split("=", 1)[1] in frame.columns]
+    frame = frame.dropna(subset=["V2"])
     rows = []
     for line in shadow.LINES:
-        y = (frame.official_sog > line).astype(float).to_numpy()
-        base = log_loss(poisson.sf(int(line), frame.V2.to_numpy()), y)
         for k in names:
-            ll = log_loss(poisson.sf(int(line), frame[k].to_numpy()), y)
-            rows.append({"set": "all player-games", "line": line, "model": k, "n": len(frame), "log_loss": ll.mean(),
-                         "diff_vs_v2_x1000": 1e3 * (ll - base).mean()})
+            g = frame[frame[k].notna()]
+            y = (g.official_sog > line).astype(float).to_numpy()
+            base = log_loss(poisson.sf(int(line), g.V2.to_numpy()), y)
+            ll = log_loss(poisson.sf(int(line), g[k].to_numpy()), y)
+            rows.append({"set": "all player-games", "line": line, "model": k, "n": len(g), "slates": int(g.slate_date.nunique()),
+                         "log_loss": ll.mean(), "diff_vs_v2_x1000": 1e3 * (ll - base).mean()})
     mk = frame.merge(market(sorted(frame.slate_date.unique())), on=KEYS, how="inner")
-    for line, g in mk.groupby("line"):
-        y = (g.official_sog > line).astype(float).to_numpy()
-        rows.append({"set": "two-sided lines", "line": line, "model": "MARKET", "n": len(g),
-                     "log_loss": log_loss(g.market_p_over.to_numpy(), y).mean()})
-        base = log_loss(poisson.sf(int(line), g.V2.to_numpy()), y)
+    for line, gl in mk.groupby("line"):
+        y_all = (gl.official_sog > line).astype(float).to_numpy()
+        rows.append({"set": "two-sided lines", "line": line, "model": "MARKET", "n": len(gl),
+                     "log_loss": log_loss(gl.market_p_over.to_numpy(), y_all).mean()})
         for k in names:
+            g = gl[gl[k].notna()]
+            y = (g.official_sog > line).astype(float).to_numpy()
+            base = log_loss(poisson.sf(int(line), g.V2.to_numpy()), y)
             ll = log_loss(poisson.sf(int(line), g[k].to_numpy()), y)
             rows.append({"set": "two-sided lines", "line": line, "model": k, "n": len(g), "log_loss": ll.mean(),
+                         "market_same_rows": log_loss(g.market_p_over.to_numpy(), y).mean(),
                          "diff_vs_v2_x1000": 1e3 * (ll - base).mean()})
     t = pd.DataFrame(rows)
     out = OUT / f"{args.start}_{args.end}"

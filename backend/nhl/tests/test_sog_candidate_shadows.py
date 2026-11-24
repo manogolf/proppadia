@@ -67,9 +67,42 @@ class CaptureTests(unittest.TestCase):
         self.assertEqual(r["status"], "SKIPPED_NO_V2_FEATURES")
 
 
+class CardTests(unittest.TestCase):
+    def frame(self):
+        # team 68: players 1-4; team 23: players 5-6 (no projection)
+        return pd.DataFrame({"game_id": [7] * 6, "player_id": [1, 2, 3, 4, 5, 6], "team_id": [68, 68, 68, 68, 23, 23],
+                             "sog60_20": [9.0, 6.0, 3.0, 4.0, 5.0, 5.0]})
+
+    def lineups(self):
+        return pd.DataFrame({"team_code": ["AAA"] * 5, "player_id": [1, 2, 3, 1, 2],
+                             "unit": ["F1", "F1", "F1", "PP1", "PP1"]})
+
+    def test_card_from_a_projected_lineup(self):
+        out = sh.card_inputs(self.frame(), self.lineups()).set_index("player_id")
+        self.assertEqual(list(out.loc[[1, 2, 3, 4], "pp1_start"]), [1.0, 1.0, 0.0, 0.0])
+        self.assertEqual(out.loc[1, "unit_no_start"], 1.0)
+        self.assertAlmostEqual(out.loc[1, "mate_sog60_start"], 4.5)   # linemates 2 and 3: (6 + 3) / 2
+        self.assertTrue(np.isnan(out.loc[4, "unit_no_start"]))          # projected team, not on a line
+        self.assertTrue(np.isnan(out.loc[5, "pp1_start"]))              # team without a projection
+
+    def test_latest_dailyfaceoff_capture_at_or_before_the_run(self):
+        root = Path(tempfile.mkdtemp(dir=TMP))
+        for stamp in ("20261122T134500Z", "20261122T163000Z", "20261122T193000Z"):
+            d = root / "season=2026/slate_date=2026-11-22" / f"observation={stamp}"
+            d.mkdir(parents=True)
+            self.lineups().to_csv(d / "lineups.csv", index=False)
+        old, sh.DFO_ROOT = sh.DFO_ROOT, root
+        try:
+            got = sh.dailyfaceoff_observation("2026-11-22", pd.Timestamp("2026-11-22T17:00Z"))
+            self.assertEqual(got.name, "observation=20261122T163000Z")
+            self.assertIsNone(sh.dailyfaceoff_observation("2026-11-22", pd.Timestamp("2026-11-22T10:00Z")))
+        finally:
+            sh.DFO_ROOT = old
+
+
 class ArmTests(unittest.TestCase):
     def test_frozen_arms_match_their_contracts(self):
-        self.assertEqual([a.name for a in sh.arms()], ["arm=SOG_PPU", "arm=SOG_TOT_PPU"])
+        self.assertEqual([a.name for a in sh.arms()], ["arm=SOG_CARD_TOT", "arm=SOG_PPU", "arm=SOG_TOT_PPU"])
         for a in sh.arms():
             contract, _ = sh.load_arm(a)
             name = a.name.split("=", 1)[1]

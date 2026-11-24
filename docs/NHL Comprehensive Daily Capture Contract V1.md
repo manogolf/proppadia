@@ -247,6 +247,17 @@ slate 2026-11-16 (11-16..11-19 scored retrospectively from the runs' own files o
 `scripts/grade_nhl_sog_candidate_shadows.py --start --end` (last run before first puck drop; log loss vs V2 at
 1.5 / 2.5 / 3.5 and on two-sided lines beside the market). Arms are local (ignored artifacts); the freeze
 script rebuilds them deterministically. Production is unchanged; promotion follows route A.
+Third arm `SOG_CARD_TOT` (2026-11-24, P2.44; operator "Build candidate anyway"; identity `c57eed4e…`): V2
+inputs + game lines + tonight's lineup card (`pp1_start`, `unit_no_start`, `mate_sog60_start`). Trained on
+the same V2 frame with the starting lineup from shift charts
+(`artifacts/analysis/nhl/sog_deployment_input_2026-11-24/starting_lines_2023_2026.pkl`, built by
+`scripts/build_nhl_starting_lineups_history.py`: first-period 5v5 lines, first 60 PP seconds; card coverage
+97%). Live, the card comes from the latest Daily Faceoff capture at or before the run (PP1 member 0/1 for a
+projected team, line or pair number, mean `sog60_20` of the unit's other members from the run's V2 inputs);
+a run with no Daily Faceoff capture before it is not scored for this arm (`WAITING_FOR_LINEUP`). First slate
+2026-11-23 (11-23 and 11-24 scored retrospectively the same day). The grader scores each arm on the slates it
+ran (`ARM_FIRST_SLATE`), against V2 on the same player-games. Training (actual starting lineup) and live
+(projection) differ by design; how much of the research gain survives is what the shadow measures.
 
 Points per-minute shadow (2026-11-06, P2.46; RETIRED 2026-11-16 by operator decision: frozen on pre-correction PP TOI and superseded; step 05 removed from the scheduled run, captures and grades kept). `backend/nhl/points_per_minute_shadow.py`
 scores every Points capture of the slate once (captures already scored are
