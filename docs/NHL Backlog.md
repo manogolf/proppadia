@@ -5417,6 +5417,10 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     two-sided rows yet). Review with the other arms at the month-end grades and the 4-week route A
     evaluation; no promotion without operator approval. Open (operator's point): top-down (book
     prices vs the sharp consensus) is unscoped in the repo.
+    Objective (operator 2026-11-24): "reach parity with the market win rate and then find its
+    differences ... evaluated for edge", and "another agreement check with the market to bolster
+    confidence". The review reports all three: parity (two-sided log loss vs the no-vig market),
+    the differences graded for edge, and plays where the arm and the market agree.
 - Removal candidates graded daily (implemented 2026-11-08, operator
   request; first deferred the same morning): each watch grades the prior
   slate's Points 0.5 model-side plays on "model likely behind" players at $10
