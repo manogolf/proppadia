@@ -5128,6 +5128,29 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   - Small samples (5 Points slates, 11 SOG slates, players repeat). Rerun
     the script with a later `--end` after a few more weeks before treating
     either direction as settled.
+- Role-down SOG Over check, 2026-11-24 (operator: "Yes, role-down check"; raised by
+  Terry and Nichushkin on the 11-23 watch, model leaning Over against a smaller role).
+  Same rebuild as the grading script, 2026-10-26..11-23 (SOG reads on 18 slates for
+  role down; scratch `tmp/role_down/`), SOG 1.5, outcomes from postgame reconciliation;
+  log loss x1000 model minus market (negative = model better), Over ROI at $10 and the
+  market no-vig price. Rows repeat players across slates.
+  - Role down, model Over 5+ points (the Terry/Nichushkin case): 45 rows, 19 players,
+    won 51.1%, model 61.6%, market 54.3%; model +20.7 (SE 24.2); Over ROI -4.1% (SE 14.4).
+    Model Over 0-5: 84 rows, won 45.2%, model 56.1%, market 54.0%; model +12.7 (SE 5.9).
+    Together (129 rows, 42 players): won 47.3% vs market 54.1% (player-clustered SE 3.8),
+    Over ROI -11.5%.
+  - Role down, model Under 5+: 136 rows, won 37.5%, model 36.3%, market 45.9%; model
+    -25.8 (SE 17.0). All role down (379 rows, 83 players): won 44.1%, model 46.7%, market
+    49.5% (clustered SE 2.1); Over ROI -11.9%. The market overprices SOG Overs for
+    players whose role shrank, and the model's Over leans there are wrong.
+  - Role up, model Over 5+: 222 rows, won 64.0%, model 69.7%, market 62.0%; model +7.6
+    (SE 11.8). The 11-06 result (Over 70.8%, model better) did not hold. All role up
+    (890): won 60.9%, market 58.5%, model 59.6%.
+  - Reading: on role-change players the SOG model is no longer clearly the better
+    guide; it is better where it leans Under on a role-down player and worse where it
+    leans Over. The input watch's highlight ("the SOG model has been the better guide")
+    rests on the 11-06 grading and is now stale. Open (operator to choose): change the
+    watch's SOG wording or add role-down Overs as removal candidates, as for Points.
 - Removal candidates graded daily (implemented 2026-11-08, operator
   request; first deferred the same morning): each watch grades the prior
   slate's Points 0.5 model-side plays on "model likely behind" players at $10
