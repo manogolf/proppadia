@@ -5182,6 +5182,34 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     and medium departures are wrong, input by input (an audit of the departures, as the MLB
     disagreement audit did), not the season's level. A market blend would be the
     calibration-type fix MLB adopted for strikeouts; it needs operator approval.
+- Departure audit, 2026-11-24 (operator: "Yes, audit departures").
+  `backend/nhl/scripts/research_nhl_sog_departure_audit.py` (read-only; output
+  `artifacts/analysis/nhl/sog_departure_audit_2026-11-24/`). V2 recipe out of sample at SOG 1.5:
+  2025-26 fold A (fit 2024-25, score to 2025-12) and fold B (score 2026-01..04) against the
+  median no-vig of books quoting both sides in the 7 pm ET snapshot (`odds_history`); 2026-27 live
+  (fit both seasons, 10-25..11-16, weekly evaluation's two-sided consensus). 12,849 lines,
+  147 dates. Realization = slope of (Over - market) on (model - market): 1 = the departure is
+  all real, 0 = noise; date-clustered 95% CI.
+  - Overall 0.29 [0.12, 0.44]: under a third of the model's distance from the market is real.
+    Over leans 0.45 [0.25, 0.65]; Under leans 0.13 [-0.09, 0.34], nearly noise. Level is right
+    (model 58.5%, market 58.5%, won 59.2%).
+  - By window: 2025-26 Oct-Dec 0.18, Jan-Apr 0.03; live 0.68 (Over 0.76, Under 0.57), where the
+    model also beats the market (log loss 0.6456 vs 0.6513; 2025-26 0.660 vs 0.655). The live
+    model is fit on two seasons (the folds on one to one and a half), and the live market is
+    built differently, so the windows are not like for like.
+  - Segments (games this season, TOI trend, SOG/60 streak and season vs last, PP TOI, position,
+    home, rest, team and opponent shots, market price): no input concentrates the error; most
+    groups are 0.0-0.6 with wide intervals. Higher where the market is already high (Over leans
+    at 65%+ market: 0.82) or the player is a heavy-PP shooter (3+ PP minutes: 0.75).
+  - An input regression flagged `league_prior` and `is_defense`; that is collinearity
+    (`league_prior` is fixed per season and position). Refit without `league_prior`: no change
+    (log loss 0.6575 vs 0.6577; realization 0.29 vs 0.29). Not a defect.
+  - Reading: no single input is over-read; the departures are weak across the board, more so on
+    Unders. That points to information the model lacks rather than one wrong input -- the market
+    knows tonight's deployment and news. The Points research (P2.58 area) found tonight's PP unit
+    and linemates behind most of its gap; the SOG equivalent is the P2.64 trial data (tonight's
+    units) with shift-chart history for training (candidate structure item 3). Scratch check
+    `tmp/departure_followup.py`.
 - Removal candidates graded daily (implemented 2026-11-08, operator
   request; first deferred the same morning): each watch grades the prior
   slate's Points 0.5 model-side plays on "model likely behind" players at $10
