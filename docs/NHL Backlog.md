@@ -3566,6 +3566,13 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   - Open, not run (would need its own pre-registration): a sharper reference than the all-book median
     (Pinnacle alone, or exchanges), and timing (price vs the closing consensus, i.e. CLV) -- the
     station's CLV fields measure the latter.
+  - Operator 2026-11-24: the station builds fair prices from custom weighting sets (Exchanges
+    global: Kalshi 10, Novig 10, Polymarket 5, ProphetX 5; others for props, mainlines and models). The
+    weekend before, using them top-down, mainlines with edge over 1% were very few (counts rose only
+    near 0.2%); props at 2% gave about 20-25 across NFL and NBA -- "ev/edge is disappearing and winner
+    selection more important than ever". Next top-down test, if run: rebuild the operator's prop
+    weighting sets (weights from the operator; Polymarket is not in our captures) and report by edge
+    band (0-1, 1-2, 2-3, 3-5, 5%+), pre-registered.
 
 ### P2.65 Novig order books and taker flow (trial, 2026-11-22 to 2026-12-31)
 - Operator 2026-11-22: a claim that Novig is backed by syndicates and a side "unproportionally
