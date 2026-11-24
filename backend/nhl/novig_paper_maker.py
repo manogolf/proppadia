@@ -89,6 +89,7 @@ def build_orders(books: pd.DataFrame, events: list[dict], *, slate_date: str, po
     b["starts_ts"] = b.event_id.map(starts)
     b = b[(b.starts_ts >= lo) & (b.starts_ts <= hi)]
     b["side"] = b.outcome.astype(str).str.split().str[0]
+    b["price"], b["qty"] = pd.to_numeric(b.price), pd.to_numeric(b.qty)   # the live API sends them as text
     level_usd = (b.qty * b.price / 100).groupby([b.market_id, b.side, b.price]).transform("sum")
     b = b[level_usd >= MIN_LEVEL_USD]
     rows = []

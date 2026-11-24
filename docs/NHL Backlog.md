@@ -3676,6 +3676,11 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   under $1 to buy; in the 11:30 capture a sub-$1 order was a best price on 40 of 162 posted markets
   (fair moved by a median of 0.5 points, up to 20; 2 markets would have been skipped). Orders posted
   before the fix stay as posted (11-22 and the 11-23 11:30 capture).
+  The fix's first live run (11-23 14:30) failed: the live API sends price and qty as text, so the
+  new dollar sum raised a TypeError and no orders posted. Fixed (both read as numbers, with a test);
+  the 14:30 orders (73 markets, 146 orders) were posted afterward from the saved 22:30Z book with the
+  capture's own post time, so fills are judged exactly as the live run would have. Slate 11-23:
+  235 markets, 7 games.
   Rebalancing replay (operator 2026-11-23, "test the rebalancing idea"; `--shifts`, both sides'
   takers in time order, line moved after each fill by the shift per full $100 size filled, sizes not
   refilled; season trade files to 2026-11-22, 6,733 markets, posted 3h before start): at a 1-point

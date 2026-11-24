@@ -44,6 +44,12 @@ class PaperMakerTest(unittest.TestCase):
         self.assertEqual(o.best_bid_under.iloc[0], 0.50)
         self.assertAlmostEqual(o.fair_over.iloc[0], 0.48)
 
+    def test_book_prices_and_quantities_sent_as_text_are_read_as_numbers(self):
+        rows = [dict(r, price=str(r["price"]), qty=str(r["qty"])) for r in book()]   # as the live API sends them
+        o = pm.build_orders(pd.DataFrame(rows), [{"eventId": "e1", "startsTs": START}], slate_date="2026-11-23",
+                            posted_at=NOW, observation="obs", already=set())
+        self.assertEqual((len(o), o.best_bid_under.iloc[0]), (2, 0.50))
+
     def test_post_appends_and_never_reposts_a_market(self):
         with tempfile.TemporaryDirectory(dir="tmp") as d:
             root = Path(d).resolve()
