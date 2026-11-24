@@ -72,6 +72,16 @@ class PaperMakerTest(unittest.TestCase):
         self.assertAlmostEqual(g.loc["Over", "profit_usd"], 4.0 - 400 * 0.47 / 100)
         self.assertEqual(g.loc["Under", "filled_contracts"], 0)   # Over taker at 0.49 equals 1 - 0.51: behind the queue
 
+    def test_a_void_settles_at_novigs_paid_value(self):
+        o = pm.build_orders(pd.DataFrame(book()), [{"eventId": "e1", "startsTs": START}], slate_date="2026-11-23",
+                            posted_at=NOW, observation="obs", already=set())
+        post_ms = int(NOW.timestamp() * 1000)
+        trades = pd.DataFrame({"outcome_id": ["m1-u"], "ts": [post_ms + H], "price": [0.535], "qty": [4.0]})
+        g = pm.grade_orders(o, trades, {"m1": {"m1-o": "0.371", "m1-u": "0.629"}}).set_index("side")
+        self.assertAlmostEqual(g.loc["Over", "return_usd"], 400 * 0.371 / 100)   # 400 contracts paid 0.371 each
+        self.assertAlmostEqual(g.loc["Over", "profit_usd"], 400 * (0.371 - 0.47) / 100)
+        self.assertEqual(g.loc["Under", "profit_usd"], 0.0)                       # unfilled: scored, no money
+
     def test_grade_pending_waits_for_the_trade_file_then_grades_once(self):
         with tempfile.TemporaryDirectory(dir="tmp") as d:
             root = Path(d).resolve()

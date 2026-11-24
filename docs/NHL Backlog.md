@@ -3710,6 +3710,11 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   either. Paper orders: the 37.5% Yes bid needed an Under taker above 62.5% (none after posting);
   the 60% No bid met the 12:58 Over taker at exactly 40%, behind the queue, so no fill. Result:
   Over won. Lesson: a book row disappearing is not a trade; only the trade file shows takers.
+  Voids (operator 2026-11-24, "handle them"): Novig settles a scratched player's market at a
+  value near the last price (Jack Roslovic 11-23, late scratch: SOG 2.5 0.371/0.629, SOG 1.5
+  0.627/0.373; Anton Frondell 11-22 Points 0.50/0.50). The ledger now pays filled contracts at that
+  value instead of leaving them out. Regraded: two Roslovic Under orders had filled (1,000 and 161
+  contracts) for +$0.04 and -$0.00; 11-22 +$19.48, 11-23 +$81.38; season +$100.87 on $806.79.
   Open: review the ledger against the replay after about 2 weeks (about 2026-12-07); at that review,
   rerun the rebalancing replay on the added slates and revisit static vs a half-point move.
 - Open: evaluation: taker share by side (season, from the backfill) and resting stack by side

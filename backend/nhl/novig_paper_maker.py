@@ -147,8 +147,21 @@ def _trades_for(root: Path, slate_date: str) -> pd.DataFrame | None:
     return t.sort_values("ts", kind="stable")
 
 
+def settled_value(status) -> float:
+    """What one contract pays at settlement: WIN 1, LOSS 0; a void (DNP) pays Novig's settled value, e.g. 0.371."""
+    if status == "WIN":
+        return 1.0
+    if status == "LOSS":
+        return 0.0
+    try:
+        v = float(status)
+    except (TypeError, ValueError):
+        return np.nan
+    return v if 0 <= v <= 1 else np.nan
+
+
 def grade_orders(orders: pd.DataFrame, trades: pd.DataFrame, settled: dict[str, dict[str, str]]) -> pd.DataFrame:
-    """Fill each order from the takers on the other side between posting and puck drop; settle WIN/LOSS."""
+    """Fill each order from the takers on the other side between posting and puck drop; settle at the paid value."""
     g = orders.copy()
     g["posted_ms"] = pd.to_datetime(g.posted_at_utc, format="ISO8601").astype("int64") // 10**6
     by_outcome = dict(tuple(trades.groupby("outcome_id"))) if len(trades) else {}
@@ -166,8 +179,9 @@ def grade_orders(orders: pd.DataFrame, trades: pd.DataFrame, settled: dict[str, 
     g["filled_contracts"] = filled
     g["status"] = status
     g["stake_usd"] = g.filled_contracts * g.maker_price / 100
-    g["return_usd"] = np.where(g.status == "WIN", g.filled_contracts / 100, 0.0)
-    g["profit_usd"] = np.where(g.status.isin(["WIN", "LOSS"]), g.return_usd - g.stake_usd, np.nan)
+    value = g.status.map(settled_value)
+    g["return_usd"] = (g.filled_contracts * value / 100).fillna(0.0)
+    g["profit_usd"] = np.where(value.notna(), g.return_usd - g.stake_usd, np.nan)
     return g.drop(columns="posted_ms")
 
 
@@ -176,7 +190,7 @@ def summary(root: Path) -> pd.DataFrame:
     if not files:
         return pd.DataFrame()
     g = pd.concat([pd.read_csv(f) for f in files], ignore_index=True)
-    g = g[g.status.isin(["WIN", "LOSS"])]
+    g = g[g.status.map(settled_value).notna()]
     g["line"] = np.where(g.market_type == "SAVES", "SAVES", g.market_type + " " + g.strike.astype(str))
     def s(x):
         f = x[x.filled_contracts > 0]
@@ -195,7 +209,7 @@ def summary(root: Path) -> pd.DataFrame:
 def grade_pending(root: Path, get_market) -> list[dict]:
     """Grade every posted slate whose trade file is saved and that has no ``graded.csv`` yet.
 
-    ``get_market(market_id)`` returns Novig's history record (outcomes with WIN/LOSS status).
+    ``get_market(market_id)`` returns Novig's history record (outcomes with WIN/LOSS status, or a settled value).
     A slate whose markets are not all settled is left for the next run.
     """
     done = []

@@ -424,8 +424,10 @@ side has no bid or the gap exceeds 6 points; one order on each side at fair minu
 Novig's price grid, 1,000 contracts ($10 payout), resting until puck drop. When a run saves the
 slate's trade file, the ledger fills each order from the takers who bought the other side at a
 price above 1 minus ours (equal price is behind the queue) between posting and puck drop, and
-settles it from Novig's market history (read-only key; voids, which Novig settles at fair value,
-are left unscored). Output under `artifacts/operational/nhl/novig/paper_maker/`:
+settles it from Novig's market history (read-only key). Each filled contract pays what Novig
+settled it at: 1 for a win, 0 for a loss, and for a void (player did not play) Novig's settled
+value, e.g. 0.371 (operator 2026-11-24; earlier, voids were left unscored). The season replay still
+drops voids. Output under `artifacts/operational/nhl/novig/paper_maker/`:
 `season=<s>/slate_date=<d>/orders.csv`, `graded.csv`, and `summary.csv` (season to date by line and
 side). A ledger failure is recorded in the capture's summary (`paper_maker_error`) and never stops
 the capture. Season replay with the same fill rule:
