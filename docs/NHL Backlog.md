@@ -5259,6 +5259,21 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     evaluation scores how close Daily Faceoff's PP1 and lines come to the actual, then a SOG
     candidate trained on actual units and run live on the projected ones (shadow, operator
     approval).
+  - Split, 2026-11-24 (operator: "Yes, split the gain"; same script, sets NOW_PP1, NOW_LINE,
+    NOW_MATES, PREV_PP1). "Tonight" = the predicted game's own deployment, from its shift chart
+    after it was played. Poisson x1000 vs V2 recipe, all rows (Oct-Dec / Jan-Apr / live):
+    tonight's line number -5.98 / -4.94 / -4.48; tonight's PP1 -2.50 / -2.36 / -3.93; linemates'
+    SOG/60 -0.91 / -0.37 / -0.35; last game's PP1 -0.52 / -0.67 / -0.34 (none significant).
+    SOG 1.5 vs market (log loss): line 0.6576 / 0.6583 / 0.6447; PP1 0.6574 / 0.6566 / 0.6435.
+  - Correction to the reading above: most of the card's gain is the line number, and actual line
+    numbers are ranked by tonight's 5v5 ice time, so it carries the night's TOI (benchings,
+    injuries, game script) -- an outcome, not lineup information. The Points tests found line
+    number adds nothing when known pregame. The knowable part is the PP1 change from the last
+    game: tonight's PP1 is worth about -2.4 to -3.9, the last game's about -0.5, and Daily
+    Faceoff names 92.7% of the PP1 vs 89.2% for repeating the last game (P2.64, 22 team-games).
+    So the realistic gain from projected lineups is small, not most of the gap. Next would be a
+    leak-free line definition (the projected or first-shift line, not TOI rank) before any
+    shadow.
 - Removal candidates graded daily (implemented 2026-11-08, operator
   request; first deferred the same morning): each watch grades the prior
   slate's Points 0.5 model-side plays on "model likely behind" players at $10

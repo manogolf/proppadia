@@ -19,6 +19,7 @@ linemates' SOG/60 (their V2 `sog60_20`, strict prior).
         with the game's penalties, so this overstates what any lineup could tell)
   NOW_CARD  A + tonight's PP1, line number and linemates only: the upper bound of a perfect
         projected lineup with PP units (what Daily Faceoff publishes)
+  NOW_PP1, NOW_LINE, NOW_MATES  A + one part of tonight's card; PREV_PP1  A + last game's PP1
 
 Windows as in the departure audit: 2025-26 fold A (fit 2024-25, score to 2025-12) and fold B
 (score 2026-01..04) with the 7 pm ET books' median no-vig; 2026-27 live (fit both seasons) with
@@ -51,7 +52,10 @@ KEYS = audit.KEYS
 DEPLOY = ["pp1", "pp_share", "unit_no", "ev5_share", "mate_sog60"]
 PREV = [f"{c}_prev" for c in DEPLOY]
 CARD = ["pp1", "unit_no", "mate_sog60"]   # what a projected lineup publishes (PP unit, line, linemates)
-SETS = {"A": FEATURES, "PREV": FEATURES + PREV, "NOW": FEATURES + DEPLOY, "NOW_CARD": FEATURES + CARD}
+SETS = {"A": FEATURES, "PREV": FEATURES + PREV, "NOW": FEATURES + DEPLOY, "NOW_CARD": FEATURES + CARD,
+        # the card's parts, one at a time (operator 2026-11-24: "split the gain")
+        "NOW_PP1": FEATURES + ["pp1"], "NOW_LINE": FEATURES + ["unit_no"], "NOW_MATES": FEATURES + ["mate_sog60"],
+        "PREV_PP1": FEATURES + ["pp1_prev"]}
 
 
 def deployment(frame: pd.DataFrame) -> pd.DataFrame:
