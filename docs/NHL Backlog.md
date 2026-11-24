@@ -3700,6 +3700,16 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   odds observations), whether the paper bid filled, and the result (informed flow or noise).
   Lineup at the time (Daily Faceoff, page updated 2026-11-23 17:37Z, in the 19:30Z capture): Martin
   Pospisil (F2 in the morning capture) injured, Sam Morton in at F4; Coronato unchanged at F1 and PP1.
+  Reviewed 2026-11-24 (Novig's full 11-23 trade file, straights and combos; odds observations):
+  there was no taker burst. The market's only takers were Over (Yes) at 40-41% (11-22 21:55 and
+  23:09 PT; 11-23 04:54, 05:01, 07:21 for $121.95 payout, and 12:58 for $1.36) plus one Under
+  taker at 59.5% (04:48, $57). Nothing traded between 07:21 and 12:58, and no combo leg used the
+  market, so the bids the operator saw vanish around noon were makers cancelling or repricing, not
+  fills. Other books held steady all day: no-vig Over about 0.39-0.42 at every capture (Pinnacle
+  0.391 to 0.393; DraftKings 0.414, 0.391, 0.411, 0.442 near the close), so no news or market move
+  either. Paper orders: the 37.5% Yes bid needed an Under taker above 62.5% (none after posting);
+  the 60% No bid met the 12:58 Over taker at exactly 40%, behind the queue, so no fill. Result:
+  Over won. Lesson: a book row disappearing is not a trade; only the trade file shows takers.
   Open: review the ledger against the replay after about 2 weeks (about 2026-12-07); at that review,
   rerun the rebalancing replay on the added slates and revisit static vs a half-point move.
 - Open: evaluation: taker share by side (season, from the backfill) and resting stack by side
