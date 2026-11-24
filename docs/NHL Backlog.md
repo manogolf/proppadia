@@ -5388,6 +5388,23 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     SOG 1.5 vs market: card + line 0.6589 / 0.6585 / 0.6445 vs card 0.6590 / 0.6594 / 0.6445.
     Result: no gain; the unit's shot rate together adds nothing beyond the players' own rates and
     the starting card. MoneyPuck tests (1)-(3) are finished; the move to the drive (above) is due.
+  - Game totals and win probability as SOG inputs, 2026-11-24 (operator: "Yes, test totals";
+    candidate structure item 4; for Points the largest gain tested, P2.55).
+    `backend/nhl/scripts/research_nhl_sog_game_totals.py` (read-only; output
+    `artifacts/analysis/nhl/sog_game_totals_2026-11-24/`), inputs reused from
+    `research_nhl_points_game_totals.game_inputs` (morning 14:00 UTC lines 2023-24..2025-26, 4,213
+    of 4,321 games; 2026-27 morning observation, 75% of live rows). x1000 vs V2 recipe, all rows
+    (Oct-Dec / Jan-Apr / live): totals -1.36 [-2.23, -0.49] / -0.98 [-1.82, -0.16] / -0.13;
+    starting card -3.47 / -2.78 / -3.16; card + totals -3.59 / -3.52 / -3.34 (vs the card alone
+    -0.12 / -0.75 [-1.55, 0.03] / -0.18). SOG 1.5 vs market (market 0.6562 / 0.6548 / 0.6513): V2
+    0.6601 / 0.6602 / 0.6456, totals 0.6589 / 0.6589 / 0.6447, card + totals 0.6580 / 0.6578 /
+    0.6438; departure realization 0.34 / 0.25 / 0.76 (V2 0.17 / 0.03 / 0.68).
+  - Reading: game script is a real, smaller SOG input (about -1 alone on 2025-26, not yet seen
+    live on 4 weeks and 75% coverage) and partly overlaps the starting card. Card + totals close
+    about half of the 2025-26 gap on priced lines (54% / 44%), the most of any SOG combination;
+    the other half remains. A SOG candidate would be V2 + starting card + totals, trained on
+    starting units and morning lines, fed Daily Faceoff and the morning capture live (route A
+    shadow, operator approval).
 - Removal candidates graded daily (implemented 2026-11-08, operator
   request; first deferred the same morning): each watch grades the prior
   slate's Points 0.5 model-side plays on "model likely behind" players at $10
