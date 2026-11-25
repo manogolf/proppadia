@@ -3807,6 +3807,16 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
 - Open: evaluation: taker share by side (season, from the backfill) and resting stack by side
   (forward, from the captures) vs the no-vig price and the result, by line (SOG 1.5, Points 0.5,
   moneyline first).
+- Novig fee change from 2026-12-01 (checked 2026-11-25 on docs.novig.com `fees`, `maker-credit-program`,
+  `maker-credits/overview`, `maker-credits/performance`; operator heard of it). Pregame straight takers
+  pay 0.03 x P x (1-P) per contract (was 0; live stays 0.06): about 1.5% of stake at 50c, 1.2% at
+  60c, so Novig takes from the station lose most of a 0.5-2% edge. Makers still pay no fee.
+  Maker credit is live fills only, before and after 12-01 ("A pre-game fill earns no Maker
+  Credit"); it drops from 25% to 10% of the taker fee, plus up to 65% monthly for enrolled makers
+  with 5%+ market share or quoting uptime, which in practice needs automated API quoting. Pregame
+  paper-maker economics are unchanged (no fee, no credit), so the ledger needs no change. Watch
+  at the 12-07 review: fill rates after 12-01 (takers pay to hit our orders). Station check after
+  12-01: Novig EV/Edge should include the new taker fee.
 
 ### P2.64 Daily Faceoff line combinations with power-play units (trial, 2026-11-22 to 2026-12-31)
 - Operator 2026-11-22: "add daily faceoff trial". Why: Points 0.5 research (P2.58 area,
