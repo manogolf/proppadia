@@ -1085,10 +1085,15 @@ The report starts with "Highlights" (2026-11-06, operator request): up to six
 "model likely behind" role-change players (model vs market P(Over), TOI and
 PP last season to now), any "model ahead" players, the largest gaps whose
 first reason is "no input stands out" (likely news the model cannot see), a
-Shots line with up to six role-change players whose SOG 1.5 model and market
-P(Over) are 5+ points apart (largest first; players beyond six are named without numbers; on these the SOG model scored
-better than the market in the 2026-11-06 grading, P2.44), and the run's data
-flags. `backend/nhl/scripts/research_nhl_role_change_reads.py` regrades the
+role-change players at SOG 1.5 in three Shots lines (2026-11-25, operator "Yes, apply it";
+grouped by the 2026-11-24 check, P2.44): role down with the SOG model above the
+market by any amount ("the market has been the better guide"), role down with the
+model 5+ points below ("the model has been the better guide"), and role up 5+ apart
+("neither clearly better; information only"). Each line shows up to six players,
+largest gap first, and names the rest without numbers. Before 2026-11-25 a single
+Shots line called the SOG model the better guide on all 5+ gaps (from the
+2026-11-06 grading, which the 11-24 check did not confirm). Last come the run's
+data flags. `backend/nhl/scripts/research_nhl_role_change_reads.py` regrades the
 reads for a date range (read-only, output under `tmp/`).
 
 Removal candidates graded (2026-11-08, operator request, P2.44). Each watch

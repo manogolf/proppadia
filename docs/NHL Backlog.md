@@ -5265,8 +5265,15 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   - Reading: on role-change players the SOG model is no longer clearly the better
     guide; it is better where it leans Under on a role-down player and worse where it
     leans Over. The input watch's highlight ("the SOG model has been the better guide")
-    rests on the 11-06 grading and is now stale. Open (operator to choose): change the
+    rests on the 11-06 grading and is now stale. Was open (operator to choose): change the
     watch's SOG wording or add role-down Overs as removal candidates, as for Points.
+  - Wording changed 2026-11-25 (operator: "I'm open to your suggestion", then "Yes,
+    apply it"): the highlight now splits SOG role-change players into role down with
+    the model above the market (market the better guide), role down with the model 5+
+    below (model the better guide), and role up 5+ apart (information only), each
+    citing its 11-24 sample. `render_highlights` in `backend/nhl/input_watch.py`; test
+    `test_sog_role_change_highlights_split_by_what_the_record_shows`. Not done (offered,
+    not chosen): grading role-down SOG Overs as removal candidates.
 - Role change as a SOG input, 2026-11-24 (operator: "testing role change as an input ... move
   to the front of the line"; wants a real fix, not calibration). V2's 5/10/20-game windows
   cross the season boundary and it has no input for last season's ice time.

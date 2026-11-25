@@ -205,7 +205,9 @@ class RoleChangeTests(unittest.TestCase):
         self.assertLess(text.index("## Highlights"), text.index("## Role changes"))
         self.assertIn("Kent Johnson (up): Points 0.5 model 38% vs market 50%; TOI 13.2 to 18.4, PP 1.8 to 3.3", text)
         self.assertIn("X POINTS 0.5 UNDER model 58% vs market 45%", text)
-        self.assertIn("Kent Johnson model 64% vs market 53% (role up)", text)
+        self.assertIn("**Shots, role up, SOG model and market 5+ apart** (neither clearly better", text)
+        self.assertIn("Kent Johnson SOG 1.5 model 64% vs market 53%", text)
+        self.assertNotIn("has been the better guide on these", text)
         self.assertIn("- Data flags: none", text)
 
     def test_highlights_name_players_beyond_the_limit(self):
@@ -216,6 +218,26 @@ class RoleChangeTests(unittest.TestCase):
         text = "\n".join(watch.render_highlights({"role_changes": {"players": players}, "flags": []}))
         self.assertIn("and 2 more: P6, P7", text)
         self.assertIn("; and 2 more: P6, P7", text)
+
+    def test_sog_role_change_highlights_split_by_what_the_record_shows(self):
+        base = {"read": "model and market agree", "read_from": "points", "points_model_p_over": 0.5,
+                "points_market_p_over": 0.5, "toi_prior": 20.0, "toi_now": 16.0, "pp_prior": 2.0, "pp_now": 1.0}
+        players = [{**base, "player_name": "DownOver", "direction": "DOWN", "sog_model_p_over": 0.58, "sog_market_p_over": 0.55},
+                   {**base, "player_name": "DownUnder", "direction": "DOWN", "sog_model_p_over": 0.40, "sog_market_p_over": 0.50},
+                   {**base, "player_name": "DownClose", "direction": "DOWN", "sog_model_p_over": 0.48, "sog_market_p_over": 0.50},
+                   {**base, "player_name": "UpGap", "direction": "UP", "sog_model_p_over": 0.70, "sog_market_p_over": 0.60},
+                   {**base, "player_name": "UpClose", "direction": "UP", "sog_model_p_over": 0.62, "sog_market_p_over": 0.60}]
+        lines = watch.render_highlights({"role_changes": {"players": players}, "flags": []})
+        over = next(l for l in lines if "role down, SOG model leans Over" in l)
+        under = next(l for l in lines if "role down, SOG model 5+ below" in l)
+        up = next(l for l in lines if "role up, SOG model and market 5+ apart" in l)
+        self.assertIn("market has been the better guide", over)
+        self.assertIn("DownOver SOG 1.5 model 58% vs market 55%", over)   # any gap above the market
+        self.assertIn("model has been the better guide", under)
+        self.assertIn("DownUnder", under)
+        self.assertNotIn("DownClose", "\n".join(lines))
+        self.assertIn("UpGap", up)
+        self.assertNotIn("UpClose", "\n".join(lines))
 
     def test_season_of_starts_in_september(self):
         self.assertEqual(watch.season_of("2026-11-06"), 2026)

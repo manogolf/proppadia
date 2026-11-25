@@ -1130,19 +1130,34 @@ def render_highlights(result: dict[str, Any]) -> list[str]:
     if ahead:
         lines.append("- **Model ahead of the market on a role change** (check news): "
                      + "; ".join(f"{p['player_name']} {line_of(p)}" for p in ahead[:HIGHLIGHT_MAX]))
-    shots = sorted((p for p in players if p.get("sog_market_p_over") is not None
-                    and abs(p["sog_model_p_over"] - p["sog_market_p_over"]) >= ROLE_MARKET_GAP),
-                   key=lambda p: -abs(p["sog_model_p_over"] - p["sog_market_p_over"]))
-    if shots:
-        # The SOG model reads recent TOI and per-60 rates, so it tracks role changes; on these
-        # players it has been closer to results than the market (NHL Backlog P2.44).
-        lines.append(f"- **Shots: SOG 1.5 model vs market {100 * ROLE_MARKET_GAP:.0f}+ apart on a role change** "
-                     "(the SOG model has been the better guide on these): "
-                     + "; ".join(f"{p['player_name']} model {_pct(p['sog_model_p_over'])} vs market "
-                                 f"{_pct(p['sog_market_p_over'])} (role {p['direction'].lower()})"
-                                 for p in shots[:HIGHLIGHT_MAX])
-                     + (f"; and {len(shots) - HIGHLIGHT_MAX} more: "
-                        + ", ".join(p["player_name"] for p in shots[HIGHLIGHT_MAX:]) if len(shots) > HIGHLIGHT_MAX else ""))
+    # SOG 1.5 on role-change players, grouped by what the 2026-11-24 check found (NHL Backlog
+    # P2.44, 10-26..11-23): role down with the model above the market, the market was the better
+    # guide (Overs won 47.3% vs market 54.1%, gaps of any size); role down with the model 5+
+    # below, the model was (Over won 37.5%, model 36.3%, market 45.9%); role up, neither clearly.
+    gap = lambda p: p["sog_model_p_over"] - p["sog_market_p_over"]
+    quoted = [p for p in players if p.get("sog_market_p_over") is not None and p.get("sog_model_p_over") is not None]
+    groups = [
+        ("Shots, role down, SOG model leans Over", "the market has been the better guide: these Overs won "
+         "47% against a 54% market price (11-24 check, 129 rows)",
+         [p for p in quoted if p["direction"] == "DOWN" and gap(p) > 0]),
+        (f"Shots, role down, SOG model {100 * ROLE_MARKET_GAP:.0f}+ below the market",
+         "the model has been the better guide: the Over won 37.5% against a 46% market price "
+         "(11-24 check, 136 rows)",
+         [p for p in quoted if p["direction"] == "DOWN" and gap(p) <= -ROLE_MARKET_GAP]),
+        (f"Shots, role up, SOG model and market {100 * ROLE_MARKET_GAP:.0f}+ apart",
+         "neither clearly better: model Over leans won 64% with the model at 70% and the market at 62% "
+         "(11-24 check); information only",
+         [p for p in quoted if p["direction"] == "UP" and abs(gap(p)) >= ROLE_MARKET_GAP]),
+    ]
+    for title, note, picks in groups:
+        if not picks:
+            continue
+        picks = sorted(picks, key=lambda p: -abs(gap(p)))
+        lines.append(f"- **{title}** ({note}): "
+                     + "; ".join(f"{p['player_name']} SOG 1.5 model {_pct(p['sog_model_p_over'])} vs market "
+                                 f"{_pct(p['sog_market_p_over'])}" for p in picks[:HIGHLIGHT_MAX])
+                     + (f"; and {len(picks) - HIGHLIGHT_MAX} more: "
+                        + ", ".join(p["player_name"] for p in picks[HIGHLIGHT_MAX:]) if len(picks) > HIGHLIGHT_MAX else ""))
     unexplained = [(lane, p) for lane, picks in ((result.get("disagreements") or {}).get("lanes") or {}).items()
                    for p in picks if p["reasons"][0].startswith("no input stands out")]
     if unexplained:
@@ -1180,7 +1195,7 @@ def render_highlights(result: dict[str, Any]) -> list[str]:
     flags = result.get("flags") or []
     lines += news_highlights(result.get("news"))
     lines.append(f"- Data flags: {', '.join(flags)}" if flags else "- Data flags: none")
-    if not (behind or ahead or unexplained or shots):
+    if not (behind or ahead or unexplained or any(picks for _, _, picks in groups)):
         lines.insert(2, "- Nothing stands out tonight between role changes and the market.")
     return lines + [""]
 
