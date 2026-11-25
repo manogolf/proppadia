@@ -3594,6 +3594,13 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
       opinion, not two. In our captures LowVig has NHL `h2h` and `totals` only (224 November captures),
       no props, so the P2.66 prop study counted BetOnline once; a main-line consensus must count the
       pair as one source.
+    - Owls Insight (owlsinsight.com), checked 2026-11-25 from its public pages (operator: "Yes, check
+      it"); nothing bought. Live NHL prop books: BetMGM, Caesars, DraftKings, FanDuel, Kalshi, Novig,
+      Pinnacle (mostly what we already capture); Betfair not listed; Bookmaker refreshes every 25-60
+      minutes, NHL props not stated; BetOnline native feed only. Historical: NHL prop snapshots
+      Mar 1-Nov 23 2026 (books named: DraftKings, FanDuel, Caesars); NHL prop closes Sep-Nov 2026
+      only; the 2022-2026 prop-close archive is NBA and MLB; NHL prop results not in the files.
+      Personal use only. Reading: no sharp-book gap filled and no history before ours; not pursued.
 
 ### P2.65 Novig order books and taker flow (trial, 2026-11-22 to 2026-12-31)
 - Operator 2026-11-22: a claim that Novig is backed by syndicates and a side "unproportionally
