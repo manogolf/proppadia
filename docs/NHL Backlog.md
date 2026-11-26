@@ -4024,6 +4024,19 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   for each against the settled result. Reading fixed: in the 6+ below bin, the half with the larger
   count gap that also loses to the market on log loss (2+ SE, clustered by slate) is "the half that
   is low"; both if both qualify; neither if neither.
+- Pre-registered 2026-11-26 (operator: "Why do large slates hurt the model's forecast?"): what comes
+  with large slates. Rows: Points 0.5 two-sided lines 11-02..11-25 (goals+assists recipe; identities
+  reported apart where n allows). d = log loss model minus market x1000, SE clustered by slate; size
+  bins 1-4, 5-9, 10+. Candidates (prior work: opponent and goalie inputs added noise, 11-01; game
+  total + PP unit near market parity, P2.58 shadow running since 11-16; rest days never a Points input):
+  (1) Selection: |model - market| distribution by size; d by size within gap bins. (2) Rest: team
+  days since its previous game (`prior_team_game_contributions.csv`), back-to-back share by size, d
+  for back-to-back vs rested. (3) Game environment: team implied goals and game total from the P2.58
+  shadow inputs (slates it ran); d by implied-goals third; the shadow `TOTALS_PPU_3S` vs market by
+  size. (4) Timing: hours from 18:00Z to puck drop; d for under 4 h vs later. (5) Which side moves:
+  absolute log loss of model and of market by size. Reading fixed: a factor is a candidate cause
+  only if its share differs by size, d differs across its levels by 2+ clustered SE, and the 10+
+  minus 1-4 gap in d shrinks when compared within its levels; otherwise not shown.
 - 2026-11-24 status (operator asked whether it works as intended): every capture 11-22..11-24
   ran (all teams fetched, PP units on every team, 0-3 unmatched names per capture: Sam Morton
   call-up, matched by 14:30; Steven Lorentz once; "Dylan Larkin" listed under MTL never matched).
