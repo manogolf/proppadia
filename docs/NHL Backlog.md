@@ -4148,6 +4148,24 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   movement after fills, largest after big trades (part of it is the fill's own print, as close_x
   showed); it does not show up as losing outcomes in any window or taker size. Timing offers no
   lever for the pregame maker; quoting a full 6 h and through puck drop is no worse than 3 h.
+- Pre-registered 2026-11-26 (operator: "Yes, pre-register and run 1 and 2"): two offensive moves on
+  the 3 h season replay (fair minus 1 point, $100 payout per order, filled by later crossing takers,
+  settled by Novig; the replay assumes our order is first in line at its price).
+  (1) Refill after a large taker: when a taker of $61+ payout (the top quarter in the timing test)
+  fills the order, top it back up to $100 at the same price, at most 5 times per order; control:
+  top up after any fill. Report the added fills apart from the base fills: fills, contracts,
+  profit, realized and close markout per contract (cents), SE clustered by slate. Reading: refilling
+  helps if the added fills realize above zero by 2+ clustered SE (and the large-taker trigger beats
+  the any-fill control).
+  (2) Lock both sides: (a) how often the base replay already holds both sides of a market (matched
+  contracts = min of Over and Under contracts filled) and what matched and unmatched contracts earn;
+  (b) after each base fill at price p, a hedge order on the other outcome at 1 - p - L for the
+  filled amount, L = 1, 0.5 and 0 cents locked, filled by later takers of the fill's side crossing it
+  before puck drop. Report hedge fill rate, locked profit, and the change in profit and in the
+  slate-to-slate SD of profit against leaving those contracts unhedged. Caveat: hedge fills can use
+  taker flow the base order on that outcome also used. Reading: hedging is worth it if it keeps
+  total profit within 1 SE while cutting the slate SD, or raises profit by 2+ SE.
+  (3) Related-market repricing is the next study after these.
 - 2026-11-24 status (operator asked whether it works as intended): every capture 11-22..11-24
   ran (all teams fetched, PP units on every team, 0-3 unmatched names per capture: Sam Morton
   call-up, matched by 14:30; Steven Lorentz once; "Dylan Larkin" listed under MTL never matched).
