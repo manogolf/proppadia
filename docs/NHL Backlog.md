@@ -4226,6 +4226,17 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   SE clustered by slate; profit per slate. Reading fixed: a lane is worth adding if its realized
   per contract is above zero by 2+ clustered SE; it is "as good as SOG" if within 1 SE of SOG's
   per-contract realized or better.
+- Result 2026-11-26 (`tmp/novig_replay_goals_assists.py`, output `.txt`; 24 slates 11-01..11-25).
+  Per lane: markets, fill rate, stake, profit, profit per slate, realized c/contract (SE):
+  goals 0.5 1,456, 27.2%, $30.7k, +$1,246, $51.9, +2.26 (1.57); assists 0.5 740, 27.2%, $10.8k, +$145,
+  $6.0, +0.66 (2.82); SOG 1.5 1,484, 38.9%, $38.8k, +$1,095, $45.6, +1.37 (1.30); SOG 2.5 +$340, +0.73
+  (1.31); Points 0.5 +$1,447, +4.15 (2.48); Saves +$488, +3.06 (3.09). Spread captured and close
+  markout for goals (0.75 / -0.56) and assists (0.76 / -0.58) match SOG and Points. Goals minus SOG
+  realized +1.12 (0.6 SE); assists minus SOG -0.47 (-0.2 SE). Reading: no lane, SOG included, clears
+  2 SE in 24 slates; goals is as good as SOG by the fixed rule and about the same size per slate
+  ($52 vs $46), a second lane of SOG's scale. Assists is as good per contract but small ($6 per
+  slate), with the Under side losing (-$580) and the Over side winning (+$725). Goals sides: Overs
+  +$702 on $5.3k, Unders +$544 on $25.3k.
 - 2026-11-24 status (operator asked whether it works as intended): every capture 11-22..11-24
   ran (all teams fetched, PP units on every team, 0-3 unmatched names per capture: Sam Morton
   call-up, matched by 14:30; Steven Lorentz once; "Dylan Larkin" listed under MTL never matched).
