@@ -3966,6 +3966,17 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     better than the model, about 2 SE, driven by the large slates; a partial blend (0.25-0.5) keeps
     most of that gain and is the only weight that passes. No blend adds to the market. The model's
     remaining value is on small slates and at 1.5, where it beats the market. Not applied.
+- Pre-registered 2026-11-26 (operator: "why would slate size make a difference? isn't it simply
+  scale? ... can't you test on this season's small slates?"): Points model vs market by slate size,
+  whole season. Primary: production `8cda6061` slates 11-01..11-25; retired models 10-10..10-31
+  reported apart. Same rows as above (1 pm two-sided market, `HOLD_CAP`; scratch
+  `tmp/points_season_rows.py`, `tmp/points_slate_size.py`). Slate size bins: 1-4, 5-9, 10+ games.
+  Per bin and line (0.5 first, then 1.5): log loss model minus market x1000 with SE clustered by
+  slate (lines in one slate share games and news), favored-side win rate, mean P(Over) vs hit.
+  Then whether it is size or what comes with it: per-slate log-loss gap against game count
+  (slope, slate-weighted), and the gap by model-market disagreement size within each bin. Reading
+  fixed in advance: slate size matters only if the 10+ bin and the 1-4 bin differ by more than 2
+  clustered SE; otherwise the 11-16..11-25 split is treated as chance.
 - 2026-11-24 status (operator asked whether it works as intended): every capture 11-22..11-24
   ran (all teams fetched, PP units on every team, 0-3 unmatched names per capture: Sam Morton
   call-up, matched by 14:30; Steven Lorentz once; "Dylan Larkin" listed under MTL never matched).
