@@ -3953,6 +3953,19 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   it beats the model by more than 2 SE; it "adds to the market" only if it also beats the market
   by more than 2 SE (expected not, at w = 0.005). Caveat: 2025 market was BetOnline alone, 2026 is
   the median of books.
+- Result 2026-11-26 (`tmp/points_blend_heldout.py`, output `tmp/points_blend_heldout.txt`; 9 slates,
+  11-20 no slate). Log loss x1000, minus the model (SE); negative = better than the model:
+  - Points 0.5 (1,267): market -5.7 (3.3); w 0.005 -5.8 (3.3), 1.8 SE, **misses the 2 SE rule**;
+    w 0.25 -5.7 (2.5) and w 0.5 -4.7 (1.7) pass it. No blend beats the market (within 1.1). 10+ game
+    slates (962): market and w 0.005 -8.7 (3.8), w 0.25 -7.9 (2.9). Under 10 games (305): the model
+    is better than the market by 3.6 (6.9), not significant. Favored-side win rate is flat (58.3-59.7).
+  - Points 1.5 (1,141): w 0.005 -2.8 (4.7), w 0.25 -4.7 (3.6), w 0.5 -4.7 (2.4): none passes. Large
+    slates the market is better by 10.3 (5.7); small slates the model is better than the market by
+    21.2 (7.9), so the market overstates 1.5 Overs there (20.1 vs 12.4 hit).
+  - Reading: held out, the market (and the 2025-weight blend, which equals it) forecasts Points 0.5
+    better than the model, about 2 SE, driven by the large slates; a partial blend (0.25-0.5) keeps
+    most of that gain and is the only weight that passes. No blend adds to the market. The model's
+    remaining value is on small slates and at 1.5, where it beats the market. Not applied.
 - 2026-11-24 status (operator asked whether it works as intended): every capture 11-22..11-24
   ran (all teams fetched, PP units on every team, 0-3 unmatched names per capture: Sam Morton
   call-up, matched by 14:30; Steven Lorentz once; "Dylan Larkin" listed under MTL never matched).
