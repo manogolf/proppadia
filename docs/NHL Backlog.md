@@ -4121,6 +4121,18 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   Under fills won 17% at a 51% price, 23 fills; SOG Unders 43% at 53%, 97). The replay and the live
   ledger (-$105 on $1,073) lost on the same night. Reading: the station and Points-model big-slate
   pattern (forecasting) does not carry to the maker, whose results track Novig's own prices.
+- Pre-registered 2026-11-26 (operator: "yes, pre-register and run the timing test on the replay"):
+  when adverse selection happens. Replay as above (Novig fair minus 1 point, $100 payout per order,
+  filled by later takers, settled by Novig) posted 6 h before start (3 h baseline also reported).
+  Fills by time to puck drop: 6-4 h, 4-3 h, 3-2 h, 2-1 h, 60-30 min, 30-10 min, under 10 min. Per
+  window: fills, spread captured, close markout, realized and profit per contract (cents), SE
+  clustered by slate; Points and SOG apart. Cancel policies: keep only fills before 2 h, 1 h, 30
+  min, 10 min or puck drop: fills, profit, profit per contract. Secondary (operator: "do you think
+  that is where it comes from?"): close markout and realized by taker trade size (quartiles of the
+  taker's qty). Reading fixed: realized is primary (close markout shrinks mechanically near puck
+  drop, less time to move). Cancelling at T helps only if fills after T realize below zero by 2+
+  clustered SE; a window or taker size is "informed" if its realized is below the 3-6 h fills by 2+
+  clustered SE.
 - 2026-11-24 status (operator asked whether it works as intended): every capture 11-22..11-24
   ran (all teams fetched, PP units on every team, 0-3 unmatched names per capture: Sam Morton
   call-up, matched by 14:30; Steven Lorentz once; "Dylan Larkin" listed under MTL never matched).
