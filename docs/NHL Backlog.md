@@ -3925,6 +3925,15 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   units; whether REPORT pages beat LAST_GAME. If Daily Faceoff adds information, a Points shadow
   with tonight's PP unit and linemates (needs a training-time equivalent: actual units from
   shift charts); if not, consider a paid source (PuckPedia) only after the operator decides.
+- Points decision deferred to the month-end review (operator 2026-11-25: "let's wait for the end
+  date then decide"). Recent read (11-16..11-24, production Points, 992 Points 0.5 player-lines,
+  scratch `tmp/points_recent.py`): favored-side win rate model 59.2% vs market 58.6% (parity), log
+  loss model worse by 6.7 x1000 (SE 3.7), worse on the large slates; disagreements won 52.3% (130);
+  level low on Overs (model 45.0, market 47.5, hit 49.3; at 1.5: 14.5 / 18.9 / 17.3). Options to put
+  to the operator then: (1) the untested Points starting-lineup card (starting PP1 and linemates
+  from `artifacts/analysis/nhl/sog_deployment_input_2026-11-24/starting_lines_2023_2026.pkl` for
+  training, Daily Faceoff tonight), built like `SOG_CARD_TOT`; (2) keep Points as an agreement check
+  only; (3) a market blend as for MLB strikeouts (a calibration layer: operator approval needed).
 - 2026-11-24 status (operator asked whether it works as intended): every capture 11-22..11-24
   ran (all teams fetched, PP units on every team, 0-3 unmatched names per capture: Sam Morton
   call-up, matched by 14:30; Steven Lorentz once; "Dylan Larkin" listed under MTL never matched).
