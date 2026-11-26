@@ -4184,6 +4184,25 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     the 1 c hedge meets the fixed rule (profit within 1 SE, SD lower) but cuts swings only 6% for
     about 14% of profit: our fills earn about +1.2 c directionally, so hedging below that gives up
     edge. Not worth it at this size; keep the natural two-sided matches.
+- Open lead (operator 2026-11-26: "this should not be overlooked ... interesting that it's points"):
+  Points refills earned +10.0 c per added contract (+$2,972, 2.3 SE), a secondary split. Carry to
+  the 12-07 review with the forward slates.
+- Pre-registered 2026-11-26 (operator: "yes, Pre-register and run the related-market repricing
+  study"): does a taker trade in one of a player's Novig markets predict the next move in his other
+  markets? Markets: POINTS and SHOTS_ON_GOAL (all lines), PLAYER_GOALS and ASSISTS 0.5, games
+  11-01..11-25 (the span with goals and assists mapped); player = name and event. Trigger: a taker
+  trade of $61+ payout on market A before puck drop; direction +1 if the taker bought Over, -1 Under.
+  For each other market B of the same player and game with a Novig fair before the trigger (no-vig of
+  each side's last taker price, the markout study's fair): signed move of B's P(Over) in cents, x
+  direction, at +5 min, +30 min and puck drop; the same B's signed move in the 30 min before the
+  trigger as a control; and B's signed result (settled Over minus fair before the trigger, x
+  direction). Pairs grouped A type -> B type (same type other line; Points <-> goals, assists; SOG
+  <-> Points, goals; goals <-> assists). SE clustered by game. Reading fixed: repricing B has a basis
+  if its signed 30-min move beats the pre-trigger control by 2+ SE and is at least 0.5 c (most of the
+  0.8 c spread); it pays only if B's signed result is also above zero by 2+ SE.
+- Pre-registered with it, Points refill follow-up (secondary, from the refill test's large-taker
+  run): Points added profit per slate split by period (09-29..10-27 vs 10-28..11-25), line (0.5 vs
+  1.5+), and the side refilled; reported, not a decision rule.
 - 2026-11-24 status (operator asked whether it works as intended): every capture 11-22..11-24
   ran (all teams fetched, PP units on every team, 0-3 unmatched names per capture: Sam Morton
   call-up, matched by 14:30; Steven Lorentz once; "Dylan Larkin" listed under MTL never matched).
