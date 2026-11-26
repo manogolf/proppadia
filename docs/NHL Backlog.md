@@ -3940,6 +3940,19 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   from `artifacts/analysis/nhl/sog_deployment_input_2026-11-24/starting_lines_2023_2026.pkl` for
   training, Daily Faceoff tonight), built like `SOG_CARD_TOT`; (2) keep Points as an agreement check
   only; (3) a market blend as for MLB strikeouts (a calibration layer: operator approval needed).
+- Pre-registered 2026-11-26 (operator: "was the blend calibration ever tested on points?", then
+  "Yes, run it"): held-out Points market blend. Research only; no calibration layer is applied.
+  Blend: logit(p) = w x logit(model) + (1 - w) x logit(market no-vig). Weight fixed from 2025 alone
+  before scoring 2026: best log loss on the 2025 BetOnline two-sided Points 0.5 replay (10,353
+  lines, grid step 0.005) is w = 0.005 (essentially the market). Secondary weights, also fixed:
+  w = 0.25 (the station-filter weight from 11-22) and w = 0.5. Scored on 2026-11-16..11-25 production
+  Points player-lines with a two-sided market at the 1 pm capture (`HOLD_CAP`, as
+  `tmp/points_recent.py`), Points 0.5 first, then 1.5; Over outcome. Reports: log loss x1000 for
+  model, market and each blend, paired SE vs the model and vs the market; favored-side win rate;
+  by slate size (10+ games vs fewer). Reading fixed in advance: the blend "improves predictions" if
+  it beats the model by more than 2 SE; it "adds to the market" only if it also beats the market
+  by more than 2 SE (expected not, at w = 0.005). Caveat: 2025 market was BetOnline alone, 2026 is
+  the median of books.
 - 2026-11-24 status (operator asked whether it works as intended): every capture 11-22..11-24
   ran (all teams fetched, PP units on every team, 0-3 unmatched names per capture: Sam Morton
   call-up, matched by 14:30; Steven Lorentz once; "Dylan Larkin" listed under MTL never matched).
