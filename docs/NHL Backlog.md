@@ -3826,6 +3826,23 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   - Reading rule: a close markout more negative than the spread captured means fills lose on average
     before the result; a side or group with markout below -1 cent (2+ SE) is an adverse-selection
     candidate to quote wider or not at all. Research only; no change to the ledger.
+  - Results 2026-11-25 (cents per contract, contract-weighted; market-clustered SE in brackets).
+    Added after the first run, not pre-registered: close markout excluding the filling print and
+    same-millisecond prints (`close_x`), since a last-trade fair moves when our own fill prints.
+    - R replay (10,943 fills, 4,466 markets, 09-29..11-21): spread captured 0.79 (0.01); markout
+      5 min -0.51 (0.01), 30 min -0.56, close -0.63 (0.02), close_x -0.49 (0.02); realized +1.26
+      (0.66). Most of the move comes within 5 minutes. Adverse selection takes about 60-80% of
+      the spread, leaving about 0.2-0.3 cents a contract (about 0.5% of stake at 50 cents).
+    - R by traded line, close / close_x / realized: Points 0.5 Over -0.59 / -0.35 / +1.7 (3.6),
+      Under -0.54 / -0.43 / +1.7 (2.1); SOG 1.5 Over -0.65 / -0.49 / -0.4 (1.8), Under -0.66 /
+      -0.55 / +1.8 (1.5). Other lines -0.49 to -0.93. No line or side passes the -1 cent rule.
+    - L ledger (209 fills, 155 markets): spread 0.96 (0.11); close -0.75 (0.11), close_x -0.60;
+      realized +6.5 (3.3), mostly luck at this size. Placement: below the best bid captures the
+      most spread (1.07) and gives back the most (-0.94). Input watch "unexplained gap" fills on
+      the Over: close -1.97 (0.76), 5 fills, 5 markets: the only group past -1 cent, too small to
+      act on; recheck at the 12-07 review. Role-down Over fills: 5, too few.
+    - Reading: no adverse-selection group to pull yet; the maker's margin after the price moves
+      is thin but positive. Recheck the ledger groups (unexplained gap, placement) at 12-07.
 - Novig fee change from 2026-12-01 (checked 2026-11-25 on docs.novig.com `fees`, `maker-credit-program`,
   `maker-credits/overview`, `maker-credits/performance`; operator heard of it). Pregame straight takers
   pay 0.03 x P x (1-P) per contract (was 0; live stays 0.06): about 1.5% of stake at 50c, 1.2% at
