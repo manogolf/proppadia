@@ -4203,6 +4203,19 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
 - Pre-registered with it, Points refill follow-up (secondary, from the refill test's large-taker
   run): Points added profit per slate split by period (09-29..10-27 vs 10-28..11-25), line (0.5 vs
   1.5+), and the side refilled; reported, not a decision rule.
+- Result 2026-11-26, related markets (`tmp/novig_related_markets.py`, output `.txt`): 14,984 settled
+  markets, 267,144 taker trades, 65,010 large pregame triggers, 64,707 trigger/related-market pairs in
+  173 games. **No basis.** Signed move of the related market: +0.01 c at 5 min and at 30 min, +0.09 c
+  by puck drop; 30 min minus the pre-trigger control -0.00 (-0.4 SE); result +0.09 c (SE 0.62). No
+  pair passes: largest 30-min moves assists -> SOG +0.08 over control (1.4 SE) and Points -> SOG
+  +0.04, all far under 0.5 c; results all within 2 SE (Points -> assists -3.71, -1.8 SE). Reading: on
+  Novig a large trade in one of a player's markets does not lead his other markets; repricing them
+  after a fill has nothing to capture.
+- Result 2026-11-26, Points refill splits (`tmp/points_refill_splits.py`, output `.txt`): the replay's
+  Points lane is 0.5 only. Gain by period: 09-29..10-27 -$21 (0.0 SE), 10-28..11-25 +$2,994 (3.2 SE,
+  +18.8 c per added contract). By side refilled: Under +$2,707 (2.2 SE; 88% of added fills), Over
+  +$265 (0.6 SE). Reading: the lead is recent and one-sided (refilling the Under after takers bought
+  Points 0.5 Overs in size); it did not hold in October. Watch forward at the 12-07 review.
 - 2026-11-24 status (operator asked whether it works as intended): every capture 11-22..11-24
   ran (all teams fetched, PP units on every team, 0-3 unmatched names per capture: Sam Morton
   call-up, matched by 14:30; Steven Lorentz once; "Dylan Larkin" listed under MTL never matched).
