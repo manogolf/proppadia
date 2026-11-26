@@ -4133,6 +4133,21 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   drop, less time to move). Cancelling at T helps only if fills after T realize below zero by 2+
   clustered SE; a window or taker size is "informed" if its realized is below the 3-6 h fills by 2+
   clustered SE.
+- Result 2026-11-26 (`tmp/novig_replay_timing.py`, output `tmp/novig_replay_timing.txt`; 57 slates).
+  Posted 6 h: 12,343 fills, +$4,269 on $195k (+1.07 c/contract); posted 3 h: 11,597, +$4,640 on
+  $190k (+1.20 c). **No informed window and no cancel time that helps.** By time to puck drop (6 h
+  post) realized 4-6 h +1.72, 3-4 h -0.33, 2-3 h +2.43, 1-2 h -0.38, 30-60 min +2.16, 10-30 min
+  -1.57, under 10 min +1.62 cents; none below the 3-6 h fills by 2 SE (worst 10-30 min -1.2 SE;
+  SOG 10-30 min -1.7 SE). Close markout flat at -0.5 to -0.8 in every window; spread captured falls
+  from 0.84 to 0.62-0.70 inside 3 h. Cancelling at 2 h / 1 h / 30 / 10 min drops fills that
+  realized +0.21 / +0.59 / -0.30 / +1.62 cents (all within 0.5 SE): every cut loses money or ties.
+  Taker size (quartiles of taker qty: up to 8, 8-20, 20-61, 61+ dollars payout): close markout
+  -0.42 / -0.48 / -0.59 / -0.69 (prices move most after the largest takers) but realized -0.01 /
+  -0.43 / +1.01 / +1.42 cents: the large takers move the price yet lose to us on results; the
+  small takers neither move it nor pay us. Reading: the 60-80% "adverse selection" is price
+  movement after fills, largest after big trades (part of it is the fill's own print, as close_x
+  showed); it does not show up as losing outcomes in any window or taker size. Timing offers no
+  lever for the pregame maker; quoting a full 6 h and through puck drop is no worse than 3 h.
 - 2026-11-24 status (operator asked whether it works as intended): every capture 11-22..11-24
   ran (all teams fetched, PP units on every team, 0-3 unmatched names per capture: Sam Morton
   call-up, matched by 14:30; Steven Lorentz once; "Dylan Larkin" listed under MTL never matched).
