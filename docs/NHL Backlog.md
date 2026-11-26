@@ -4216,6 +4216,16 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   +18.8 c per added contract). By side refilled: Under +$2,707 (2.2 SE; 88% of added fills), Over
   +$265 (0.6 SE). Reading: the lead is recent and one-sided (refilling the Under after takers bought
   Points 0.5 Overs in size); it did not hold in October. Watch forward at the 12-07 review.
+- Pre-registered 2026-11-26 (operator: "Yes, pre-register and run the goals and assists replay"):
+  should the paper maker quote anytime goals and assists? The season replay unchanged (3 h before
+  puck drop, Novig fair minus 1 point, $100 payout per order, filled by later crossing takers,
+  settled by Novig) with PLAYER_GOALS 0.5 and ASSISTS 0.5 added to its lanes. Window: games
+  11-01..11-25 (the span with goals and assists mapped); SOG 1.5/2.5, Points 0.5 and Saves over the
+  same window as the comparison. Per lane: markets with a fair at posting, orders, fill rate,
+  fills, stake, profit, ROI, and per contract spread captured, close markout and realized (cents),
+  SE clustered by slate; profit per slate. Reading fixed: a lane is worth adding if its realized
+  per contract is above zero by 2+ clustered SE; it is "as good as SOG" if within 1 SE of SOG's
+  per-contract realized or better.
 - 2026-11-24 status (operator asked whether it works as intended): every capture 11-22..11-24
   ran (all teams fetched, PP units on every team, 0-3 unmatched names per capture: Sam Morton
   call-up, matched by 14:30; Steven Lorentz once; "Dylan Larkin" listed under MTL never matched).
