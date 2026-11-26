@@ -4055,6 +4055,23 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   slates (SD 3.95 vs 8.09) so the loss shows consistently. Station bets do not fit fully: on 10+
   slates Points Unders -13.9% (229) fit the scoring story, but Points Overs -10.3% (101) and SOG
   Overs -9.6% (191) also lose, so the station's big-slate loss is not explained (`tmp/points_large_slate_followup.txt`).
+- Result 2026-11-26, goals vs assists (`tmp/points_goals_assists_split.py`, output
+  `tmp/points_goals_assists_split.txt`; 9,509 Novig PLAYER_GOALS/ASSISTS markets looked up, 0 failed).
+  22 slates (11-01 skipped: its morning capture was the pre-switch `fb701c67`; 11-20 no slate); the
+  goal and assist means sum to the capture's expected points exactly; 97.2% of rows match the
+  graded model_p. Novig prices on 1,582 of 2,987 Points 0.5 rows for goals and 1,056 for assists.
+  - 6+ below bin, pooled: goals model 20.4% vs market 26.0% vs hit 26.7%, count gap -0.074, log
+    loss +21.2 (SE 9.3, 2.3 SE); assists 30.4% vs 39.4% vs 39.5%, count gap -0.143 (twice goals),
+    +24.1 (SE 16.4, 1.5 SE). By the fixed rule goals qualifies; assists has the larger gap but
+    misses 2 SE (fewer assists markets).
+  - All rows: goals model 25.3% vs market 26.9% vs hit 26.2% (mean 0.298 vs 0.320), +3.4 (SE 2.4);
+    assists 36.7% vs 39.4% vs 40.1% (0.472 vs 0.517), +10.2 (SE 5.5). The assists model runs about
+    9% low and the market has the assist level right; goals run about 7% low against a market a
+    little high. Same direction in `8cda6061` and `2f0824cf`.
+  - Reading: both halves are low; assists carries the larger share of the Under lean (about two
+    thirds of the count gap) and the market prices assists at the observed rate. Next questions:
+    whether league assists per goal rose from the 2023-24 training season, and assists' dependence
+    on linemates and PP unit (the untested lineup card).
 - 2026-11-24 status (operator asked whether it works as intended): every capture 11-22..11-24
   ran (all teams fetched, PP units on every team, 0-3 unmatched names per capture: Sam Morton
   call-up, matched by 14:30; Steven Lorentz once; "Dylan Larkin" listed under MTL never matched).
