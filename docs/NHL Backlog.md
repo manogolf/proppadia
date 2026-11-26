@@ -3977,6 +3977,18 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   (slope, slate-weighted), and the gap by model-market disagreement size within each bin. Reading
   fixed in advance: slate size matters only if the 10+ bin and the 1-4 bin differ by more than 2
   clustered SE; otherwise the 11-16..11-25 split is treated as chance.
+- Result 2026-11-26 (output `tmp/points_slate_size.txt`). Log loss model minus market x1000,
+  positive = market better, SE clustered by slate:
+  - `8cda6061` Points 0.5 (24 slates, 3,072 lines): 1-4 games +0.7 (6.1), 5-9 +4.5 (4.5), 10+ +9.5
+    (2.2), all +7.0 (2.0). 10+ minus 1-4 = +8.8 (6.4), **1.4 SE: fails the rule**; per-slate slope
+    +0.24 per game (SE 0.72). Points 1.5: +1.0 / -6.4 / +7.1, all +3.1 (3.9); 10+ minus 1-4 0.5 SE.
+  - Retired models (22 slates): far worse everywhere (0.5 all +29.6 (8.5)), no size pattern (0.2 SE).
+  - Reading: slate size is not a demonstrated cause; the 11-16..11-25 split was chance. Over the
+    season `8cda6061` trails the market on Points 0.5 by about 7 (3.5 SE). The loss sits in the big
+    disagreements: 10+ slates, model 6+ points below market (482 lines) +26.9 (8.0), model Over 41.2
+    vs market 46.9 vs hit 50.8; gaps under 3 points tie everywhere. Level: model 45.8 vs market 47.8
+    vs hit 48.2 (Overs understated). Favored-side win rate ties (59.3 vs 59.5). An unweighted
+    slate-level slope replaced a first per-line-weighted slope whose SE was wrong (0.05).
 - 2026-11-24 status (operator asked whether it works as intended): every capture 11-22..11-24
   ran (all teams fetched, PP units on every team, 0-3 unmatched names per capture: Sam Morton
   call-up, matched by 14:30; Steven Lorentz once; "Dylan Larkin" listed under MTL never matched).
