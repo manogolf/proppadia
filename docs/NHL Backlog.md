@@ -4080,6 +4080,19 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   the assists model is 2023-24. Reading fixed: a rise in assists per goal or assists per
   skater-game of 5%+ over 2023-24 in the same window would account for a material part of the
   model's ~9% assist shortfall; under 3% would not.
+- Result 2026-11-26 (`tmp/league_assists_per_goal.py`, output `tmp/league_assists_per_goal.txt`;
+  2023-24 and 2024-25 from the model's training frame, which matches the contract league rates;
+  2025-26 restored frame; 2026-27 reconciliations, regular season 09-29..11-25, 14,364 skater-games).
+  Full seasons, assists per goal: 1.684 / 1.668 / 1.684 / 1.689 (2022-23..2025-26): flat. Same
+  window to 11-25: assists per skater-game 0.2875 / 0.2850 / 0.2863 / **0.2964**, goals 0.1762 /
+  0.1696 / 0.1686 / **0.1750**, assists per goal 1.631 / 1.681 / 1.698 / 1.694. 2026-27 vs 2023-24
+  (pre-registered base): assists per skater-game +3.1%, assists per goal +3.9%; vs the training
+  average (2023-24 + 2024-25 full seasons, 0.2839) assists per skater-game +4.4%, goals +3.3%.
+  Reading: between the fixed thresholds (3-5%). Scoring this season is up about 3-4% on both halves
+  over what the model trained on, with assists per goal about flat; that accounts for roughly a
+  third to half of the assist shortfall (~9%) and about half of the goal shortfall (~7%). The rest
+  is not league level. Earlier (11-01) a league-level pass-through on the 2025 holdout was worse,
+  when 2025 ran close to training; 2026 runs higher.
 - 2026-11-24 status (operator asked whether it works as intended): every capture 11-22..11-24
   ran (all teams fetched, PP units on every team, 0-3 unmatched names per capture: Sam Morton
   call-up, matched by 14:30; Steven Lorentz once; "Dylan Larkin" listed under MTL never matched).
