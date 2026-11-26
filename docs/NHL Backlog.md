@@ -3896,6 +3896,12 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   paper-maker economics are unchanged (no fee, no credit), so the ledger needs no change. Watch
   at the 12-07 review: fill rates after 12-01 (takers pay to hit our orders). Station check after
   12-01: Novig EV/Edge should include the new taker fee.
+- Fixed 2026-11-26: the 11-25 trade file was not fetched on 11-26 (Thanksgiving, no games). The
+  8rain export failed (`CURRENT_DAY_CAPTURE_PACKAGE_MISSING`), the scheduled run stopped, and the
+  Novig step, last in the run, never ran; a manual collector run fetched it and graded 11-25. The
+  scheduled run now still runs `08_novig_books_trial` when the daily or the export stops it
+  (status unchanged; a collector failure is `novig_trial_warning`). Test:
+  `test_a_no_game_day_export_failure_still_runs_the_novig_step`.
 
 ### P2.64 Daily Faceoff line combinations with power-play units (trial, 2026-11-22 to 2026-12-31)
 - Operator 2026-11-22: "add daily faceoff trial". Why: Points 0.5 research (P2.58 area,

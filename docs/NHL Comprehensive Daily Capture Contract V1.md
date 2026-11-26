@@ -405,7 +405,9 @@ or the side takers buy) win more often than its price says? Public data, no API 
   from 2026-11-22 (the first market-list capture), at most 3 per run. Earlier days need the
   history endpoint, which requires a Novig API key (not set up).
 Ordinary retry (3 attempts; a 429 waits for its Retry-After). Runs as the last step of each
-scheduled run (`08_novig_books_trial`, non-blocking: a failure is `novig_trial_warning`) and in
+scheduled run (`08_novig_books_trial`, non-blocking: a failure is `novig_trial_warning`; it still
+runs when the daily or the 8rain export stops the run, e.g. a no-game day, since trade files and
+paper-maker grading need no slate) and in
 the late lineup watch (books only, `--no-trades`). Output:
 `artifacts/operational/nhl/novig/season=<s>/slate_date=<d>/observation=<utc>/` (`markets.json.gz`,
 `events.json`, `books.csv.gz`, `observation_summary.json` with markets listed, slate events, books

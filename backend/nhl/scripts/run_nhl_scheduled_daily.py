@@ -15,7 +15,8 @@ job first waits (up to 20 minutes) for a running morning prep to finish. A
 run is skipped (exit 0) when another
 scheduled run holds the lock or a manual ``daily`` is already running. A failed
 daily run stops before the export, so the newest file in
-``artifacts/operational/nhl/8rain_uploads/<date>/`` is always from a good run.
+``artifacts/operational/nhl/8rain_uploads/<date>/`` is always from a good run. A run stopped by
+the daily or the export still runs the Novig step (trade files and paper-maker grading need no slate).
 Each run writes step logs and ``summary.json`` under
 ``artifacts/operational/nhl/scheduled_daily/<date>/<run_id>/``.
 """
@@ -192,6 +193,14 @@ def main(argv: list[str] | None = None) -> int:
         write()
     else:
         summary["status"] = "READY"
+    if summary["status"] != "READY":
+        # P2.65: the Novig trade-file download and paper-maker grading need no slate, so they still run when
+        # the daily or export stops the run (2026-11-26: no games, export failed, 11-25 went ungraded).
+        name = "08_novig_books_trial"
+        result = run_step(name, dict(steps)[name], run_dir, STEP_TIMEOUT_SECONDS)
+        summary["steps"].append(result)
+        if result["exit_code"] != 0:
+            summary["novig_trial_warning"] = f"collector exit {result['exit_code']}"
     summary["finished_utc"] = utc_now()
     write()
     print("NHL_SCHEDULED_DAILY=" + json.dumps({"status": summary["status"], "slate": slate,

@@ -46,12 +46,23 @@ class ScheduledDailyTests(unittest.TestCase):
         self.assertEqual((self.summary()["status"], self.summary()["upload_csv"]), ("READY", "artifacts/x.csv"))
 
     def test_a_daily_run_that_is_not_ready_stops_before_the_export(self):
-        calls, a, b = self.fake_steps({"00_projected_lineups_trial": 0, "00b_dailyfaceoff_lineups_trial": 0, "01_daily_with_odds": 0},
-                                      classification="FAILED_BUDGET_GUARD")
+        calls, a, b = self.fake_steps({"00_projected_lineups_trial": 0, "00b_dailyfaceoff_lineups_trial": 0, "01_daily_with_odds": 0,
+                                       "08_novig_books_trial": 0}, classification="FAILED_BUDGET_GUARD")
         with a, b:
             self.assertEqual(job.main([]), 1)
-        self.assertEqual(calls, ["00_projected_lineups_trial", "00b_dailyfaceoff_lineups_trial", "01_daily_with_odds"])
+        # The Novig step still runs (trade files and paper grading need no slate, P2.65).
+        self.assertEqual(calls, ["00_projected_lineups_trial", "00b_dailyfaceoff_lineups_trial", "01_daily_with_odds",
+                                 "08_novig_books_trial"])
         self.assertEqual(self.summary()["status"], "FAILED_DAILY")
+
+    def test_a_no_game_day_export_failure_still_runs_the_novig_step(self):
+        calls, a, b = self.fake_steps({"00_projected_lineups_trial": 0, "00b_dailyfaceoff_lineups_trial": 0, "01_daily_with_odds": 0,
+                                       "02_cross_market_capture": 1, "03_8rain_export": 1, "08_novig_books_trial": 2})
+        with a, b:
+            self.assertEqual(job.main([]), 1)
+        self.assertEqual(calls[-2:], ["03_8rain_export", "08_novig_books_trial"])
+        s = self.summary()
+        self.assertEqual((s["status"], s["novig_trial_warning"]), ("FAILED_EXPORT", "collector exit 2"))
 
     def test_a_failed_game_line_refresh_still_exports_with_a_warning(self):
         calls, a, b = self.fake_steps({"01_daily_with_odds": 0, "02_cross_market_capture": 2, "03_8rain_export": 0,
