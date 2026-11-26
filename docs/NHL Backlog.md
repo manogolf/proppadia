@@ -4037,6 +4037,24 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   absolute log loss of model and of market by size. Reading fixed: a factor is a candidate cause
   only if its share differs by size, d differs across its levels by 2+ clustered SE, and the 10+
   minus 1-4 gap in d shrinks when compared within its levels; otherwise not shown.
+- Result 2026-11-26 (`tmp/points_large_slate_causes.py`, output `tmp/points_large_slate_causes.txt`;
+  2,987 rows, 23 slates). **None of the five qualifies.** (5) Both get worse on big slates: log loss
+  model 635.9 / 661.5 / 675.7, market 635.3 / 658.9 / 666.2 (1-4 / 5-9 / 10+); the model loses 9
+  more. (1) Big slates do not carry more extreme gaps (6+ below: 24.7% / 22.1% / 19.9%); the size gap
+  sits in the 6+ below bin (10+ +30.3 vs 1-4 -10.7, 1.8 SE). (2) Back-to-backs are rarest on big
+  slates (9.9% / 26.0% / 4.2%). (3) Implied goals equal by size (3.14 / 3.17 / 3.12); the totals +
+  PP unit shadow is also worse than the market on 10+ slates (+8.0, SE 1.4). (4) No 1-4 slate
+  starts under 4 h after 18:00Z; timing not shown.
+- Follow-up 2026-11-26 (added after the first run, not pre-registered): slate scoring surprise
+  (Over hit minus market mean P, per slate). Per-slate d tracks it: slope +1.92 per point (SE
+  0.26), correlation +0.85; with surprise in the fit, the 10+ effect is +0.23 (SE 3.56), gone. The
+  model sits 2-4 points below the market on P(Over) every slate, so it wins on low-scoring nights
+  and loses on high-scoring ones. Over the season (10-10..11-25) 10+ slates ran +1.40 (SE 0.91)
+  vs 1-4 -0.24 (1.85): hotter but not shown to be systematic. Reading: the model's big-slate loss is
+  its constant Under lean meeting slightly hot big-slate nights, with less nightly noise on big
+  slates (SD 3.95 vs 8.09) so the loss shows consistently. Station bets do not fit fully: on 10+
+  slates Points Unders -13.9% (229) fit the scoring story, but Points Overs -10.3% (101) and SOG
+  Overs -9.6% (191) also lose, so the station's big-slate loss is not explained (`tmp/points_large_slate_followup.txt`).
 - 2026-11-24 status (operator asked whether it works as intended): every capture 11-22..11-24
   ran (all teams fetched, PP units on every team, 0-3 unmatched names per capture: Sam Morton
   call-up, matched by 14:30; Steven Lorentz once; "Dylan Larkin" listed under MTL never matched).
