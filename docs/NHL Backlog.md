@@ -3989,6 +3989,31 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     vs market 46.9 vs hit 50.8; gaps under 3 points tie everywhere. Level: model 45.8 vs market 47.8
     vs hit 48.2 (Overs understated). Favored-side win rate ties (59.3 vs 59.5). An unweighted
     slate-level slope replaced a first per-line-weighted slope whose SE was wrong (0.05).
+  - Correction 2026-11-26: 11-01..11-25 is two production identities, not one: `8cda6061`
+    11-01..11-14 and its PP-TOI refit `c940ae2f` from 11-15 (P2.53, same recipe). The numbers above
+    pool both; later studies report them apart.
+- Pre-registered 2026-11-26 (operator: "check the data for roi on largest slate days vs.
+  medium/small slate for station wagers and tell me if my feeling of small slates do better than
+  large slates is correct"): station NHL ROI by slate size. Bets: station history file to 11-16
+  plus saved dailies to 11-25, deduped by Wager ID, graded W/L/P, `$ W/L` over `Amount`. Slate size
+  = NHL games that date (odds observations, distinct moneyline events). Bins 1-4, 5-9, 10+. ROI per
+  bin with SE clustered by slate (per-slate profit and stake), all bets, then Points and SOG, then
+  before and after 11-01. Reading fixed: "small slates do better" holds if ROI 1-4 minus ROI 10+
+  exceeds 2 clustered SE; the direction is reported either way.
+- Pre-registered 2026-11-26 (operator: "yes, run the goals-vs-assists split against Novig's
+  prices"): which half of the Points model is low. Model: each slate's production artifact by
+  identity (`8cda6061` 11-01..11-14, `c940ae2f` 11-15..11-25, reported apart and pooled), applied to
+  the latest Points capture features at or before 18:00Z (1 pm ET) to give goal and assist means
+  (checked: their sum must reproduce the capture's expected points). P(goal) = 1 - exp(-mu_g),
+  P(assist) = 1 - exp(-mu_a). Market: Novig PLAYER_GOALS 0.5 and ASSISTS 0.5, fair = no-vig of each
+  side's last taker price before puck drop (as the markout study's fair); players and results from
+  Novig market history (backfill `--market-types PLAYER_GOALS,ASSISTS`, trade days 11-01..11-25, about
+  9,500 lookups at 4/s). Rows: the Points 0.5 two-sided lines of the slate-size study. Report, by the
+  Points gap bins (model 6+ below market, 3-6 below, within 3, above 3): mean model minus market in
+  expected counts (mu = -ln(1 - p)) for goals and for assists, and log loss x1000 model minus market
+  for each against the settled result. Reading fixed: in the 6+ below bin, the half with the larger
+  count gap that also loses to the market on log loss (2+ SE, clustered by slate) is "the half that
+  is low"; both if both qualify; neither if neither.
 - 2026-11-24 status (operator asked whether it works as intended): every capture 11-22..11-24
   ran (all teams fetched, PP units on every team, 0-3 unmatched names per capture: Sam Morton
   call-up, matched by 14:30; Steven Lorentz once; "Dylan Larkin" listed under MTL never matched).

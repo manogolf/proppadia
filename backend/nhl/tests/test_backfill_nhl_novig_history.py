@@ -46,6 +46,22 @@ class BackfillTest(unittest.TestCase):
             self.assertEqual(sum("/events/" in c for c in calls), 1)
             self.assertEqual(len(pd.read_csv(root / "market_history/markets.csv")), 2)
 
+    def test_market_types_and_dates_limit_the_lookups(self):
+        with tempfile.TemporaryDirectory(dir="tmp") as d:
+            root = Path(d).resolve()
+            write_trades(root, "2026-10-31", [("g0", "PLAYER_GOALS")])
+            write_trades(root, "2026-11-01", [("g1", "PLAYER_GOALS"), ("a1", "ASSISTS"), ("s1", "SHOTS_ON_GOAL")])
+            calls = []
+            def fake_get(path, params=None, key=None):
+                calls.append(path)
+                return {"marketId": path.rsplit("/", 1)[1], "outcomes": []}
+            args = ["x", "--root", str(root), "--skip-trades", "--market-types", "PLAYER_GOALS,ASSISTS",
+                    "--first-date", "2026-11-01", "--last-date", "2026-11-01"]
+            with mock.patch.object(bf.novig_api, "get", fake_get), mock.patch.object(bf.novig_api, "read_key", return_value=("k", None)), \
+                    mock.patch.object(bf, "PAUSE_SECONDS", 0), mock.patch("sys.argv", args):
+                bf.main()
+            self.assertEqual(sorted(calls), ["/v3/history/markets/a1", "/v3/history/markets/g1"])
+
 
 if __name__ == "__main__":
     unittest.main()

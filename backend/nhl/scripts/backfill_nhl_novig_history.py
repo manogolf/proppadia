@@ -7,7 +7,9 @@ second). Resumable: a saved trade day or market is skipped.
 1. Trade files: every published day in ``--first-date``..``--last-date`` not yet saved, streamed
    and filtered to NHL single-outcome trades (the P2.65 collector's ``save_trades``) into
    ``artifacts/operational/nhl/novig/trades/date=<d>/``.
-2. Market history: each NHL market of a modelled type (``BOOK_TYPES``) seen in the saved trades,
+2. Market history: each NHL market of a modelled type (``BOOK_TYPES``; ``--market-types`` for others,
+   e.g. PLAYER_GOALS,ASSISTS for the P2.64 goals-vs-assists study) seen in the saved trades of
+   ``--first-date``..``--last-date``,
    looked up once with the read-only key (``GET /v3/history/markets/{id}``: player and line in
    ``description``, ``strike``, event, and each outcome's settled status WIN, LOSS, PUSH or VOID),
    appended to ``market_history/markets.csv``. Each event is looked up once
@@ -67,14 +69,16 @@ def event_row(e: dict) -> dict:
             "status": e.get("status"), "starts_ts": e.get("startsTs"), "raw": json.dumps(e), "looked_up_at_utc": now()}
 
 
-def traded_markets(root: Path) -> pd.DataFrame:
+def traded_markets(root: Path, types=books.BOOK_TYPES, first: str = "", last: str = "9999") -> pd.DataFrame:
     parts = []
     for f in sorted((root / "trades").glob("date=*/nhl_trades.csv.gz")):
+        if not first <= f.parent.name.split("=", 1)[1] <= last:
+            continue
         try:
             t = pd.read_csv(f, usecols=["marketId", "marketType"])
         except pd.errors.EmptyDataError:   # a day with no NHL trades (2026-09-25)
             continue
-        parts.append(t[t.marketType.isin(books.BOOK_TYPES)].drop_duplicates("marketId"))
+        parts.append(t[t.marketType.isin(types)].drop_duplicates("marketId"))
     return pd.concat(parts, ignore_index=True).drop_duplicates("marketId") if parts else pd.DataFrame(columns=["marketId", "marketType"])
 
 
@@ -84,6 +88,8 @@ def main() -> int:
     ap.add_argument("--last-date", default=None, help="default: the newest published day")
     ap.add_argument("--root", type=Path, default=books.OUT)
     ap.add_argument("--skip-trades", action="store_true")
+    ap.add_argument("--market-types", default=",".join(books.BOOK_TYPES),
+                    help="comma list of Novig market types to look up (default: the modelled types)")
     a = ap.parse_args()
     root, history = a.root, a.root / "market_history"
     history.mkdir(parents=True, exist_ok=True)
@@ -95,9 +101,10 @@ def main() -> int:
         for d in days:
             s = books.save_trades(d, root)
             print(f"NOVIG_BACKFILL trades {d}: {s['nhl_straight_rows']} NHL rows of {s['rows_read']}", flush=True)
-    markets = traded_markets(root)
-    todo = [m for m in markets.marketId.astype(str) if m not in known(history / "markets.csv", "market_id")]
-    print(f"NOVIG_BACKFILL markets: {len(markets)} modelled NHL markets traded, {len(todo)} to look up", flush=True)
+    markets = traded_markets(root, a.market_types.split(","), a.first_date, a.last_date or "9999")
+    have = known(history / "markets.csv", "market_id")
+    todo = [m for m in markets.marketId.astype(str) if m not in have]
+    print(f"NOVIG_BACKFILL markets: {len(markets)} NHL markets traded ({a.market_types}), {len(todo)} to look up", flush=True)
     key = novig_api.read_key()
     events_seen = known(history / "events.csv", "event_id")
     failed = 0
