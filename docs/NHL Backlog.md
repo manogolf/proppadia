@@ -4244,6 +4244,17 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   lanes); the role-down rule stays SOG only. Watch at the 12-07 review: goals fills, profit and
   markouts against SOG; the Novig step's run time with about 400 more books on a full slate.
   Test `test_anytime_goals_is_a_lane_at_half_a_goal_only`.
+- Kalshi goals and assists data, checked 2026-11-26 (operator: "Confirm Kalshi's API serves NHL goal
+  scorer history"; public API, no key; scratch `tmp/kalshi_probe*.py`). Series `KXNHLGOAL` (goals) and
+  `KXNHLAST` (assists), also `KXNHLPTS` and `KXNHLSAVES`. Current endpoint `/markets`: settled markets
+  this season from 10-04 (assists) / 10-07 (goals), lines 1+, 2+, 3+ (ticker suffix -1/-2/-3).
+  Historical endpoint `/historical/markets` (cutoff 2026-09-27; it ignores the close-time filters, so
+  page by cursor): goals 2025-11-22..2026-06-15 (37,973 markets, 989 games; before about February
+  one "Anytime Goalscorer" market per player, no suffix), assists 2025-11-25..2026-06-15 (29,869).
+  Trades with time, price and taker side from `/markets/trades` (current) and `/historical/trades`
+  (older). Thin: a typical anytime-goal market traded $5-$450 in total (busiest seen $12,787), and
+  trades run into the game, so pregame prices must be filtered. Not used yet; a Kalshi vs Novig goals
+  comparison would wait until the goals paper lane has a forward record.
 - 2026-11-24 status (operator asked whether it works as intended): every capture 11-22..11-24
   ran (all teams fetched, PP units on every team, 0-3 unmatched names per capture: Sam Morton
   call-up, matched by 14:30; Steven Lorentz once; "Dylan Larkin" listed under MTL never matched).
