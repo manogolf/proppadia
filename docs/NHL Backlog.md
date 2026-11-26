@@ -4000,6 +4000,15 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   bin with SE clustered by slate (per-slate profit and stake), all bets, then Points and SOG, then
   before and after 11-01. Reading fixed: "small slates do better" holds if ROI 1-4 minus ROI 10+
   exceeds 2 clustered SE; the direction is reported either way.
+- Result 2026-11-26 (`tmp/station_roi_by_slate.py`, output `tmp/station_roi_by_slate.txt`; 1,301
+  bets, 51 slates; game counts from odds observations, Novig events before 10-14, 41 of 42 overlap
+  days equal). **Holds: 1-4 games +6.9% (SE 5.6, 304 bets), 5-9 +5.7% (4.6), 10+ -8.5% (2.2, 731
+  bets); 1-4 minus 10+ = +15.4 pts, 2.5 SE.** Points 10+ -13.3% (2.0 SE vs 1-4); SOG 10+ -2.4%
+  (1.6 SE). Before 11-01 2.3 SE; from 11-01 10+ -11.9% but 1-4 -1.9%, 0.9 SE. Same prices and
+  station EV on every size (price 56.7-58.6%, CLV fair delta 0.04-0.25); the win rate falls
+  (1-4 60.3%, 5-9 62.0%, 10+ 52.9%) and big slates carry 36.5 bets per slate vs 16. So the loss is
+  forecast quality on big slates, not price or bet EV; it lines up with the Points model's worse
+  log loss on 10+ slates in its big disagreements (above). Cause not yet tested.
 - Pre-registered 2026-11-26 (operator: "yes, run the goals-vs-assists split against Novig's
   prices"): which half of the Points model is low. Model: each slate's production artifact by
   identity (`8cda6061` 11-01..11-14, `c940ae2f` 11-15..11-25, reported apart and pooled), applied to
