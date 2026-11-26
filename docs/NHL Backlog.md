@@ -4110,6 +4110,17 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   clustered by slate; Points and SOG apart. Reading fixed: large slates are worse for the maker if
   10+ minus 1-4 realized is below -2 clustered SE; the close markout (less noisy than results) says
   whether any difference is adverse selection (prices move against fills) or outcomes.
+- Result 2026-11-26 (`tmp/novig_replay_by_slate.py`, output `tmp/novig_replay_by_slate.txt`; replay
+  rerun after the 11-21..11-25 market-history lookups: 11,597 fills, 57 slates 09-29..11-25). **No
+  large-slate penalty for the maker.** ROI 1-4 games +3.7% ($46.0k staked), 5-9 +2.4%, 10+ +1.9%
+  ($108.4k); realized per contract +1.82 / +1.17 / +0.95 cents, 10+ minus 1-4 -0.86 (SE 1.39, -0.6
+  SE); close markout -0.69 / -0.62 / -0.62, the same on every size. Points and SOG alike (-0.6 SE);
+  Saves prices move less against fills on big slates (+2.4 SE). By slate: 11-21 (14 games) +$369,
+  11-22 +$44, 11-23 +$449, 11-24 +$145, **11-25 (14 games) -$554 on $4,277** (realized -6.49 cents,
+  markout -0.78, normal). 11-25 was outcomes, not price moves: the sides takers bought won (Points
+  Under fills won 17% at a 51% price, 23 fills; SOG Unders 43% at 53%, 97). The replay and the live
+  ledger (-$105 on $1,073) lost on the same night. Reading: the station and Points-model big-slate
+  pattern (forecasting) does not carry to the maker, whose results track Novig's own prices.
 - 2026-11-24 status (operator asked whether it works as intended): every capture 11-22..11-24
   ran (all teams fetched, PP units on every team, 0-3 unmatched names per capture: Sam Morton
   call-up, matched by 14:30; Steven Lorentz once; "Dylan Larkin" listed under MTL never matched).
