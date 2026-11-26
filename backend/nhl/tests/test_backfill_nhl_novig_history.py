@@ -36,7 +36,7 @@ class BackfillTest(unittest.TestCase):
                 calls.append(path)
                 if "/events/" in path:
                     return {"eventId": "e1", "description": "A @ B", "league": "NHL", "status": "FINAL", "startsTs": 1}
-                return {"marketId": path.rsplit("/", 1)[1], "eventId": "e1", "outcomes": []}
+                return {"marketId": path.rsplit("/", 1)[1], "eventId": "e1", "status": "SETTLED", "outcomes": []}
             args = ["x", "--root", str(root), "--skip-trades"]
             with mock.patch.object(bf.novig_api, "get", fake_get), mock.patch.object(bf.novig_api, "read_key", return_value=("k", None)), \
                     mock.patch.object(bf, "PAUSE_SECONDS", 0), mock.patch("sys.argv", args):
@@ -61,6 +61,27 @@ class BackfillTest(unittest.TestCase):
                     mock.patch.object(bf, "PAUSE_SECONDS", 0), mock.patch("sys.argv", args):
                 bf.main()
             self.assertEqual(sorted(calls), ["/v3/history/markets/a1", "/v3/history/markets/g1"])
+
+    def test_unsettled_markets_are_not_saved_and_are_retried(self):
+        with tempfile.TemporaryDirectory(dir="tmp") as d:
+            root = Path(d).resolve()
+            write_trades(root, "2026-11-24", [("m1", "POINTS"), ("m2", "POINTS"), ("m3", "POINTS")])
+            hist = root / "market_history"; hist.mkdir()
+            pd.DataFrame([{**{f: "" for f in bf.MARKET_FIELDS}, "market_id": "m1", "status": "OPEN", "outcomes": "[]"}]).to_csv(
+                hist / "markets.csv", index=False, columns=bf.MARKET_FIELDS)
+            status = {"m1": "SETTLED", "m2": "OPEN", "m3": "SETTLED"}
+            calls = []
+            def fake_get(path, params=None, key=None):
+                calls.append(path); mid = path.rsplit("/", 1)[1]
+                return {"marketId": mid, "status": status[mid], "outcomes": []}
+            with mock.patch.object(bf.novig_api, "get", fake_get), mock.patch.object(bf.novig_api, "read_key", return_value=("k", None)), \
+                    mock.patch.object(bf, "PAUSE_SECONDS", 0):
+                r = bf.update_history(root, ["POINTS"], "2026-11-24", "2026-11-24", skip={"m3"})
+                self.assertEqual(r, {"traded": 3, "looked_up": 2, "saved": 1, "unsettled": 1, "failed": 0, "pruned_unsettled": 1})
+                saved = pd.read_csv(hist / "markets.csv")
+                self.assertEqual(saved.market_id.tolist(), ["m1"])          # stale OPEN row replaced by the settled one
+                bf.update_history(root, ["POINTS"], "2026-11-24", "2026-11-24", skip={"m3"})
+            self.assertEqual([c.rsplit("/", 1)[1] for c in calls], ["m1", "m2", "m2"])   # m2 retried, m3 skipped as open
 
 
 if __name__ == "__main__":

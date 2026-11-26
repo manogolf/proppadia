@@ -82,32 +82,35 @@ def traded_markets(root: Path, types=books.BOOK_TYPES, first: str = "", last: st
     return pd.concat(parts, ignore_index=True).drop_duplicates("marketId") if parts else pd.DataFrame(columns=["marketId", "marketType"])
 
 
-def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--first-date", default="2026-09-25")
-    ap.add_argument("--last-date", default=None, help="default: the newest published day")
-    ap.add_argument("--root", type=Path, default=books.OUT)
-    ap.add_argument("--skip-trades", action="store_true")
-    ap.add_argument("--market-types", default=",".join(books.BOOK_TYPES),
-                    help="comma list of Novig market types to look up (default: the modelled types)")
-    a = ap.parse_args()
-    root, history = a.root, a.root / "market_history"
+def prune_unsettled(history: Path) -> int:
+    """Drop saved markets that were not SETTLED when looked up, so the next run looks them up again."""
+    path = history / "markets.csv"
+    if not path.is_file():
+        return 0
+    m = pd.read_csv(path, dtype=str, keep_default_na=False)
+    keep = m.status.eq("SETTLED")
+    if not keep.all():
+        m[keep].to_csv(path, index=False, columns=MARKET_FIELDS)
+    return int((~keep).sum())
+
+
+def update_history(root: Path, types, first: str, last: str, *, skip=frozenset(), log=lambda s: None) -> dict:
+    """Look up each traded market of ``types`` on trade days ``first``..``last`` not yet saved as SETTLED.
+
+    A market not yet settled is not saved (it is looked up again on a later run); ``skip`` holds market
+    IDs known to be open (the collector passes its current market list). Also used by the daily
+    collector (P2.65, 2026-11-26) for the modelled types.
+    """
+    history = root / "market_history"
     history.mkdir(parents=True, exist_ok=True)
-    if not a.skip_trades:
-        published = books.get(f"{books.DATA}/index.json").json().get("dates") or []
-        have = {p.name.split("=", 1)[1] for p in (root / "trades").glob("date=*") if (p / "nhl_trades.csv.gz").is_file()}
-        days = [d for d in sorted(published) if a.first_date <= d <= (a.last_date or "9999") and d not in have]
-        print(f"NOVIG_BACKFILL trade days to fetch: {len(days)}", flush=True)
-        for d in days:
-            s = books.save_trades(d, root)
-            print(f"NOVIG_BACKFILL trades {d}: {s['nhl_straight_rows']} NHL rows of {s['rows_read']}", flush=True)
-    markets = traded_markets(root, a.market_types.split(","), a.first_date, a.last_date or "9999")
+    pruned = prune_unsettled(history)
+    markets = traded_markets(root, list(types), first, last)
     have = known(history / "markets.csv", "market_id")
-    todo = [m for m in markets.marketId.astype(str) if m not in have]
-    print(f"NOVIG_BACKFILL markets: {len(markets)} NHL markets traded ({a.market_types}), {len(todo)} to look up", flush=True)
+    todo = [m for m in markets.marketId.astype(str) if m not in have and m not in skip]
+    log(f"NOVIG_BACKFILL markets: {len(markets)} NHL markets traded ({','.join(types)}), {len(todo)} to look up, {pruned} unsettled dropped")
     key = novig_api.read_key()
     events_seen = known(history / "events.csv", "event_id")
-    failed = 0
+    saved = failed = unsettled = 0
     for i, market_id in enumerate(todo, start=1):
         try:
             m = novig_api.get(f"/v3/history/markets/{market_id}", key=key)
@@ -115,7 +118,11 @@ def main() -> int:
             failed += 1
             append(history / "lookup_failures.csv", ["id", "kind", "error", "at"], {"id": market_id, "kind": "market", "error": str(exc)[:200], "at": now()})
             continue
-        append(history / "markets.csv", MARKET_FIELDS, market_row(m))
+        if m.get("status") != "SETTLED":
+            unsettled += 1
+        else:
+            append(history / "markets.csv", MARKET_FIELDS, market_row(m))
+            saved += 1
         event_id = m.get("eventId")
         if event_id and event_id not in events_seen:
             try:
@@ -125,9 +132,32 @@ def main() -> int:
                 append(history / "lookup_failures.csv", ["id", "kind", "error", "at"], {"id": event_id, "kind": "event", "error": str(exc)[:200], "at": now()})
             time.sleep(PAUSE_SECONDS)
         if i % 500 == 0:
-            print(f"NOVIG_BACKFILL looked up {i}/{len(todo)} (failed {failed})", flush=True)
+            log(f"NOVIG_BACKFILL looked up {i}/{len(todo)} (failed {failed})")
         time.sleep(PAUSE_SECONDS)
-    print(f"NOVIG_BACKFILL=DONE markets_looked_up={len(todo) - failed} failed={failed}", flush=True)
+    return {"traded": int(len(markets)), "looked_up": len(todo), "saved": saved, "unsettled": unsettled,
+            "failed": failed, "pruned_unsettled": pruned}
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--first-date", default="2026-09-25")
+    ap.add_argument("--last-date", default=None, help="default: the newest published day")
+    ap.add_argument("--root", type=Path, default=books.OUT)
+    ap.add_argument("--skip-trades", action="store_true")
+    ap.add_argument("--market-types", default=",".join(books.BOOK_TYPES),
+                    help="comma list of Novig market types to look up (default: the modelled types)")
+    a = ap.parse_args()
+    root = a.root
+    if not a.skip_trades:
+        published = books.get(f"{books.DATA}/index.json").json().get("dates") or []
+        have = {p.name.split("=", 1)[1] for p in (root / "trades").glob("date=*") if (p / "nhl_trades.csv.gz").is_file()}
+        days = [d for d in sorted(published) if a.first_date <= d <= (a.last_date or "9999") and d not in have]
+        print(f"NOVIG_BACKFILL trade days to fetch: {len(days)}", flush=True)
+        for d in days:
+            s = books.save_trades(d, root)
+            print(f"NOVIG_BACKFILL trades {d}: {s['nhl_straight_rows']} NHL rows of {s['rows_read']}", flush=True)
+    r = update_history(root, a.market_types.split(","), a.first_date, a.last_date or "9999", log=lambda s: print(s, flush=True))
+    print(f"NOVIG_BACKFILL=DONE markets_looked_up={r['saved']} unsettled={r['unsettled']} failed={r['failed']}", flush=True)
     return 0
 
 

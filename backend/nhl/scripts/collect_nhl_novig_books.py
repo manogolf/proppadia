@@ -18,6 +18,11 @@ Public data only, no API key:
   raw file is not kept. Days from ``TRADES_FIRST_DATE`` that are published and not yet saved are
   fetched, at most ``TRADES_MAX_DAYS`` per run. Days before the first market-list capture cannot
   be mapped to players without an API key (history endpoint), so they are not fetched.
+- Market history (operator 2026-11-26): with trades on, each run looks up, with the read-only key,
+  every ``BOOK_TYPES`` market traded on the last ``HISTORY_DAYS`` trade days (to yesterday) that is
+  not yet saved and not in the current open-market list (``backfill_nhl_novig_history.update_history``:
+  player, line, event and settled result into ``market_history/``; only SETTLED markets are saved,
+  others are retried). About 700 lookups after a full slate, a few minutes.
 
 Requests: ordinary retry (3 attempts with backoff; a 429 waits for its Retry-After), books
 ``PAUSE_SECONDS`` apart. Read-only: no database access, no model input, nothing reads it during
@@ -57,6 +62,7 @@ SCHEMA = "NHL_NOVIG_BOOKS_TRIAL_V1"
 TRIAL_END = "2026-12-31"
 TRADES_FIRST_DATE = "2026-11-22"   # first market-list capture; earlier trades cannot be mapped without a key
 TRADES_MAX_DAYS = 3
+HISTORY_DAYS = 7      # market history lookups cover trade days from 7 days back to yesterday (P2.65)
 ATTEMPTS = 3
 PAUSE_SECONDS = 0.25
 BOOK_DEPTH = 20
@@ -211,6 +217,15 @@ def main() -> int:
                 args.output_root, lambda market_id: novig_api.get(f"/v3/history/markets/{market_id}", key=key))
     except Exception as exc:  # noqa: BLE001  research ledger never blocks the capture
         summary["paper_maker_error"] = f"{type(exc).__name__}: {str(exc)[:160]}"
+    if not args.no_trades:
+        try:   # market history (P2.65, operator 2026-11-26): settled modelled markets of the last 7 trade days
+            from backend.nhl.scripts import backfill_nhl_novig_history as history
+            today = datetime.now(ET).date()
+            summary["market_history"] = history.update_history(
+                args.output_root, BOOK_TYPES, (today - timedelta(days=HISTORY_DAYS)).isoformat(),
+                (today - timedelta(days=1)).isoformat(), skip={str(m.get("marketId")) for m in markets})
+        except Exception as exc:  # noqa: BLE001  research history never blocks the capture
+            summary["market_history_error"] = f"{type(exc).__name__}: {str(exc)[:160]}"
     (out / "observation_summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     print("NHL_NOVIG_BOOKS=" + json.dumps({k: summary[k] for k in (
         "status", "nhl_markets_listed", "slate_events", "book_markets_fetched", "book_orders", "trades_saved")} | {"path": str(out)}))

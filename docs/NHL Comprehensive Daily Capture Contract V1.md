@@ -408,7 +408,12 @@ Ordinary retry (3 attempts; a 429 waits for its Retry-After). Runs as the last s
 scheduled run (`08_novig_books_trial`, non-blocking: a failure is `novig_trial_warning`; it still
 runs when the daily or the 8rain export stops the run, e.g. a no-game day, since trade files and
 paper-maker grading need no slate) and in
-the late lineup watch (books only, `--no-trades`). Output:
+the late lineup watch (books only, `--no-trades`). With trades on, each run also looks up, with the
+read-only key, every modelled-type market (`BOOK_TYPES`) traded on the last 7 trade days to yesterday
+that is not yet saved and not in the current open-market list, into `market_history/markets.csv`
+and `events.csv` (`backfill_nhl_novig_history.update_history`; only SETTLED markets are saved, others
+are retried; result in `observation_summary.json` `market_history`, a failure is `market_history_error`;
+added 2026-11-26 so the season replay and markout studies stay current). Output:
 `artifacts/operational/nhl/novig/season=<s>/slate_date=<d>/observation=<utc>/` (`markets.json.gz`,
 `events.json`, `books.csv.gz`, `observation_summary.json` with markets listed, slate events, books
 requested and fetched, orders, failures, trade days saved; status `COMPLETE`, `PARTIAL` or

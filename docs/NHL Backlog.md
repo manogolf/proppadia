@@ -3902,6 +3902,13 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   scheduled run now still runs `08_novig_books_trial` when the daily or the export stops it
   (status unchanged; a collector failure is `novig_trial_warning`). Test:
   `test_a_no_game_day_export_failure_still_runs_the_novig_step`.
+- Daily market-history lookups, 2026-11-26 (operator: "Yes, add the daily lookup"). The collector,
+  with trades on, now runs `backfill_nhl_novig_history.update_history` for `BOOK_TYPES` markets
+  traded on the last 7 trade days (to yesterday), skipping saved and currently open markets (about
+  700 lookups after a full slate). Fixed with it: the backfill saved markets that were still OPEN when
+  looked up (21 rows: 1 Points, 1 SOG, 19 mainline) and never retried them; only SETTLED markets
+  are saved now and OPEN rows are dropped so they are looked up again. PLAYER_GOALS/ASSISTS stay on
+  demand (`--market-types`). Tests `test_unsettled_markets_are_not_saved_and_are_retried`.
 
 ### P2.64 Daily Faceoff line combinations with power-play units (trial, 2026-11-22 to 2026-12-31)
 - Operator 2026-11-22: "add daily faceoff trial". Why: Points 0.5 research (P2.58 area,
