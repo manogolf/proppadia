@@ -4072,6 +4072,14 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     thirds of the count gap) and the market prices assists at the observed rate. Next questions:
     whether league assists per goal rose from the 2023-24 training season, and assists' dependence
     on linemates and PP unit (the untested lineup card).
+- Pre-registered 2026-11-26 (operator: "Yes, check it"): league assists per goal by season. Per
+  skater-game goals, assists and assists per goal, regular season: full seasons 2022-23..2025-26 from
+  the production contract's `league_rates.csv`; same-window comparison (first regular-season game
+  to 11-25) for 2023-24..2025-26 from the restored official outcome frame and for 2026-27 from the
+  nightly reconciliations' `canonical_skater_outcomes.csv` (latest per date). Training season for
+  the assists model is 2023-24. Reading fixed: a rise in assists per goal or assists per
+  skater-game of 5%+ over 2023-24 in the same window would account for a material part of the
+  model's ~9% assist shortfall; under 3% would not.
 - 2026-11-24 status (operator asked whether it works as intended): every capture 11-22..11-24
   ran (all teams fetched, PP units on every team, 0-3 unmatched names per capture: Sam Morton
   call-up, matched by 14:30; Steven Lorentz once; "Dylan Larkin" listed under MTL never matched).
