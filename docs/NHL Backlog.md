@@ -3807,6 +3807,25 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
 - Open: evaluation: taker share by side (season, from the backfill) and resting stack by side
   (forward, from the captures) vs the no-vig price and the result, by line (SOG 1.5, Points 0.5,
   moneyline first).
+- Markout study (adverse selection), pre-registered 2026-11-25 before running (operator: "start a
+  market study on the paper ledger"). Question: after our orders fill, does Novig's price move against
+  us, and where? Script `backend/nhl/scripts/research_nhl_novig_markouts.py` (read-only; reuses the
+  replay's `outcomes`/`taker_trades` and the shared `fill` rule; output
+  `artifacts/analysis/nhl/novig_markouts_2026-11-25/`).
+  - Fill events: each taker trade that fills one of our resting orders (time, our price, contracts).
+    Sample L = the live ledger's orders 11-22..11-24 (exact posted orders). Sample R = the season replay,
+    static, posted 3 hours before start, margin 1 point, 09-25..11-24 (fair = last taker no-vig).
+  - Novig fair for our side at a time = no-vig of each side's last taker price up to that time (both
+    sides needed). Markout at h = fair(fill + h) - fair(just before fill), in cents per contract on our
+    side; negative = price moved against us (adverse selection). Horizons 5 min, 30 min, and close (last
+    trade before start). Also: spread captured = fair before fill - our price; realized = result - price.
+  - Report contract-weighted means with market-clustered SEs, traded lines first (SOG 1.5, Points 0.5),
+    by side; then by time to start at fill; then (sample L only) by placement vs the best bid and by the
+    input watch's role-change and unexplained-gap flags. Share of fills with no later trade in the window
+    is reported (their markout is 0 by construction).
+  - Reading rule: a close markout more negative than the spread captured means fills lose on average
+    before the result; a side or group with markout below -1 cent (2+ SE) is an adverse-selection
+    candidate to quote wider or not at all. Research only; no change to the ledger.
 - Novig fee change from 2026-12-01 (checked 2026-11-25 on docs.novig.com `fees`, `maker-credit-program`,
   `maker-credits/overview`, `maker-credits/performance`; operator heard of it). Pregame straight takers
   pay 0.03 x P x (1-P) per contract (was 0; live stays 0.06): about 1.5% of stake at 50c, 1.2% at
