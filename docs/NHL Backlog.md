@@ -4093,6 +4093,16 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   third to half of the assist shortfall (~9%) and about half of the goal shortfall (~7%). The rest
   is not league level. Earlier (11-01) a league-level pass-through on the 2025 holdout was worse,
   when 2025 ran close to training; 2026 runs higher.
+- Pre-registered 2026-11-26 (operator: "is it possible to use novig history and build orders then
+  grade them? I would find it interesting if we could see outcomes on these large slate days"):
+  the P2.65 season replay (`research_nhl_novig_markouts.samples()` sample R: every settled
+  Points/SOG/Saves market in the lanes, orders 3 h before start at Novig's fair minus 1 point, filled
+  by later takers, graded on Novig's settlement), rerun to include 11-25, split by slate size. Slate
+  = ET date of puck drop; games = Novig NHL events that date. Bins 1-4, 5-9, 10+. Per bin: fills,
+  stake, profit, ROI, and per contract (cents) spread captured, close markout and realized, with SE
+  clustered by slate; Points and SOG apart. Reading fixed: large slates are worse for the maker if
+  10+ minus 1-4 realized is below -2 clustered SE; the close markout (less noisy than results) says
+  whether any difference is adverse selection (prices move against fills) or outcomes.
 - 2026-11-24 status (operator asked whether it works as intended): every capture 11-22..11-24
   ran (all teams fetched, PP units on every team, 0-3 unmatched names per capture: Sam Morton
   call-up, matched by 14:30; Steven Lorentz once; "Dylan Larkin" listed under MTL never matched).
