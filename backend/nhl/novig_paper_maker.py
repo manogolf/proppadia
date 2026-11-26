@@ -20,12 +20,25 @@ Rules (the season replay, ``research_nhl_novig_paper_maker.py``, chose margin 1 
 - Settlement: ``GET /v3/history/markets/{id}`` with the read-only key; WIN/LOSS only (voids are
   settled by Novig at fair value and are left unscored).
 
+Skip filter (operator 2026-11-25, "I'm a big fan of knowing what not to bet. Add the filter"; markout
+study P2.65): every order is still posted to the paper ledger, and ``skip_reason`` marks the ones a live
+maker would not post, read from the latest input watch run at or before posting (``watch_run``):
+- ``unexplained gap``: the player has a model-vs-market gap the input watch could not explain ("no
+  input stands out"; likely news) in any lane: both sides of all his markets. Markout study: Over
+  fills moved -2 cents against us (5 fills; thin evidence).
+- ``role down Over``: SOG Over orders for a player whose role shrank (input watch role changes,
+  direction DOWN). 2026-11-24 check: these Overs won 47% against a 54% market price.
+``summary.csv`` reports each line for all orders, the kept ones and the skipped ones (``orders_set``).
+
 Output under ``artifacts/operational/nhl/novig/paper_maker/``: ``season=<s>/slate_date=<d>/orders.csv``
 (posted orders), ``graded.csv`` once graded, and ``summary.csv`` (season to date by line and side).
 """
 from __future__ import annotations
 
+import json
 import math
+import re
+import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -40,7 +53,8 @@ MIN_LEVEL_USD = 1.0      # ignore price levels that cost less than this to buy (
 POST_WINDOW_HOURS = (1.0, 6.0)
 ORDER_FIELDS = ["slate_date", "posted_at_utc", "observation", "event_id", "starts_ts", "market_id", "description",
                 "market_type", "strike", "outcome_id", "side", "best_bid_over", "best_bid_under", "fair_over",
-                "maker_price", "american", "contracts", "payout_usd"]
+                "maker_price", "american", "contracts", "payout_usd", "watch_run", "skip_reason"]
+SKIP_UNEXPLAINED, SKIP_ROLE_DOWN_OVER = "unexplained gap", "role down Over"
 
 
 def grid_floor(p: float) -> float:
@@ -116,6 +130,45 @@ def build_orders(books: pd.DataFrame, events: list[dict], *, slate_date: str, po
     return pd.DataFrame(rows, columns=ORDER_FIELDS)
 
 
+def _name(s) -> str:
+    s = unicodedata.normalize("NFKD", str(s)).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z ]", "", s.lower()).strip()
+
+
+def watch_flags(watch_root: Path, slate_date: str, posted_at: datetime) -> tuple[str, dict[str, str], set[str]]:
+    """(run folder, role direction by player, players with an unexplained gap) from the latest input
+    watch run of the slate at or before ``posted_at``; ("", {}, set()) when there is none."""
+    tag = posted_at.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%S")
+    runs = []
+    for f in (watch_root / f"slate_date={slate_date}").glob("run_id=*/input_watch.json"):
+        m = re.search(r"nhldaily_(\d{8}T\d{6})", f.parent.name)
+        late = re.search(r"late_lineup_(\d{8}T\d{6})", f.parent.name)
+        when = (late or m).group(1) if (late or m) else None
+        if when and when <= tag:
+            runs.append((when, f))
+    if not runs:
+        return "", {}, set()
+    f = max(runs)[1]
+    j = json.loads(f.read_text())
+    role = {_name(p["player_name"]): p["direction"] for p in (j.get("role_changes") or {}).get("players") or []}
+    unexplained = {_name(p["player"]) for picks in ((j.get("disagreements") or {}).get("lanes") or {}).values()
+                   for p in picks if str((p.get("reasons") or [""])[0]).startswith("no input stands out")}
+    return f.parent.name, role, unexplained
+
+
+def skip_reasons(orders: pd.DataFrame, role: dict[str, str], unexplained: set[str]) -> list[str]:
+    out = []
+    for desc, side, mtype in zip(orders.description, orders.side, orders.market_type):
+        name = _name(" ".join(str(desc).split()[:-2]))   # "Mitch Marner 0.5 POINTS" -> "mitch marner"
+        if name in unexplained:
+            out.append(SKIP_UNEXPLAINED)
+        elif role.get(name) == "DOWN" and side == "Over" and mtype == "SHOTS_ON_GOAL":
+            out.append(SKIP_ROLE_DOWN_OVER)
+        else:
+            out.append("")
+    return out
+
+
 def post(root: Path, books: pd.DataFrame, events: list[dict], *, slate_date: str, season: int,
          posted_at: datetime, observation: str) -> dict:
     """Append this capture's paper orders to the slate's ``orders.csv``; a market is posted once."""
@@ -123,11 +176,19 @@ def post(root: Path, books: pd.DataFrame, events: list[dict], *, slate_date: str
     path = folder / "orders.csv"
     already = set(pd.read_csv(path, usecols=["market_id"]).market_id) if path.is_file() else set()
     orders = build_orders(books, events, slate_date=slate_date, posted_at=posted_at, observation=observation, already=already)
+    skipped = 0
     if not orders.empty:
+        run, role, unexplained = watch_flags(root.parent / "input_watch", slate_date, posted_at)
+        orders["watch_run"] = run
+        orders["skip_reason"] = skip_reasons(orders, role, unexplained)
+        skipped = int(orders.skip_reason.ne("").sum())
         folder.mkdir(parents=True, exist_ok=True)
-        orders.to_csv(path, mode="a", header=not path.is_file(), index=False)
-    return {"orders_posted": int(len(orders)), "markets_posted": int(orders.market_id.nunique()) if len(orders) else 0,
-            "markets_already_posted": len(already)}
+        if path.is_file():   # rewrite so an older file gains any new columns
+            orders = pd.concat([pd.read_csv(path, keep_default_na=False), orders], ignore_index=True)
+        orders.to_csv(path, index=False)
+    posted = orders[~orders.market_id.isin(already)] if len(orders) else orders
+    return {"orders_posted": int(len(posted)), "markets_posted": int(posted.market_id.nunique()) if len(posted) else 0,
+            "markets_already_posted": len(already), "orders_skip_flagged": skipped}
 
 
 def _trades_for(root: Path, slate_date: str) -> pd.DataFrame | None:
@@ -199,9 +260,19 @@ def summary(root: Path) -> pd.DataFrame:
                           "fill_rate": len(f) / len(x) if len(x) else np.nan, "stake_usd": round(stake, 2),
                           "profit_usd": round(f.profit_usd.sum(), 2), "roi": f.profit_usd.sum() / stake if stake else np.nan,
                           "first_slate": x.slate_date.min(), "last_slate": x.slate_date.max()})
-    out = pd.concat([g.groupby(["line", "side"]).apply(s).reset_index(),
-                     g.groupby("line").apply(s).reset_index().assign(side="both"),
-                     pd.DataFrame([s(g)]).assign(line="ALL", side="both")], ignore_index=True)
+    reason = g.skip_reason.fillna("").astype(str) if "skip_reason" in g else pd.Series("", index=g.index)
+    flagged = g.watch_run.fillna("").astype(str).ne("") if "watch_run" in g else pd.Series(False, index=g.index)
+    sets = [("all", g), ("kept", g[flagged & reason.eq("")]), ("skipped", g[flagged & reason.ne("")])]
+    parts = []
+    for name, x in sets:
+        if x.empty:
+            continue
+        parts += [x.groupby(["line", "side"]).apply(s).reset_index(),
+                  x.groupby("line").apply(s).reset_index().assign(side="both"),
+                  pd.DataFrame([s(x)]).assign(line="ALL", side="both")]
+        parts[-3:] = [p.assign(orders_set=name) for p in parts[-3:]]
+    out = pd.concat(parts, ignore_index=True)
+    out = out[["orders_set"] + [c for c in out.columns if c != "orders_set"]]
     out.to_csv(root / "paper_maker" / "summary.csv", index=False)
     return out
 

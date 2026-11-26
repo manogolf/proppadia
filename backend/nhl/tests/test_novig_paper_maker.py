@@ -59,6 +59,49 @@ class PaperMakerTest(unittest.TestCase):
             orders = pd.read_csv(root / "paper_maker/season=2026/slate_date=2026-11-23/orders.csv")
         self.assertEqual((first["orders_posted"], again["orders_posted"], len(orders)), (2, 0, 2))
 
+    def test_skip_filter_marks_unexplained_gaps_and_role_down_sog_overs_from_the_latest_watch(self):
+        import json
+        rows = []
+        for market, desc, mtype, strike in (("a", "Nicolas Roy 1.5 SHOTS_ON_GOAL", "SHOTS_ON_GOAL", 1.5),
+                                            ("b", "John Carlson 1.5 SHOTS_ON_GOAL", "SHOTS_ON_GOAL", 1.5),
+                                            ("c", "John Carlson 0.5 POINTS", "POINTS", 0.5),
+                                            ("d", "Jonathan Lekkerimaki 0.5 POINTS", "POINTS", 0.5)):
+            rows += [dict(r, description=desc) for r in book(market, mtype=mtype, strike=strike)]
+        with tempfile.TemporaryDirectory(dir="tmp") as d:
+            root = Path(d).resolve() / "novig"
+            def watch(run, unexplained):
+                f = root.parent / "input_watch/slate_date=2026-11-23" / f"run_id={run}" / "input_watch.json"
+                f.parent.mkdir(parents=True)
+                f.write_text(json.dumps({"role_changes": {"players": [{"player_name": "John Carlson", "direction": "DOWN"}]},
+                                         "disagreements": {"lanes": {"sog": [{"player": p, "reasons": ["no input stands out; check"]}
+                                                                             for p in unexplained]}}}))
+            watch("nhldaily_20261123T163000000000Z_x", ["Nicolas Roy", "Jonathan Lekkerimäki"])
+            watch("nhldaily_20261123T200000000000Z_y", ["Somebody Else"])          # after posting (19:30Z): not used
+            pm.post(root, pd.DataFrame(rows), [{"eventId": "e1", "startsTs": START}], slate_date="2026-11-23",
+                    season=2026, posted_at=NOW, observation="obs")
+            o = pd.read_csv(root / "paper_maker/season=2026/slate_date=2026-11-23/orders.csv", keep_default_na=False)
+        got = dict(zip(o.market_id + "-" + o.side, o.skip_reason))
+        self.assertEqual(got, {"a-Over": "unexplained gap", "a-Under": "unexplained gap",
+                               "b-Over": "role down Over", "b-Under": "",
+                               "c-Over": "", "c-Under": "",                      # Points: role-down filter is SOG only
+                               "d-Over": "unexplained gap", "d-Under": "unexplained gap"})   # accents ignored
+        self.assertTrue(set(o.watch_run) == {"run_id=nhldaily_20261123T163000000000Z_x"})
+
+    def test_summary_reports_all_kept_and_skipped(self):
+        with tempfile.TemporaryDirectory(dir="tmp") as d:
+            root = Path(d).resolve()
+            folder = root / "paper_maker/season=2026/slate_date=2026-11-23"
+            folder.mkdir(parents=True)
+            base = dict(slate_date="2026-11-23", market_type="POINTS", strike=0.5, side="Over", status="WIN",
+                        filled_contracts=1000, stake_usd=5.0, profit_usd=5.0, watch_run="r")
+            pd.DataFrame([dict(base, skip_reason=""), dict(base, skip_reason="unexplained gap", profit_usd=-5.0, status="LOSS"),
+                          dict(base, watch_run="", skip_reason="")]).to_csv(folder / "graded.csv", index=False)
+            out = pm.summary(root)
+        tot = out[out.line.eq("ALL")].set_index("orders_set")
+        self.assertEqual(tot.loc["all", "orders"], 3)
+        self.assertEqual((tot.loc["kept", "orders"], tot.loc["kept", "profit_usd"]), (1, 5.0))   # no watch run: neither set
+        self.assertEqual((tot.loc["skipped", "orders"], tot.loc["skipped", "profit_usd"]), (1, -5.0))
+
     def test_grade_fills_from_takers_on_the_other_side_and_settles(self):
         o = pm.build_orders(pd.DataFrame(book()), [{"eventId": "e1", "startsTs": START}], slate_date="2026-11-23",
                             posted_at=NOW, observation="obs", already=set())

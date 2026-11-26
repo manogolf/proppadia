@@ -440,7 +440,13 @@ settled it at: 1 for a win, 0 for a loss, and for a void (player did not play) N
 value, e.g. 0.371 (operator 2026-11-24; earlier, voids were left unscored). The season replay still
 drops voids. Output under `artifacts/operational/nhl/novig/paper_maker/`:
 `season=<s>/slate_date=<d>/orders.csv`, `graded.csv`, and `summary.csv` (season to date by line and
-side). A ledger failure is recorded in the capture's summary (`paper_maker_error`) and never stops
+side). Skip filter (operator 2026-11-25, "Add the filter"): every order is still posted to the
+paper ledger; `skip_reason` marks the ones a live maker would not post, from the latest input watch
+run at or before posting (`watch_run`): `unexplained gap` (the player has a gap the watch could not
+explain, any lane: both sides of all his markets) and `role down Over` (SOG Over orders for a
+role-down player). `summary.csv` gives each line for `orders_set` all, kept and skipped (orders with
+no watch run are in all only). Slates 2026-11-22 to 11-25 were marked afterwards from the watch runs
+that existed at their posting times. A ledger failure is recorded in the capture's summary (`paper_maker_error`) and never stops
 the capture. Season replay with the same fill rule:
 `backend/nhl/scripts/research_nhl_novig_paper_maker.py`. Market listings carry Novig's fee terms
 (`fee.charged: WHEN_LIVE`): pregame trades are not charged.

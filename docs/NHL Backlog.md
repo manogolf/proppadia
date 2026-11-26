@@ -3843,6 +3843,15 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
       act on; recheck at the 12-07 review. Role-down Over fills: 5, too few.
     - Reading: no adverse-selection group to pull yet; the maker's margin after the price moves
       is thin but positive. Recheck the ledger groups (unexplained gap, placement) at 12-07.
+  - Skip filter added 2026-11-25 (operator: "I'm a big fan of knowing what not to bet. Add the
+    filter"), ahead of the evidence threshold above by operator choice. A tag, not a removal: orders
+    are still posted and graded; `skip_reason` = `unexplained gap` (both sides, all lines of a player
+    the input watch could not explain) or `role down Over` (SOG Overs, P2.44 11-24 check), read
+    from the latest watch run at or before posting. `summary.csv` adds `orders_set` all / kept /
+    skipped. Slates 11-22..11-24 marked from the runs that existed then: 49 of 754 orders flagged,
+    15 filled, -$10.61 on $73.78 (kept: +$118.05 on $879.77); 11-25: 32 of 972 flagged. Tests in
+    `backend/nhl/tests/test_novig_paper_maker.py`. Review at 12-07: skipped vs kept profit and
+    markouts; whether to stop posting the skipped orders.
 - Novig fee change from 2026-12-01 (checked 2026-11-25 on docs.novig.com `fees`, `maker-credit-program`,
   `maker-credits/overview`, `maker-credits/performance`; operator heard of it). Pregame straight takers
   pay 0.03 x P x (1-P) per contract (was 0; live stays 0.06): about 1.5% of stake at 50c, 1.2% at
