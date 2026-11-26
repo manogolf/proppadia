@@ -3852,6 +3852,24 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     15 filled, -$10.61 on $73.78 (kept: +$118.05 on $879.77); 11-25: 32 of 972 flagged. Tests in
     `backend/nhl/tests/test_novig_paper_maker.py`. Review at 12-07: skipped vs kept profit and
     markouts; whether to stop posting the skipped orders.
+- Book prices vs Novig's fair when making, pre-registered 2026-11-25 before running (operator: "is it
+  advantageous to view book prices when making?", then "yes, run the comparison"). Script
+  `backend/nhl/scripts/research_nhl_novig_maker_vs_books.py` (read-only; reuses the markout study's
+  fill events and the replay; output `artifacts/analysis/nhl/novig_maker_vs_books_2026-11-25/`).
+  - Book fair at posting: the latest odds observation at or before posting, no older than 3.5 hours;
+    median proportional no-vig of the books other than Novig quoting both sides of the same player,
+    market and line (alternate markets folded into the main market as in P2.55; pairs above
+    `two_sided_lines.HOLD_CAP` dropped; 2+ books). Also Pinnacle alone where it quotes both sides.
+  - Gap = book fair minus Novig's fair at posting, for the order's side, in points. Bins: <= -2,
+    -2..-1, -1..+1, +1..+2, >= +2. Negative = the books value our side below Novig (we may be
+    overpaying).
+  - Per bin, both samples (R replay 3 h / 1 point; L ledger): orders, fill rate, contract-weighted
+    close markout and realized cents per contract (market-clustered SE). Traded lines first.
+  - Forecast check on matched markets: log loss of the settled Over outcome for Novig's fair, the
+    book fair and their average (x1000, lower is better, paired SE).
+  - Reading rule: if fills in the <= -2 bin realize 2+ SE below the -1..+1 bin, or the book fair beats
+    Novig's on log loss by 2+ SE, a book-gap rule (skip or move toward the books) is a candidate for
+    the skip filter. Research only.
 - Novig fee change from 2026-12-01 (checked 2026-11-25 on docs.novig.com `fees`, `maker-credit-program`,
   `maker-credits/overview`, `maker-credits/performance`; operator heard of it). Pregame straight takers
   pay 0.03 x P x (1-P) per contract (was 0; live stays 0.06): about 1.5% of stake at 50c, 1.2% at
