@@ -3870,6 +3870,22 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   - Reading rule: if fills in the <= -2 bin realize 2+ SE below the -1..+1 bin, or the book fair beats
     Novig's on log loss by 2+ SE, a book-gap rule (skip or move toward the books) is a candidate for
     the skip filter. Research only.
+  - Results 2026-11-25 (gap bins on our side; cents per contract; SE in brackets). The markout
+    script's sample building moved into `samples()` (same output) so both scripts share it.
+    - R replay: 13,466 orders, 8,994 with a book fair (median quote age 87 min), 3,550 with Pinnacle.
+      Fill rate falls as the books value our side higher: <= -2 57%, -2..-1 43%, -1..+1 37%,
+      +1..+2 33%, >= +2 32%. Close markout is flat (-0.71, -0.64, -0.70, -0.45, -0.48) and realized
+      shows no pattern (+4.2 (1.8), +1.2 (2.4), +1.4 (1.4), +3.5 (2.9), -2.9 (2.6)). Pinnacle alone:
+      same fill pattern (54% to 24%), no realized pattern.
+    - Forecast at posting (4,497 markets): Novig's fair beat the books: log loss x1000 books +1.89
+      (0.64) worse, average +0.72 (0.32) worse, Pinnacle on its 1,775 markets +2.29 (0.95) worse.
+    - L ledger: 754 orders, 694 with a book fair (median age 1 min). Same fill pattern (<= -2 44% vs
+      -1..+1 20%); realized +2.9 (8.7) vs +7.6 (5.5); log loss books -0.56 (2.12), a tie.
+    - Reading: neither trigger fired. Book prices predict which orders fill (takers hit the Novig
+      side the books call generous) but not which fills lose; Novig's own price forecast as well as
+      or better than the books 3 hours out. No book-gap skip rule. Book prices remain useful to
+      anticipate flow; they are not a better fair for NHL props here. Caveat: the replay's book
+      quotes were often over an hour old.
 - Novig fee change from 2026-12-01 (checked 2026-11-25 on docs.novig.com `fees`, `maker-credit-program`,
   `maker-credits/overview`, `maker-credits/performance`; operator heard of it). Pregame straight takers
   pay 0.03 x P x (1-P) per contract (was 0; live stays 0.06): about 1.5% of stake at 50c, 1.2% at

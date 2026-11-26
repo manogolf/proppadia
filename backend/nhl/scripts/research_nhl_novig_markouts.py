@@ -146,8 +146,8 @@ def table(ev: pd.DataFrame, keys: list[str]) -> pd.DataFrame:
     return pd.DataFrame(rows).round(3)
 
 
-def main() -> int:
-    OUT.mkdir(parents=True, exist_ok=True)
+def samples() -> dict:
+    """Ledger (L) and season replay (R): (orders frame, order rows, scored fill events)."""
     o = replay.outcomes(NOVIG)
     g0 = pd.concat([pd.read_csv(f) for f in sorted(LEDGER.glob("slate_date=*/graded.csv"))], ignore_index=True)
     t_all = replay.taker_trades(NOVIG, set(o.outcome_id) | set(g0.outcome_id))
@@ -166,7 +166,8 @@ def main() -> int:
     g["value"] = g.status.map(settled_value)
     rows_l = [dict(market_id=r.market_id, outcome_id=r.outcome_id, side=r.side, market_type=r.market_type, strike=r.strike,
                    starts_ts=int(r.starts_ts), posted_ms=int(r.posted_ms), price=r.maker_price, contracts=r.contracts,
-                   value=r.value, placement=r.placement, slate_date=r.slate_date, description=r.description)
+                   value=r.value, placement=r.placement, slate_date=r.slate_date, description=r.description,
+                   fair_post=r.fair_over if r.side == "Over" else 1 - r.fair_over)
               for r in g.itertuples()]
     led_trades = t_all[t_all.outcome_id.isin(set(g.outcome_id))]
     led_by = dict(tuple(led_trades.groupby("outcome_id")))
@@ -183,12 +184,11 @@ def main() -> int:
     assert np.allclose(filled_check, graded.reindex(filled_check.index)), "ledger fills differ from graded.csv"
     led_fair = Fair(led_trades, g[["outcome_id", "market_id", "side"]].drop_duplicates())
     ev_l = score(ev_l, led_fair)
-    ev_l = ev_l.merge(watch_flags(g), on=["slate_date", "description"], how="left")
-    ev_l[["role", "unexplained"]] = ev_l[["role", "unexplained"]].fillna({"role": "none", "unexplained": False})
 
     # Sample R: the season replay, static, 3 h, margin 1 point (payout dollars; qty is dollars)
     wide = o.pivot_table(index=["market_id", "market_type", "strike", "starts_ts"], columns="side",
                          values="outcome_id", aggfunc="first").reset_index()
+    desc = pd.read_csv(NOVIG / "market_history/markets.csv", usecols=["market_id", "description"]).set_index("market_id").description
     rows_r = []
     for w in wide.itertuples(index=False):
         post = w.starts_ts - REPLAY_POST_HOURS * 3600_000
@@ -198,7 +198,8 @@ def main() -> int:
         for side, p, oid in (("Over", f - REPLAY_MARGIN, w.Over), ("Under", 1 - f - REPLAY_MARGIN, w.Under)):
             if 0.01 <= p <= 0.99:
                 rows_r.append(dict(market_id=w.market_id, outcome_id=oid, side=side, market_type=w.market_type, strike=w.strike,
-                                   starts_ts=int(w.starts_ts), posted_ms=int(post), price=p, value=value[(w.market_id, oid)]))
+                                   starts_ts=int(w.starts_ts), posted_ms=int(post), price=p, value=value[(w.market_id, oid)],
+                                   description=desc.get(w.market_id), fair_post=f if side == "Over" else 1 - f))
 
     def hits_r(r):
         opp = [x for x in other[r["market_id"]] if x != r["outcome_id"]]
@@ -208,6 +209,16 @@ def main() -> int:
     ev_r = score(fill_events(rows_r, hits_r, lambda r: REPLAY_SIZE, 1), fair)
     ev_r = ev_r[ev_r.value.notna()]
 
+    return {"L": (g, rows_l, ev_l), "R": (o, rows_r, ev_r)}
+
+
+def main() -> int:
+    OUT.mkdir(parents=True, exist_ok=True)
+    s = samples()
+    g, _, ev_l = s["L"]
+    _, _, ev_r = s["R"]
+    ev_l = ev_l.merge(watch_flags(g), on=["slate_date", "description"], how="left")
+    ev_l[["role", "unexplained"]] = ev_l[["role", "unexplained"]].fillna({"role": "none", "unexplained": False})
     pd.set_option("display.width", 250)
     out = {}
     for name, ev, extra in (("L_ledger_2026-11-22_11-24", ev_l, [["placement"], ["role", "side"], ["unexplained", "side"]]),
