@@ -4166,6 +4166,24 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   taker flow the base order on that outcome also used. Reading: hedging is worth it if it keeps
   total profit within 1 SE while cutting the slate SD, or raises profit by 2+ SE.
   (3) Related-market repricing is the next study after these.
+- Results 2026-11-26 (`tmp/novig_replay_refill.py`, `tmp/novig_replay_lock.py`; outputs `.txt` beside
+  them). Base 3 h replay: 11,597 fills, 385,448 contracts, +$4,640, slate SD $330.
+  - (1) Refill. Measured as variant total minus the base replay per slate (the first by-leg split
+    counted the original order's unused size as added; superseded). Large-taker trigger: +288k
+    contracts, **+$5,252 (SE 4,166, 1.3 SE: fails the 2 SE rule)**, +1.82 c per added contract,
+    slate SD 330 -> 778. Any-fill control: +$5,216 (1.3 SE), so the large-taker trigger adds nothing.
+    By lane: Points +$2,972 (2.3 SE, +10.0 c per added contract; control +$3,064, 2.0 SE), SOG
+    +$3,930 (1.1 SE), Saves -$1,651 (-1.1 SE). Refills sit at about Novig's fair (spread captured
+    0.02 c) and profit only through outcomes. Caveat: the replay puts our refilled order first in
+    line at its price. Reading: not shown overall; Points refills are the one positive signal, a
+    secondary split.
+  - (2) Lock. (a) The base replay already holds both sides in 1,050 of 4,792 filled markets: 12.4%
+    of contracts matched at a 2.00 c lock, +$955 riskless of the $4,640. (b) Hedging each fill on the
+    other outcome: lock 1 c hedges 27.6% of contracts, profit -$635 (SE 932, -0.7 SE), slate SD 330 ->
+    309; lock 0.5 c 32.5%, -$726 (-0.7 SE), SD 296; lock 0 c 37.1%, -$2,056 (-1.8 SE), SD 287. Reading:
+    the 1 c hedge meets the fixed rule (profit within 1 SE, SD lower) but cuts swings only 6% for
+    about 14% of profit: our fills earn about +1.2 c directionally, so hedging below that gives up
+    edge. Not worth it at this size; keep the natural two-sided matches.
 - 2026-11-24 status (operator asked whether it works as intended): every capture 11-22..11-24
   ran (all teams fetched, PP units on every team, 0-3 unmatched names per capture: Sam Morton
   call-up, matched by 14:30; Steven Lorentz once; "Dylan Larkin" listed under MTL never matched).
