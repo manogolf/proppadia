@@ -4237,6 +4237,13 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   ($52 vs $46), a second lane of SOG's scale. Assists is as good per contract but small ($6 per
   slate), with the Under side losing (-$580) and the Over side winning (+$725). Goals sides: Overs
   +$702 on $5.3k, Unders +$544 on $25.3k.
+- Done 2026-11-26 (operator: "Add anytime goals to the live paper ledger"): PLAYER_GOALS 0.5 is a
+  paper-maker lane from slate 2026-11-27 (`novig_paper_maker.LANES`); the collector fetches goals
+  books at 0.5 only (`BOOK_STRIKES`) and its daily history lookups now include PLAYER_GOALS (all
+  lines traded, about 275 markets a day). The skip filter's unexplained-gap rule covers goals (all
+  lanes); the role-down rule stays SOG only. Watch at the 12-07 review: goals fills, profit and
+  markouts against SOG; the Novig step's run time with about 400 more books on a full slate.
+  Test `test_anytime_goals_is_a_lane_at_half_a_goal_only`.
 - 2026-11-24 status (operator asked whether it works as intended): every capture 11-22..11-24
   ran (all teams fetched, PP units on every team, 0-3 unmatched names per capture: Sam Morton
   call-up, matched by 14:30; Steven Lorentz once; "Dylan Larkin" listed under MTL never matched).

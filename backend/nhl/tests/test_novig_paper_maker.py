@@ -37,6 +37,14 @@ class PaperMakerTest(unittest.TestCase):
         self.assertEqual((over.maker_price, under.maker_price), (0.47, 0.51))
         self.assertEqual(over.contracts, pm.CONTRACTS)
 
+    def test_anytime_goals_is_a_lane_at_half_a_goal_only(self):
+        rows = book("g05", mtype="PLAYER_GOALS", strike="0.5", bid_over=0.25, bid_under=0.72) \
+            + book("g15", mtype="PLAYER_GOALS", strike="1.5", bid_over=0.04, bid_under=0.94)
+        o = pm.build_orders(pd.DataFrame(rows), [{"eventId": "e1", "startsTs": START}], slate_date="2026-11-27",
+                            posted_at=NOW, observation="obs", already=set())
+        self.assertEqual(set(o.market_id), {"g05"})       # strikes come from the API as text
+        self.assertEqual(len(o), 2)
+
     def test_price_levels_under_a_dollar_are_ignored(self):
         rows = book() + [dict(book()[1], price=0.505, qty=30, level=0)]   # 15-cent Under bid above the real 0.50
         o = pm.build_orders(pd.DataFrame(rows), [{"eventId": "e1", "startsTs": START}], slate_date="2026-11-23",

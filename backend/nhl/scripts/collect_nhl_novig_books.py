@@ -10,7 +10,7 @@ Public data only, no API key:
   only map from a ``marketId`` to its player and line for the trade files below.
 - Events: ``/v3/public/catalog/events?league=NHL`` (teams and start times).
 - Order books: ``/v3/public/catalog/markets/{id}/book?depth=20`` for the slate's markets of the
-  types in ``BOOK_TYPES`` (the lanes we model). Each resting order: price (probability) and qty
+  types in ``BOOK_TYPES`` (the lanes we model; anytime goals, PLAYER_GOALS 0.5 only, from 2026-11-27). Each resting order: price (probability) and qty
   in contracts; a winning contract pays 1 cent, so qty 35000 is a $350 payout.
 - Daily trades: ``https://data.novig.com/reporting/trade-data/<date>/trades.csv`` (every executed
   trade, one TAKER row and one MAKER row per side, published about 5 a.m. Eastern the next day;
@@ -66,7 +66,8 @@ HISTORY_DAYS = 7      # market history lookups cover trade days from 7 days back
 ATTEMPTS = 3
 PAUSE_SECONDS = 0.25
 BOOK_DEPTH = 20
-BOOK_TYPES = {"SHOTS_ON_GOAL", "POINTS", "SAVES", "MONEY", "TOTAL", "SPREAD"}
+BOOK_TYPES = {"SHOTS_ON_GOAL", "POINTS", "SAVES", "MONEY", "TOTAL", "SPREAD", "PLAYER_GOALS"}
+BOOK_STRIKES = {"PLAYER_GOALS": {0.5}}   # anytime goal only (operator 2026-11-26: paper maker lane)
 HEADERS = {"User-Agent": "proppadia-research/1.0"}
 ET = ZoneInfo("America/New_York")
 
@@ -172,7 +173,8 @@ def main() -> int:
     events = paged("/v3/public/catalog/events", {"league": "NHL", "limit": 500})
     lo, hi = slate_window(day)
     slate_events = {e["eventId"] for e in events if lo <= int(e.get("startsTs") or 0) < hi}
-    targets = [m for m in markets if m.get("eventId") in slate_events and m.get("marketType") in BOOK_TYPES]
+    targets = [m for m in markets if m.get("eventId") in slate_events and m.get("marketType") in BOOK_TYPES
+               and (m.get("marketType") not in BOOK_STRIKES or float(m.get("strike") or 0) in BOOK_STRIKES[m["marketType"]])]
     rows, failed = [], {}
     for i, market in enumerate(targets):
         if i:

@@ -408,7 +408,8 @@ Ordinary retry (3 attempts; a 429 waits for its Retry-After). Runs as the last s
 scheduled run (`08_novig_books_trial`, non-blocking: a failure is `novig_trial_warning`; it still
 runs when the daily or the 8rain export stops the run, e.g. a no-game day, since trade files and
 paper-maker grading need no slate) and in
-the late lineup watch (books only, `--no-trades`). With trades on, each run also looks up, with the
+the late lineup watch (books only, `--no-trades`). Books cover `BOOK_TYPES`, with PLAYER_GOALS at
+the 0.5 line only (`BOOK_STRIKES`, from 2026-11-27). With trades on, each run also looks up, with the
 read-only key, every modelled-type market (`BOOK_TYPES`) traded on the last 7 trade days to yesterday
 that is not yet saved and not in the current open-market list, into `market_history/markets.csv`
 and `events.csv` (`backfill_nhl_novig_history.update_history`; only SETTLED markets are saved, others
@@ -434,7 +435,8 @@ player and line, strike, event, each outcome's settled status) into
 
 Novig paper-maker ledger (operator 2026-11-22: "build that"; P2.65; paper only, no order is
 sent and no money moves). After each Novig capture, `backend/nhl/novig_paper_maker.py` posts paper
-maker orders for the slate's Points 0.5, SOG 1.5 and 2.5, and Saves markets whose game starts 1 to
+maker orders for the slate's Points 0.5, SOG 1.5 and 2.5, Saves, and (from slate 2026-11-27,
+operator 2026-11-26) anytime goals (PLAYER_GOALS 0.5) markets whose game starts 1 to
 6 hours later (each market once per slate): fair = midpoint of the two sides' best bids in the
 captured book (a book row is a resting order to buy that outcome), ignoring any price level worth
 less than $1 to buy (operator 2026-11-23, from the 2026-11-23 14:30 capture on), skipped when either

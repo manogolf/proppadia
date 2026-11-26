@@ -29,7 +29,7 @@ class BackfillTest(unittest.TestCase):
     def test_only_modelled_types_are_looked_up_once_and_reruns_skip_them(self):
         with tempfile.TemporaryDirectory(dir="tmp") as d:
             root = Path(d).resolve()
-            write_trades(root, "2026-11-20", [("m1", "SHOTS_ON_GOAL"), ("m1", "SHOTS_ON_GOAL"), ("g1", "PLAYER_GOALS")])
+            write_trades(root, "2026-11-20", [("m1", "SHOTS_ON_GOAL"), ("m1", "SHOTS_ON_GOAL"), ("a1", "ASSISTS")])
             write_trades(root, "2026-11-21", [("m2", "POINTS")])
             calls = []
             def fake_get(path, params=None, key=None):

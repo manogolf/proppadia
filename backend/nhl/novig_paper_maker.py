@@ -5,7 +5,8 @@ paper maker orders for games starting 1-6 hours later; once Novig publishes that
 each order is filled from the real takers and settled from Novig's market history.
 
 Rules (the season replay, ``research_nhl_novig_paper_maker.py``, chose margin 1 point):
-- Lines: ``LANES`` (Points 0.5, SOG 1.5 and 2.5, Saves).
+- Lines: ``LANES`` (Points 0.5, SOG 1.5 and 2.5, Saves; anytime goals, PLAYER_GOALS 0.5, from 2026-11-27:
+  operator "Add anytime goals to the live paper ledger" after the goals replay matched SOG, P2.65).
 - Fair = midpoint of the best bids on the two sides of the captured book (a book row is a resting
   order to buy that outcome; a taker buys Over at 1 - best Under bid). A price level worth less
   than ``MIN_LEVEL_USD`` to buy (all orders at that price together) is ignored (operator
@@ -45,7 +46,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-LANES = {"POINTS": {0.5}, "SHOTS_ON_GOAL": {1.5, 2.5}, "SAVES": None}   # None = every strike
+LANES = {"POINTS": {0.5}, "SHOTS_ON_GOAL": {1.5, 2.5}, "SAVES": None, "PLAYER_GOALS": {0.5}}   # None = every strike
 MARGIN = 0.01
 CONTRACTS = 1000          # $10 payout per order
 MAX_SPREAD = 0.06
