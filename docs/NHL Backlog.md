@@ -3989,9 +3989,9 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     vs market 46.9 vs hit 50.8; gaps under 3 points tie everywhere. Level: model 45.8 vs market 47.8
     vs hit 48.2 (Overs understated). Favored-side win rate ties (59.3 vs 59.5). An unweighted
     slate-level slope replaced a first per-line-weighted slope whose SE was wrong (0.05).
-  - Correction 2026-11-26: 11-01..11-25 is two production identities, not one: `8cda6061`
-    11-01..11-14 and its PP-TOI refit `c940ae2f` from 11-15 (P2.53, same recipe). The numbers above
-    pool both; later studies report them apart.
+  - Correction 2026-11-26: 11-01..11-25 is three production identities of one recipe, not one:
+    `8cda6061` 11-01..11-14, its PP-TOI refit `c940ae2f` 11-15..11-16 (P2.53) and the Utah-restored
+    refit `2f0824cf` from 11-17 (P2.57). The numbers above pool them; later studies report them apart.
 - Pre-registered 2026-11-26 (operator: "check the data for roi on largest slate days vs.
   medium/small slate for station wagers and tell me if my feeling of small slates do better than
   large slates is correct"): station NHL ROI by slate size. Bets: station history file to 11-16
@@ -4011,7 +4011,8 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   log loss on 10+ slates in its big disagreements (above). Cause not yet tested.
 - Pre-registered 2026-11-26 (operator: "yes, run the goals-vs-assists split against Novig's
   prices"): which half of the Points model is low. Model: each slate's production artifact by
-  identity (`8cda6061` 11-01..11-14, `c940ae2f` 11-15..11-25, reported apart and pooled), applied to
+  identity (`8cda6061` 11-01..11-14, `c940ae2f` 11-15..11-16, `2f0824cf` 11-17..11-25; reported apart
+  and pooled), applied to
   the latest Points capture features at or before 18:00Z (1 pm ET) to give goal and assist means
   (checked: their sum must reproduce the capture's expected points). P(goal) = 1 - exp(-mu_g),
   P(assist) = 1 - exp(-mu_a). Market: Novig PLAYER_GOALS 0.5 and ASSISTS 0.5, fair = no-vig of each
