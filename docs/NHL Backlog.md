@@ -3515,6 +3515,46 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     them the same way as Utah (boxscores for 469 games), if the operator
     wants.
 
+### P2.67 Within-season role changes for players with no full last season (research, pre-registered 2026-11-28)
+
+- Status: **OPEN; rule, sample and pass bar fixed before any result was looked at.** Operator
+  2026-11-28: "Yes, pre-register it", after Roger McQueen (ANA) SOG 1.5 on 11-28. The model
+  had 34% Over and the market 45-50%. Daily Faceoff moved him from the 4th line (11-23) to the
+  3rd and then the 2nd (11-25 on), on PP2 throughout. His last-5 TOI rose from 12.4 (11-21) to
+  14.5 against a season average of 12.6. The station showed Under EV of +15-20%, all of it
+  model vs market.
+- Gap: the P2.44 role-change read compares last-10 TOI and PP time with last season and needs
+  20+ games last season (`ROLE_MIN_PRIOR_GAMES`), so rookies and returning players are never
+  read. On 11-28, 72 of 555 slate players with 5+ games this season were skipped by that
+  filter, including McQueen.
+- Rule W (fixed now, not tuned): among players with 5+ games this season and fewer than 20
+  last season, role UP if `feature_toi_avg_5 - feature_toi_season` >= +1.5 minutes and DOWN
+  if <= -1.5 (SOG HGB features, the same capture the watch reads). It is TOI only, because
+  the features carry no season PP average. The 1.5 threshold is lower than P2.44's 2.5
+  because the season average includes the last 5 games. The read uses P2.44's
+  `role_read` and its 5-point model-market gap.
+- Sample: the last pregame capture before first puck drop on each slate, with quotes up to
+  one minute before it, as in `research_nhl_role_change_reads.py` (reused; extended with
+  rule W, not replaced).
+  - SOG 1.5: 2026-10-26 to 2026-11-27.
+  - Points 0.5: 2026-11-01 to 2026-11-27, current Points identities only, labelled by version.
+  - Outcomes from postgame reconciliation; two-sided market lines only.
+- Measures, traded lines first:
+  - Points 0.5: role UP with the model 5+ below the market (the McQueen case). Hit rate,
+    model and market P(Over), log loss x1000 model minus market (negative = model better),
+    and the model-side play's ROI at $10 and the no-vig price (the removal-candidate
+    grading).
+  - Same measures for SOG 1.5, and for role DOWN.
+  - SE clustered by player.
+- Pass bar for adding rule W to the watch as a removal-candidate group: on role UP with the
+  model 5+ below the market (Points 0.5 and SOG 1.5 pooled), the market beats the model on
+  log loss by 2+ SE. Otherwise it is reported as watch-only information, or nothing if there
+  are fewer than 30 rows.
+- Not in scope: a model change or calibration (no calibration without operator approval).
+  Daily Faceoff line slots (captured only from 11-22) are reported alongside, as forward
+  information only.
+- Results: (not yet run).
+
 ### P2.66 Top-down price edge and model agreement (research, pre-registered 2026-11-24)
 
 - Status: **OPEN; groups fixed before any result was looked at.** Operator 2026-11-24: the model's
