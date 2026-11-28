@@ -3517,7 +3517,7 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
 
 ### P2.67 Within-season role changes for players with no full last season (research, pre-registered 2026-11-28)
 
-- Status: **OPEN; rule, sample and pass bar fixed before any result was looked at.** Operator
+- Status: **RUN 2026-11-28, PASSED; watch wiring open.** Rule, sample and pass bar were fixed before any result was looked at. Operator
   2026-11-28: "Yes, pre-register it", after Roger McQueen (ANA) SOG 1.5 on 11-28. The model
   had 34% Over and the market 45-50%. Daily Faceoff moved him from the 4th line (11-23) to the
   3rd and then the 2nd (11-25 on), on PP2 throughout. His last-5 TOI rose from 12.4 (11-21) to
@@ -3553,7 +3553,25 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
 - Not in scope: a model change or calibration (no calibration without operator approval).
   Daily Faceoff line slots (captured only from 11-22) are reported alongside, as forward
   information only.
-- Results: (not yet run).
+- Results (run 2026-11-28; `research_nhl_role_change_reads.py --start 2026-10-26 --end 2026-11-27
+  --points-start 2026-11-01 --rule-w`, outputs in `tmp/role_change_reads_p267/`): **PASSES the bar.**
+  Rule W reads 1-26 players a slate (median 5). Points rows on the old count HGB (`94e75216…`,
+  11-01) dropped; goals+assists versions kept and labelled (`418ddd39…` 21 of the 27 key Points
+  rows, `c9ac141d…` 4, `369f3919…` 2).
+  - Pooled, role UP, model 5+ below market: 38 rows, 15 players. Over hit 52.6%, model 34.0%,
+    market 43.0%; log loss x1000 model minus market +77.0 (SE 32.6, **+2.36 SE**). The
+    model-side Under at the no-vig price: -14.0% ROI (SE 14.0), -$53 at $10.
+  - Points 0.5, UP, model 5+ below: 27 rows, 13 players; Over 55.6%, model 30.2%, market 39.8%;
+    +96.6 (SE 41.8, +2.31 SE); Under -26.1% ROI (SE 17.9), -$70.
+  - SOG 1.5, UP, model 5+ below: 11 rows, 7 players; Over 45.5%, model 43.2%, market 50.7%;
+    +29.0 (SE 37.9, +0.8 SE); Under +15.6% ROI (SE 33.9), +$17. Not separately informative.
+  - Role DOWN, model 5+ below (Points 11 rows, SOG 4): no signal (+53.1, SE 69.6; -0.9, SE 89).
+  - Caveats: 15 players, a few repeat (Caulfield, Del Bel Belluz, Gustafsson 4 lane-rows each);
+    the pass rests on Points. P2.44's own Points "model behind" read in the same run: 367 rows,
+    model 39.9% vs market 46.4% vs 47.4% hit, the same direction.
+  - Per the bar, rule W qualifies as a removal-candidate group (Points 0.5 Under on role UP with
+    the model 5+ below). Wiring it into `input_watch.py` and the watch contract is a separate
+    change, not yet made. Daily Faceoff slots not yet joined (forward information only).
 
 ### P2.66 Top-down price edge and model agreement (research, pre-registered 2026-11-24)
 
