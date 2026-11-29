@@ -52,7 +52,7 @@ Render dashboard -> New -> Static Site -> repository `manogolf/proppadia`.
 
 ## 3. Test on the onrender address
 
-- [ ] On the API service (`baseball-streaks-sq44`) -> Environment: set
+- [ ] On the API (the Web Service `baseball-streaks-sq44`) -> Environment: set
       `CORS_EXTRA_ORIGINS` = `https://proppadia-web.onrender.com` and save (it
       restarts the API).
 - [ ] Supabase -> Authentication -> URL Configuration -> Redirect URLs: add
@@ -84,7 +84,7 @@ Render dashboard -> New -> Static Site -> repository `manogolf/proppadia`.
 
 ## 5. Settle the backend build filters (stops docs-only pushes rebuilding the API)
 
-API service -> Settings -> Build & Deploy -> Build Filters.
+API (Web Service `baseball-streaks-sq44`) -> Settings -> Build & Deploy -> Build Filters.
 
 - [ ] Included paths: `backend/**`, `requirements.txt`, `nhl/**`
       (`nhl/site/data` is served by the API).
