@@ -18,7 +18,8 @@ checks results.
   `CORS_EXTRA_ORIGINS` (comma-separated; `backend/app/api_server.py`).
 - DNS for proppadia.com is at GoDaddy (nameservers `ns33/ns34.domaincontrol.com`).
   Today: `proppadia.com` A `76.76.21.21` (Vercel); `www` CNAME `proppadia.com`.
-  No MX, TXT, AAAA or CAA records, so no email or verification records to keep.
+  No MX, AAAA or CAA records; one `_dmarc` TXT record (email spoofing policy,
+  unrelated to the site, left alone).
 - Frontend settings read at build time (copy the values from Vercel, Project ->
   Settings -> Environment Variables, Production): `VITE_API_BASE` (if set),
   `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` and/or
@@ -29,36 +30,36 @@ checks results.
 
 ## 1. Allow the test address on the API (before the static site exists)
 
-- [ ] Push the commit that adds `CORS_EXTRA_ORIGINS` (it ships with the docs
+- [x] Push the commit that adds `CORS_EXTRA_ORIGINS` (it ships with the docs
       commits waiting locally). The API redeploys.
-- [ ] Check: `/api/health` returns `ok: true`.
+- [x] Check: `/api/health` returns `ok: true`.
 
 ## 2. Create the Render static site
 
 Render dashboard -> New -> Static Site -> repository `manogolf/proppadia`.
 
-- [ ] Name: `proppadia-web` (gives `https://proppadia-web.onrender.com`; any
+- [x] Name: `proppadia-web` (gives `https://proppadia-web.onrender.com`; any
       free name works, use it below).
-- [ ] Branch: `main`. Root Directory: `frontend`.
-- [ ] Build Command: `npm ci && npm run build`. Publish Directory: `dist`.
-- [ ] Environment: `NODE_VERSION` = `22` (Vite 7 needs Node 20.19+ or 22.12+),
+- [x] Branch: `main`. Root Directory: `frontend`.
+- [x] Build Command: `npm ci && npm run build`. Publish Directory: `dist`.
+- [x] Environment: `NODE_VERSION` = `22` (Vite 7 needs Node 20.19+ or 22.12+),
       plus every `VITE_` setting from Vercel (list above).
-- [ ] Auto-Deploy: on commit.
-- [ ] Create, and wait for the first build to pass. If it fails, send Claude the
+- [x] Auto-Deploy: on commit.
+- [x] Create, and wait for the first build to pass. If it fails, send Claude the
       build log.
-- [ ] Redirects/Rewrites: add Source `/*`, Destination `/index.html`, Action
+- [x] Redirects/Rewrites: add Source `/*`, Destination `/index.html`, Action
       **Rewrite** (replaces `vercel.json`; real files such as `/assets/*` are
       still served first).
 
 ## 3. Test on the onrender address
 
-- [ ] On the API (the Web Service `baseball-streaks-sq44`) -> Environment: set
+- [x] On the API (the Web Service `baseball-streaks-sq44`) -> Environment: set
       `CORS_EXTRA_ORIGINS` = `https://proppadia-web.onrender.com` and save (it
       restarts the API).
-- [ ] Supabase -> Authentication -> URL Configuration -> Redirect URLs: add
+- [x] Supabase -> Authentication -> URL Configuration -> Redirect URLs: add
       `https://proppadia-web.onrender.com/**` for the test. Leave Site URL as
       `https://proppadia.com`.
-- [ ] Open the onrender address and check, with Claude reading along if you
+- [x] Open the onrender address and check, with Claude reading along if you
       like:
   - home page loads with the MLB and NHL previews filled in (API reachable);
   - the 8rain Station card shows and opens signup with code PDSXZM84;
@@ -69,28 +70,46 @@ Render dashboard -> New -> Static Site -> repository `manogolf/proppadia`.
 
 ## 4. Move the domain
 
-- [ ] Render static site -> Settings -> Custom Domains: add `proppadia.com` and
+- [x] Render static site -> Settings -> Custom Domains: add `proppadia.com` and
       `www.proppadia.com`. Render shows the exact records to set; use those.
       Typically: `proppadia.com` A `216.24.57.1`; `www` CNAME
       `proppadia-web.onrender.com`.
-- [ ] GoDaddy -> proppadia.com -> DNS: change the `@` A record from
+- [x] GoDaddy -> proppadia.com -> DNS: change the `@` A record from
       `76.76.21.21` to Render's value; change the `www` CNAME from
       `proppadia.com` to Render's value. Leave the nameservers alone.
-- [ ] Back in Render, click Verify on both domains; wait for the certificates
+- [x] Back in Render, click Verify on both domains; wait for the certificates
       (minutes to about an hour). Until DNS spreads, some visitors still reach
       Vercel, which keeps serving the same site, so there is no outage.
-- [ ] Check: `dig +short A proppadia.com` shows Render's IP, the site loads over
+- [x] Check: `dig +short A proppadia.com` shows Render's IP, the site loads over
       https, and the checks in step 3 pass on proppadia.com.
 
 ## 5. Settle the backend build filters (stops docs-only pushes rebuilding the API)
 
 API (Web Service `baseball-streaks-sq44`) -> Settings -> Build & Deploy -> Build Filters.
 
-- [ ] Included paths: `backend/**`, `requirements.txt`, `nhl/**`
+- [x] Included paths: `backend/**`, `requirements.txt`, `nhl/**`
       (`nhl/site/data` is served by the API).
-- [ ] Ignored paths: `frontend/**`, `docs/**`.
-- [ ] Check after the next docs-only push: no API deploy starts. A push that
+- [x] Ignored paths: `frontend/**`, `docs/**`.
+- [x] Check after the next docs-only push: no API deploy starts. A push that
       changes `backend/` still deploys. Manual deploys always work.
+
+## Progress (2026-11-29)
+
+Steps 1-5 done the same day; proppadia.com resolves to Render (`216.24.57.1`),
+www redirects to the apex, certificates issued, sign-in works on Render.
+Learned on the way:
+
+- The domains had first been added to the API web service (an old unverified
+  pair was also listed there); its targets read `baseball-streaks-sq44...`.
+  They were removed there and added to the static site `proppadia-web`.
+- GoDaddy cannot hold a CNAME at the apex, so `@` uses Render's A record.
+- The apex certificate failed while public DNS caches still held Vercel's
+  address and was issued on Render's own retry within the hour.
+- Supabase Site URL was `http://localhost:3000` with no proppadia.com redirect
+  URLs; set to `https://proppadia.com` with `https://proppadia.com/**` and
+  `https://www.proppadia.com/**` allowed.
+- Build filter check: a push changing only `docs/` should start no API deploy
+  and no static-site deploy (this note's own push is that test).
 
 ## 6. Clean up (after a few quiet days)
 
