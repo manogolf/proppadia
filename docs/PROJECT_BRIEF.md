@@ -57,9 +57,11 @@ Two non-negotiable modeling rules shape everything:
    React/Vite site on Vercel (proppadia.com), Supabase auth
 ```
 
-Model bundles are trained locally and published to a persistent disk on the
-API host (with a storage backup), activated by symlink swap
-(`docs/MLB Prod12 Runbook.md`).
+The API host has no model disk (operator deleted the Render disk 2026-11-29).
+MLB model loading is blocked while there is no qualified MLB model; the last
+MLB bundles are kept locally in `models_out/latest` (and in Supabase storage).
+NHL data the API serves ships with the deployed code. The 2026-era disk and
+symlink-swap flow is in `docs/MLB Prod12 Runbook.md` (historical).
 
 ## 3. Tech stack and hosting
 
@@ -68,7 +70,7 @@ API host (with a storage backup), activated by symlink swap
 | Backend / pipelines | Python 3.11, FastAPI, uvicorn, psycopg 3, pandas, numpy, scipy, scikit-learn 1.6.1, httpx, pybaseball | `requirements.txt`, `backend/` |
 | Database | Supabase Postgres 15 (plus Supabase auth/storage) | schema dump `backups/pre_pa_schema.sql` |
 | Frontend | React 19, Vite 7, react-router, Tailwind 3, Recharts, supabase-js | `frontend/` (deployed on Vercel) |
-| API hosting | Render web service with persistent model disk | `docs/MLB Prod12 Runbook.md` |
+| API hosting | Render web service (no disk since 2026-11-29) | `docs/MLB Prod12 Runbook.md` (historical model flow) |
 | Scheduling | macOS launchd on the operator's Mac; hosted GitHub cron is **retired** | `docs/README.md`, `backend/*/launchagents/` |
 | Command surface | `Makefile` (~400 targets, ~300 KB), `bin/` shell wrappers, `backend/nhl/cli.py` | repo root |
 | Python entrypoint | always `./bin/python` | `AGENTS.md` |

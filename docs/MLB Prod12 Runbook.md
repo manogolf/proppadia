@@ -75,6 +75,15 @@ make mlb-pipeline-check-prod12 MLB_BASE_URL=https://baseball-streaks-sq44.onrend
 
 ## Model Artifact Policy
 
+> **Historical (2026-11-29):** the Render persistent disk was deleted (operator;
+> health check OK after). The hosted API has no model disk, and MLB model
+> loading is blocked while there is no qualified MLB model. The last bundles
+> are kept locally in `models_out/latest` and in Supabase storage. Code that
+> still defaults `MODEL_DIR` to `/var/data/proppadia/models`
+> (`backend/app/services/model_registry.py`, `Makefile`, `bin/mlb_prod12_*`)
+> needs a new location before any MLB model is served again. The policy below
+> describes the retired setup.
+
 - Primary runtime location: Render persistent disk (`/var/data/proppadia/models`).
 - Backup location: Supabase storage.
 - Keep versioned releases under `/var/data/proppadia/models/releases/<timestamp>/latest`.
