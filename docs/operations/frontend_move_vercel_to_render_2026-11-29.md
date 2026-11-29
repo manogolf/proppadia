@@ -1,0 +1,107 @@
+# Move the frontend from Vercel to Render (checklist, 2026-11-29)
+
+Operator request 2026-11-29: host the frontend next to the FastAPI service on
+Render, so one dashboard deploys both and a skipped Vercel deploy (11-29) cannot
+recur. The operator does every dashboard and DNS step; Claude prepares code and
+checks results.
+
+## Facts this plan rests on (checked 2026-11-29)
+
+- Frontend: React 19 + Vite 7 in `frontend/`, plain static files. The only
+  Vercel setting in the repo is `frontend/vercel.json`, one rewrite of every
+  path to `/index.html`. No Vercel functions, analytics or image features.
+- API: `https://baseball-streaks-sq44.onrender.com` (FastAPI, no disk since
+  2026-11-29). The frontend falls back to it when `VITE_API_BASE` is unset
+  (`frontend/src/shared/getBaseURL.js`).
+- CORS: the API allows `https://proppadia.com` and `https://www.proppadia.com`.
+  From 2026-11-29 it also allows exact origins listed in the Render setting
+  `CORS_EXTRA_ORIGINS` (comma-separated; `backend/app/api_server.py`).
+- DNS for proppadia.com is at GoDaddy (nameservers `ns33/ns34.domaincontrol.com`).
+  Today: `proppadia.com` A `76.76.21.21` (Vercel); `www` CNAME `proppadia.com`.
+  No MX, TXT, AAAA or CAA records, so no email or verification records to keep.
+- Frontend settings read at build time (copy the values from Vercel, Project ->
+  Settings -> Environment Variables, Production): `VITE_API_BASE` (if set),
+  `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` and/or
+  `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_AUTH_REDIRECT_TO`,
+  `VITE_AUTH_ENABLE_MAGIC_LINK`, `VITE_AUTH_ENABLE_PASSWORD_LOGIN`,
+  `VITE_AUTH_MAGIC_CREATE_USER`, `VITE_AUTH_OAUTH_PROVIDERS`. Never copy a
+  `VITE_SUPABASE_SERVICE_ROLE_KEY`; the frontend warns if one is set.
+
+## 1. Allow the test address on the API (before the static site exists)
+
+- [ ] Push the commit that adds `CORS_EXTRA_ORIGINS` (it ships with the docs
+      commits waiting locally). The API redeploys.
+- [ ] Check: `/api/health` returns `ok: true`.
+
+## 2. Create the Render static site
+
+Render dashboard -> New -> Static Site -> repository `manogolf/proppadia`.
+
+- [ ] Name: `proppadia-web` (gives `https://proppadia-web.onrender.com`; any
+      free name works, use it below).
+- [ ] Branch: `main`. Root Directory: `frontend`.
+- [ ] Build Command: `npm ci && npm run build`. Publish Directory: `dist`.
+- [ ] Environment: `NODE_VERSION` = `22` (Vite 7 needs Node 20.19+ or 22.12+),
+      plus every `VITE_` setting from Vercel (list above).
+- [ ] Auto-Deploy: on commit.
+- [ ] Create, and wait for the first build to pass. If it fails, send Claude the
+      build log.
+- [ ] Redirects/Rewrites: add Source `/*`, Destination `/index.html`, Action
+      **Rewrite** (replaces `vercel.json`; real files such as `/assets/*` are
+      still served first).
+
+## 3. Test on the onrender address
+
+- [ ] On the API service (`baseball-streaks-sq44`) -> Environment: set
+      `CORS_EXTRA_ORIGINS` = `https://proppadia-web.onrender.com` and save (it
+      restarts the API).
+- [ ] Supabase -> Authentication -> URL Configuration -> Redirect URLs: add
+      `https://proppadia-web.onrender.com/**` for the test. Leave Site URL as
+      `https://proppadia.com`.
+- [ ] Open the onrender address and check, with Claude reading along if you
+      like:
+  - home page loads with the MLB and NHL previews filled in (API reachable);
+  - the 8rain Station card shows and opens signup with code PDSXZM84;
+  - a deep link such as `/nhl` loads directly on refresh (the rewrite works);
+  - member sign-in works. If `VITE_AUTH_REDIRECT_TO` is fixed to
+    proppadia.com, the sign-in link returns to the Vercel site during this test;
+    that is expected and fine.
+
+## 4. Move the domain
+
+- [ ] Render static site -> Settings -> Custom Domains: add `proppadia.com` and
+      `www.proppadia.com`. Render shows the exact records to set; use those.
+      Typically: `proppadia.com` A `216.24.57.1`; `www` CNAME
+      `proppadia-web.onrender.com`.
+- [ ] GoDaddy -> proppadia.com -> DNS: change the `@` A record from
+      `76.76.21.21` to Render's value; change the `www` CNAME from
+      `proppadia.com` to Render's value. Leave the nameservers alone.
+- [ ] Back in Render, click Verify on both domains; wait for the certificates
+      (minutes to about an hour). Until DNS spreads, some visitors still reach
+      Vercel, which keeps serving the same site, so there is no outage.
+- [ ] Check: `dig +short A proppadia.com` shows Render's IP, the site loads over
+      https, and the checks in step 3 pass on proppadia.com.
+
+## 5. Settle the backend build filters (stops docs-only pushes rebuilding the API)
+
+API service -> Settings -> Build & Deploy -> Build Filters.
+
+- [ ] Included paths: `backend/**`, `requirements.txt`, `nhl/**`
+      (`nhl/site/data` is served by the API).
+- [ ] Ignored paths: `frontend/**`, `docs/**`.
+- [ ] Check after the next docs-only push: no API deploy starts. A push that
+      changes `backend/` still deploys. Manual deploys always work.
+
+## 6. Clean up (after a few quiet days)
+
+- [ ] Remove the test entries: `CORS_EXTRA_ORIGINS` on the API (or leave it
+      empty) and the onrender Redirect URL in Supabase.
+- [ ] Vercel: remove the proppadia.com domains from the project, then turn off
+      Git deploys or delete the project.
+- [ ] Tell Claude, to update `docs/PROJECT_BRIEF.md` (hosting table and
+      diagram) and delete `frontend/vercel.json`.
+
+## Rollback
+
+Until step 6, point the GoDaddy `@` A record back to `76.76.21.21` and the
+`www` CNAME back to `proppadia.com`; Vercel is still serving the site.

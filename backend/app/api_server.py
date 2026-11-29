@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 # backend/app/api_server.py
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
+import os
 from pathlib import Path
 from dotenv import load_dotenv, find_dotenv
 load_dotenv(find_dotenv(), override=False)  # load repo-root .env if present
@@ -42,6 +43,9 @@ origins = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
 ]
+# Extra exact origins from the host's settings, comma-separated (for example a
+# Render static site's onrender.com address while it is tested; 2026-11-29).
+origins += [o.strip().rstrip("/") for o in os.getenv("CORS_EXTRA_ORIGINS", "").split(",") if o.strip()]
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
