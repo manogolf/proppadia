@@ -6103,8 +6103,23 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
 
 ### P2.42 Pinnacle in the NHL odds capture
 
-- Status: **LIVE CAPTURES VERIFIED 2026-11-04; week comparison due from
-  2026-11-09.** Every odds observation since the change merged one
+- Status: **CLOSED 2026-11-29 — week comparison run** (operator "Yes, run it").
+  Retained captures 2026-11-22..11-28 (47 complete observations, 18 EARLY, 29
+  CLOSING; read-only, scratch `tmp/pinnacle_week/`): `supplemental_merged_count`
+  equals the bound events on all 47. Share of players (per game) with any
+  Pinnacle line, by capture time PT:
+  - Points: none before 7 AM; 88% 7-10, 79% 10-13; CLOSING 68-79%.
+  - SOG: 9% before 7 AM; 69-70% 7-13; CLOSING 65-73%.
+  - Saves: none before 7 AM, 14% 7-10, 42% 10-13; CLOSING 86% from 1 PM (39%
+    or less earlier): Saves posts late, mostly near puck drop.
+  - Moneyline: 75% before 7 AM, 98-100% after; totals posted on every game
+    from 7 AM.
+  - Pinnacle quotes one line per player: no alternate lines in any market.
+  Closing-line benchmark: Pinnacle CLOSING prices are there for every game's
+  Moneyline and about two thirds of Points and SOG players; closing-line value
+  stays under "Not yet covered" in the weekly evaluation, to be built as its
+  own item. Prior status: **LIVE CAPTURES VERIFIED 2026-11-04; week comparison
+  due from 2026-11-09.** Every odds observation since the change merged one
   Pinnacle response per bound game: `supplemental_merged_count` was 4/4 on
   the 11-02 EARLY captures, 11/11 on 11-03 and 4/4 on 11-04, and 1 on each
   per-game CLOSING capture. Pinnacle rows appear in each `normalized_odds.jsonl`
