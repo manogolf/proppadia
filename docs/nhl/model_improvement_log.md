@@ -64,3 +64,7 @@ Updated as of 2026-11-28.
 | IMP-049 | OPEN | points 0.5 OVER .70-1.00 | 2026-11-28 | 1 | -6.2 pts | points 0.5 OVER, P(over) .70-1.00: model is overconfident (wins 68.2% vs 74.4% expected, n=44). |
 | IMP-050 | OPEN | points 1.5 UNDER .30-.40 (two-sided) | 2026-11-28 | 1 | -13.5 pts | two-sided lines: points 1.5 UNDER, P(over) .30-.40: model is overconfident (wins 52.3% vs 65.8% expected, n=65). |
 | IMP-051 | OPEN | points 0.5 OVER .70-1.00 (two-sided) | 2026-11-28 | 1 | -6.2 pts | two-sided lines: points 0.5 OVER, P(over) .70-1.00: model is overconfident (wins 68.2% vs 74.4% expected, n=44). |
+| IMP-052 | OPEN | sog 2.5 OVER .50-.55 (two-sided) | 2026-11-28 | 1 | -10.8 pts | two-sided lines: sog 2.5 OVER, P(over) .50-.55: model is overconfident (wins 41.7% vs 52.5% expected, n=60). |
+| IMP-053 | OPEN | sog 2.5 OVER .60-.70 (two-sided) | 2026-11-28 | 1 | -10.0 pts | two-sided lines: sog 2.5 OVER, P(over) .60-.70: model is overconfident (wins 54.5% vs 64.6% expected, n=66). |
+| IMP-054 | OPEN | sog 1.5 UNDER .30-.40 (two-sided) | 2026-11-28 | 1 | -5.1 pts | two-sided lines: sog 1.5 UNDER, P(over) .30-.40: model is overconfident (wins 59.1% vs 64.2% expected, n=232). |
+| IMP-055 | OPEN | sog 2.5 UNDER .40-.45 (two-sided) | 2026-11-28 | 1 | +11.4 pts | two-sided lines: sog 2.5 UNDER, P(over) .40-.45: model is underconfident (wins 68.9% vs 57.6% expected, n=132). |

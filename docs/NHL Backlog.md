@@ -4592,6 +4592,25 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   new SOG rows). Postgame grading of these shadows was already non-blocking.
   Tests `backend/nhl/tests/test_sog_shadow_retirement.py`; NHL suite passes.
   Captures and grades kept.
+- **Defect found 2026-11-29 (weekly evaluation 11-28)**: production SOG
+  candidates for every market comparison were located through the 25/75
+  fixed-blend manifest (`export_nhl_all_candidate_evaluation.add_captured_sog_arms`),
+  so after this retirement production SOG silently left the two-sided lines,
+  the searches-vs-market table, the plus-money price view, the input watch's
+  market explanations and SOG candidate-shadow grading from 2026-11-17 (W-L
+  unaffected). Fixed: `production_sog_run` reads the run and feature cutoff
+  from the production feature-input capture (`sog_feature_inputs`), which every
+  daily run writes; same run and cutoff as the blend manifest on all 38 earlier
+  slates. Cached 11-17..11-28 two-sided keys and prices regenerated; weekly
+  evaluation and price view for 2026-11-28 rebuilt (SOG two-sided week 1,870
+  picks; season 3,678). The 2026-11-21 report and price view (week
+  11-15..11-21) were built without SOG for 11-17..11-21 and are left as
+  written; the 11-28 season columns supersede them. Earlier note: the weekly
+  build on 11-29 also failed on the retired formula lane's empty cached days
+  (fixed the same day).
+- Operator 2026-11-29: turn the formula shadow back on only if it tests better
+  than the current model. It tested worse than V2 (above: +30.41 x1000 at 1.5,
+  interval excludes zero), so it stays retired.
 - Not covered by the review: the SOG defense-surprise shadow
   (`score_sog_poisson_defense_surprise_shadow.py`, written into the
   production prediction folder, on by default while the formula runs). It

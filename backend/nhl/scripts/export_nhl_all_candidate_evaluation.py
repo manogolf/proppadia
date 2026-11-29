@@ -661,6 +661,26 @@ def production_sog_identity(poisson_source: str | None, slate_date: str | None =
     return "poisson_baseline", "baseline_v1"
 
 
+def production_sog_run(operational_root: Path, slate_date: str) -> tuple[str, str] | None:
+    """Latest complete production SOG capture for a slate: (daily run id, feature cutoff).
+
+    Read from the production feature-input capture written by every daily run.
+    Until 2026-11-29 this came from the fixed-blend shadow's manifest, so after
+    the blends retired (2026-11-16, NHL Backlog P2.59) production SOG dropped out
+    of every market comparison; same run and cutoff where both exist.
+    """
+    root = operational_root / "sog_feature_inputs" / "season=2026" / f"slate_date={slate_date}"
+    manifests = [m for m in root.glob("run_id=*/feature_input_manifest.json")
+                 if (m.parent / "RUN_COMPLETE.json").is_file()]
+    if not manifests:
+        return None
+    path = max(manifests, key=lambda p: p.stat().st_mtime_ns)
+    cutoff = str(json.loads(path.read_text(encoding="utf-8")).get("feature_cutoff_utc") or "")
+    if cutoff.endswith("Z"):
+        cutoff = cutoff[:-1] + "+00:00"
+    return path.parent.name.split("=", 1)[1], cutoff
+
+
 def add_captured_sog_arms(rows: list[dict[str, Any]], operational_root: Path,
                           slate_date: str) -> list[dict[str, Any]]:
     """Bind immutable production and fixed-blend captures to official SOG outcomes."""
@@ -672,14 +692,13 @@ def add_captured_sog_arms(rows: list[dict[str, Any]], operational_root: Path,
         if outcome_path.exists():
             for r in _csv_rows(outcome_path):
                 outcomes[(r.get("game_id", ""), r.get("player_id", ""))] = r
-    blend_root = operational_root / "sog_fixed_blend_shadows" / "season=2026" / f"slate_date={slate_date}"
-    manifests = list(blend_root.glob("run_id=*/model=NHL_SOG_D10_D20_FIXED_BLEND_25_75_V1/manifest.json"))
-    if not manifests:
+    found = production_sog_run(operational_root, slate_date)
+    if found is None:
         return rows
-    manifest_path = max(manifests, key=lambda p: p.stat().st_mtime_ns)
-    run_id = manifest_path.parents[1].name.split("=", 1)[1]
-    run_root = manifest_path.parents[1]
-    cutoff = json.loads(manifest_path.read_text(encoding="utf-8")).get("feature_cutoff_utc", "")
+    run_id, cutoff = found
+    # Fixed-blend shadows ran in the same daily run until their retirement (2026-11-16).
+    run_root = (operational_root / "sog_fixed_blend_shadows" / "season=2026"
+                / f"slate_date={slate_date}" / f"run_id={run_id}")
     production_path = repo / "backend/nhl/data/processed/daily_runs" / run_id / "sog_predictions_wide_calibrated.csv"
     schedule_starts: dict[str, str] = {}
     for schedule_file in (repo / "backend/nhl/data/processed/daily_runs" / run_id).glob("*_scoring_input.csv"):

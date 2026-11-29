@@ -42,7 +42,8 @@ The same measures on picks whose line had a two-sided quote: the level where the
 
 | Lane | Window | n | Share | W-L | Win % | Mean pick prob | Brier | Log loss |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| sog | season | 325 | 43.0% | 227-98 | 69.8% | 69.0% | 0.2044 | 0.5994 |
+| sog | week | 1870 | 31.6% | 1220-650 | 65.2% | 66.5% | 0.2174 | 0.6247 |
+| sog | season | 3678 | 33.5% | 2395-1283 | 65.1% | 66.6% | 0.2181 | 0.6271 |
 | points | week | 2652 | 44.8% | 2003-649 | 75.5% | 76.2% | 0.1614 | 0.4882 |
 | points | season | 4692 | 45.0% | 3510-1182 | 74.8% | 76.3% | 0.1678 | 0.5055 |
 
@@ -55,12 +56,12 @@ The same measures on picks whose line had a two-sided quote: the level where the
 | points | 1.5 | OVER | 0-1 | 0-1 | 1-1 | 50.0% | 1-1 | 50.0% |
 | points | 1.5 | UNDER | 1816-157 | 847-124 | 3165-310 | 91.1% | 1500-257 | 85.4% |
 | points | 2.5 | UNDER | 1941-33 | 340-23 | 3401-76 | 97.8% | 579-49 | 92.2% |
-| sog | 1.5 | OVER | 432-247 | 0-0 | 796-465 | 63.1% | 58-26 | 69.0% |
-| sog | 1.5 | UNDER | 888-407 | 0-0 | 1647-749 | 68.7% | 31-18 | 63.3% |
-| sog | 2.5 | OVER | 56-62 | 0-0 | 112-104 | 51.9% | 10-1 | 90.9% |
-| sog | 2.5 | UNDER | 1510-346 | 0-0 | 2799-642 | 81.3% | 70-35 | 66.7% |
-| sog | 3.5 | OVER | 1-6 | 0-0 | 5-9 | 35.7% | 2-0 | 100.0% |
-| sog | 3.5 | UNDER | 1781-186 | 0-0 | 3304-339 | 90.7% | 56-18 | 75.7% |
+| sog | 1.5 | OVER | 432-247 | 326-203 | 796-465 | 63.1% | 628-391 | 61.6% |
+| sog | 1.5 | UNDER | 888-407 | 176-155 | 1647-749 | 68.7% | 366-298 | 55.1% |
+| sog | 2.5 | OVER | 56-62 | 44-53 | 112-104 | 51.9% | 92-88 | 51.1% |
+| sog | 2.5 | UNDER | 1510-346 | 371-154 | 2799-642 | 81.3% | 744-331 | 69.2% |
+| sog | 3.5 | OVER | 1-6 | 1-5 | 5-9 | 35.7% | 5-8 | 38.5% |
+| sog | 3.5 | UNDER | 1781-186 | 302-80 | 3304-339 | 90.7% | 560-167 | 77.0% |
 
 ## Model vs market by gap (two-sided lines, season to date)
 
@@ -84,13 +85,14 @@ Gap = model probability on its side minus the market's no-vig probability on tha
 | points retired models | 10-15 above | UNDER | 0-0 | 571-276 | 67.4% | 79.8% | 67.7% | 0.6285 | 0.5733 |
 | points retired models | over 15 above | OVER | 0-0 | 6-13 | 31.6% | 56.3% | 37.3% | 0.6961 | 0.5477 |
 | points retired models | over 15 above | UNDER | 0-0 | 320-239 | 57.2% | 76.8% | 56.4% | 0.7643 | 0.6404 |
-| sog | model 10+ below | UNDER | 0-0 | 1-0 | 100.0% | 64.7% | 76.3% | 0.4347 | 0.2703 |
-| sog | within 10 | OVER | 0-0 | 60-24 | 71.4% | 60.8% | 58.9% | 0.6073 | 0.6071 |
-| sog | within 10 | UNDER | 0-0 | 145-65 | 69.0% | 72.0% | 69.7% | 0.6026 | 0.5810 |
-| sog | 10-15 above | OVER | 0-0 | 7-2 | 77.8% | 64.8% | 52.8% | 0.5187 | 0.6210 |
-| sog | 10-15 above | UNDER | 0-0 | 10-6 | 62.5% | 73.2% | 61.5% | 0.6319 | 0.6184 |
-| sog | over 15 above | OVER | 0-0 | 3-1 | 75.0% | 74.6% | 52.3% | 0.4224 | 0.6254 |
-| sog | over 15 above | UNDER | 0-0 | 1-0 | 100.0% | 70.5% | 52.5% | 0.3501 | 0.6451 |
+| sog | model 10+ below | OVER | 0-1 | 2-2 | 50.0% | 56.0% | 66.5% | 0.6399 | 0.6859 |
+| sog | model 10+ below | UNDER | 3-1 | 4-1 | 80.0% | 59.6% | 71.3% | 0.5633 | 0.4699 |
+| sog | within 10 | OVER | 356-251 | 685-468 | 59.4% | 62.2% | 59.8% | 0.6626 | 0.6548 |
+| sog | within 10 | UNDER | 794-359 | 1553-726 | 68.1% | 68.5% | 66.4% | 0.6056 | 0.5987 |
+| sog | 10-15 above | OVER | 14-8 | 34-14 | 70.8% | 69.4% | 57.7% | 0.6281 | 0.6586 |
+| sog | 10-15 above | UNDER | 42-26 | 92-64 | 59.0% | 71.0% | 59.2% | 0.6960 | 0.6628 |
+| sog | over 15 above | OVER | 1-1 | 4-3 | 57.1% | 70.5% | 50.5% | 0.5863 | 0.6260 |
+| sog | over 15 above | UNDER | 10-3 | 21-5 | 80.8% | 73.0% | 55.5% | 0.5499 | 0.6579 |
 | sog formula | model 10+ below | OVER | 0-0 | 38-13 | 74.5% | 55.2% | 68.5% | 0.6546 | 0.5802 |
 | sog formula | model 10+ below | UNDER | 0-0 | 208-58 | 78.2% | 60.6% | 74.9% | 0.5925 | 0.5292 |
 | sog formula | within 10 | OVER | 0-0 | 919-645 | 58.8% | 61.4% | 58.6% | 0.6537 | 0.6491 |
@@ -108,8 +110,8 @@ The operator's 8rain searches applied to the current models' picks on two-sided 
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | Points Under 0.5 | 196 | 17.8 | 62-44 | 104-92 | 53.1% | 64.4% | 56.5% | 58.0% | -8.5% | 2.6% |
 | Points Over 0.5 | 23 | 2.1 | 6-9 | 11-12 | 47.8% | 66.6% | 57.4% | 58.6% | -19.0% | 8.7% |
-| SOG Over 1.5 | 8 | 4.0 | 0-0 | 5-3 | 62.5% | 66.4% | 56.7% | 57.9% | +4.8% | 25.0% |
-| SOG Under 1.5 | 2 | 1.0 | 0-0 | 2-0 | 100.0% | 68.9% | 53.6% | 54.4% | +83.7% | 50.0% |
+| SOG Over 1.5 | 78 | 6.5 | 18-10 | 44-34 | 56.4% | 64.5% | 55.3% | 55.8% | +0.8% | 41.0% |
+| SOG Under 1.5 | 16 | 1.3 | 3-3 | 11-5 | 68.8% | 65.7% | 51.2% | 53.2% | +29.1% | 6.2% |
 
 ## Areas for improvement (season, segments with at least 40 picks)
 
@@ -132,18 +134,18 @@ Two-sided lines only (at least 40 picks):
 | Lane | Line | Side | Band | n | Win % | Predicted | Gap |
 |---|---:|---|---|---:|---:|---:|---:|
 | points | 1.5 | UNDER | .30-.40 | 65 | 52.3% | 65.8% | -13.5 pts |
-| sog | 2.5 | UNDER | .30-.40 | 40 | 55.0% | 65.7% | -10.7 pts |
+| sog | 2.5 | OVER | .50-.55 | 60 | 41.7% | 52.5% | -10.8 pts |
+| sog | 2.5 | OVER | .60-.70 | 66 | 54.5% | 64.6% | -10.0 pts |
 | points | 0.5 | OVER | .70-1.00 | 44 | 68.2% | 74.4% | -6.2 pts |
+| sog | 1.5 | UNDER | .30-.40 | 232 | 59.1% | 64.2% | -5.1 pts |
 | points | 0.5 | UNDER | .00-.30 | 548 | 70.1% | 74.9% | -4.9 pts |
-| sog | 3.5 | UNDER | .00-.30 | 65 | 80.0% | 83.7% | -3.7 pts |
-| sog | 2.5 | UNDER | .00-.30 | 52 | 76.9% | 79.0% | -2.1 pts |
-| points | 0.5 | OVER | .55-.60 | 191 | 56.5% | 57.4% | -0.9 pts |
-| points | 0.5 | OVER | .50-.55 | 213 | 54.9% | 52.6% | +2.4 pts |
-| points | 0.5 | OVER | .60-.70 | 156 | 67.3% | 64.1% | +3.2 pts |
+| sog | 3.5 | UNDER | .30-.40 | 89 | 68.5% | 65.1% | +3.5 pts |
+| sog | 2.5 | UNDER | .45-.50 | 96 | 57.3% | 52.7% | +4.6 pts |
+| sog | 2.5 | UNDER | .40-.45 | 132 | 68.9% | 57.6% | +11.4 pts |
 
 ## Improvement log
 
-New this week: IMP-046, IMP-047, IMP-048, IMP-049, IMP-050, IMP-051. Still flagged: IMP-041, IMP-042. Open or in test: 13. Full log: `docs/nhl/model_improvement_log.md`.
+New this week: IMP-052, IMP-053, IMP-054, IMP-055. Still flagged: IMP-046, IMP-047, IMP-048, IMP-049, IMP-041, IMP-050, IMP-051. Open or in test: 17. Full log: `docs/nhl/model_improvement_log.md`.
 
 ## Data health
 

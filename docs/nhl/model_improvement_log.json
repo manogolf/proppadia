@@ -1933,6 +1933,118 @@
       ],
       "last_flagged": "2026-11-28",
       "weeks_flagged": 1
+    },
+    {
+      "id": "IMP-052",
+      "key": "NHL_SOG_COUNT_HGB_V2|two_sided|sog|2.5|OVER|.50-.55",
+      "level": "two_sided",
+      "lane": "sog",
+      "model": "NHL_SOG_COUNT_HGB_V2",
+      "line": 2.5,
+      "side": "OVER",
+      "band": ".50-.55",
+      "first_flagged": "2026-11-28",
+      "status": "OPEN",
+      "finding": "two-sided lines: sog 2.5 OVER, P(over) .50-.55: model is overconfident (wins 41.7% vs 52.5% expected, n=60).",
+      "suggested_checks": "Check this group's feature inputs against training; compare with the market on two-sided lines; test a calibration layer as a shadow.",
+      "hypothesis": "",
+      "next_step": "",
+      "history": [
+        {
+          "as_of": "2026-11-28",
+          "n": 60,
+          "win_rate": 0.4167,
+          "predicted": 0.5249,
+          "gap": -0.1083,
+          "flagged": true
+        }
+      ],
+      "last_flagged": "2026-11-28",
+      "weeks_flagged": 1
+    },
+    {
+      "id": "IMP-053",
+      "key": "NHL_SOG_COUNT_HGB_V2|two_sided|sog|2.5|OVER|.60-.70",
+      "level": "two_sided",
+      "lane": "sog",
+      "model": "NHL_SOG_COUNT_HGB_V2",
+      "line": 2.5,
+      "side": "OVER",
+      "band": ".60-.70",
+      "first_flagged": "2026-11-28",
+      "status": "OPEN",
+      "finding": "two-sided lines: sog 2.5 OVER, P(over) .60-.70: model is overconfident (wins 54.5% vs 64.6% expected, n=66).",
+      "suggested_checks": "Check this group's feature inputs against training; compare with the market on two-sided lines; test a calibration layer as a shadow.",
+      "hypothesis": "",
+      "next_step": "",
+      "history": [
+        {
+          "as_of": "2026-11-28",
+          "n": 66,
+          "win_rate": 0.5455,
+          "predicted": 0.6459,
+          "gap": -0.1004,
+          "flagged": true
+        }
+      ],
+      "last_flagged": "2026-11-28",
+      "weeks_flagged": 1
+    },
+    {
+      "id": "IMP-054",
+      "key": "NHL_SOG_COUNT_HGB_V2|two_sided|sog|1.5|UNDER|.30-.40",
+      "level": "two_sided",
+      "lane": "sog",
+      "model": "NHL_SOG_COUNT_HGB_V2",
+      "line": 1.5,
+      "side": "UNDER",
+      "band": ".30-.40",
+      "first_flagged": "2026-11-28",
+      "status": "OPEN",
+      "finding": "two-sided lines: sog 1.5 UNDER, P(over) .30-.40: model is overconfident (wins 59.1% vs 64.2% expected, n=232).",
+      "suggested_checks": "Check this group's feature inputs against training; compare with the market on two-sided lines; test a calibration layer as a shadow.",
+      "hypothesis": "",
+      "next_step": "",
+      "history": [
+        {
+          "as_of": "2026-11-28",
+          "n": 232,
+          "win_rate": 0.5905,
+          "predicted": 0.6419,
+          "gap": -0.0514,
+          "flagged": true
+        }
+      ],
+      "last_flagged": "2026-11-28",
+      "weeks_flagged": 1
+    },
+    {
+      "id": "IMP-055",
+      "key": "NHL_SOG_COUNT_HGB_V2|two_sided|sog|2.5|UNDER|.40-.45",
+      "level": "two_sided",
+      "lane": "sog",
+      "model": "NHL_SOG_COUNT_HGB_V2",
+      "line": 2.5,
+      "side": "UNDER",
+      "band": ".40-.45",
+      "first_flagged": "2026-11-28",
+      "status": "OPEN",
+      "finding": "two-sided lines: sog 2.5 UNDER, P(over) .40-.45: model is underconfident (wins 68.9% vs 57.6% expected, n=132).",
+      "suggested_checks": "Model may be too cautious here; check whether the market agrees before trusting larger confidence.",
+      "hypothesis": "",
+      "next_step": "",
+      "history": [
+        {
+          "as_of": "2026-11-28",
+          "n": 132,
+          "win_rate": 0.6894,
+          "predicted": 0.5758,
+          "gap": 0.1136,
+          "flagged": true
+        }
+      ],
+      "last_flagged": "2026-11-28",
+      "weeks_flagged": 1
     }
   ],
   "updated_as_of": "2026-11-28"

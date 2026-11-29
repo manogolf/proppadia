@@ -359,3 +359,33 @@ class UnreconciledSlateTests(unittest.TestCase):
         _emit(labelled, {"market_key": "puck_line_full_game", "market_line": "-1.5/+1.5", "outcome_source": "", "game_id": "1"},
               0.3, 0.2, "MULTICLASS", outcome="HOME_BY_2_PLUS")
         self.assertEqual([r["outcome_side"] for r in labelled], ["AWAY", "HOME_BY_2_PLUS"])
+
+
+class ProductionSogRunTests(unittest.TestCase):
+    """Production SOG is found from its own feature-input capture, not a shadow (2026-11-29)."""
+
+    def _run(self, root, day, run_id, cutoff, complete=True):
+        import json
+        folder = root / "sog_feature_inputs" / "season=2026" / f"slate_date={day}" / f"run_id={run_id}"
+        folder.mkdir(parents=True)
+        (folder / "feature_input_manifest.json").write_text(json.dumps({"feature_cutoff_utc": cutoff}))
+        if complete:
+            (folder / "RUN_COMPLETE.json").write_text("{}")
+        return folder
+
+    def test_latest_complete_run_without_any_blend_shadow(self):
+        import os
+        import tempfile
+        from pathlib import Path
+        from backend.nhl.scripts.export_nhl_all_candidate_evaluation import production_sog_run
+        with tempfile.TemporaryDirectory(dir="tmp") as tmp:
+            root = Path(tmp)
+            self.assertIsNone(production_sog_run(root, "2026-11-25"))
+            early = self._run(root, "2026-11-25", "early", "2026-11-25T13:45:00Z")
+            late = self._run(root, "2026-11-25", "late", "2026-11-25T19:30:00.5Z")
+            partial = self._run(root, "2026-11-25", "partial", "2026-11-25T21:30:00Z", complete=False)
+            for i, folder in enumerate((early, late, partial)):
+                path = folder / "feature_input_manifest.json"
+                os.utime(path, ns=(10**18 + i, 10**18 + i))
+            self.assertEqual(production_sog_run(root, "2026-11-25"),
+                             ("late", "2026-11-25T19:30:00.5+00:00"))
