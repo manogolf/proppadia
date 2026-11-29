@@ -9,7 +9,7 @@ assists from 2026-11-01). Read-only; writes under ``tmp/``.
 ``--rule-w`` adds P2.67: players with ``ROLE_MIN_GAMES``+ games this season and
 fewer than ``ROLE_MIN_PRIOR_GAMES`` last season (never read by P2.44), role UP
 or DOWN when last-5 TOI is ``RULE_W_TOI_DELTA``+ minutes from the season
-average, scored the same way plus the model-lean side's ROI at the no-vig price.
+average (``input_watch.rookie_role_changes``), scored the same way plus the model-lean side's ROI at the no-vig price.
 
     ./bin/python backend/nhl/scripts/research_nhl_role_change_reads.py \
         --start 2026-10-26 --end 2026-11-05 --points-start 2026-11-01
@@ -26,23 +26,17 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from backend.nhl.input_watch import (PRIOR_USAGE_PATH, ROLE_MARKET_GAP, ROLE_MIN_GAMES, ROLE_MIN_PRIOR_GAMES,
-                                     ROOT, run_input_watch, season_of)
+from backend.nhl.input_watch import (PRIOR_USAGE_PATH, ROLE_MARKET_GAP, ROOT, rookie_role_changes,
+                                     run_input_watch, season_of)
 
 OPS = ROOT / "artifacts/operational/nhl"
-RULE_W_TOI_DELTA = 1.5   # P2.67, fixed at pre-registration
 
 
 def rule_w(day: str, run: str, cap: Path, result: dict) -> list[dict]:
     """P2.67 rows: every slate player rule W reads, with model and market P(Over) at both lines."""
     run_dir = ROOT / f"backend/nhl/data/processed/daily_runs/{run}"
-    feats = pd.read_csv(run_dir / "sog_hgb_features.csv")
-    usage = pd.read_csv(PRIOR_USAGE_PATH)
-    prior = usage[usage.season.eq(season_of(day) - 1)].set_index("player_id").games
-    f = feats[feats.feature_games_season.ge(ROLE_MIN_GAMES)].copy()
-    f = f[f.player_id.map(prior).fillna(0).lt(ROLE_MIN_PRIOR_GAMES)]
-    f["toi_delta"] = f.feature_toi_avg_5 - f.feature_toi_season
-    f = f[f.toi_delta.abs().ge(RULE_W_TOI_DELTA)]
+    f = rookie_role_changes(pd.read_csv(run_dir / "sog_hgb_features.csv"), pd.read_csv(PRIOR_USAGE_PATH),
+                            season_of(day))
     if f.empty:
         return []
     sog = pd.read_csv(run_dir / "sog_predictions_wide_calibrated.csv").set_index("player_id").p_over_1_5
@@ -51,7 +45,7 @@ def rule_w(day: str, run: str, cap: Path, result: dict) -> list[dict]:
     market = {(m["lane"], m["player_id"]): m["market_p_over"]
               for m in (result.get("disagreements") or {}).get("line_market") or []}
     return [{"slate_date": day, "player_id": int(r.player_id), "game_id": int(r.game_id),
-             "direction": "UP" if r.toi_delta > 0 else "DOWN", "toi_delta": float(r.toi_delta),
+             "direction": r.direction, "toi_delta": float(r.toi_delta),
              "points_version": ident,
              "sog_model_p_over": sog.get(r.player_id), "sog_market_p_over": market.get(("sog", int(r.player_id))),
              "points_model_p_over": pts.get(r.player_id),

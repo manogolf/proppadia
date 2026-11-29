@@ -28,7 +28,11 @@ change to any prediction. It writes
    far from a market that has already reacted. Last season's usage comes from
    ``PRIOR_USAGE_PATH`` (built once per season by
    ``scripts/build_nhl_prior_season_usage.py``); points per game from the
-   production Points model's frozen ``prior_season_totals``.
+   production Points model's frozen ``prior_season_totals``. Players with
+   fewer than ``ROLE_MIN_PRIOR_GAMES`` games last season (rookies, returners)
+   are read by rule W (2026-11-29, NHL Backlog P2.67): last-5 TOI at least
+   ``RULE_W_TOI_DELTA`` minutes from this season's average. Role UP with the
+   Points model 5+ points below the market is a removal candidate.
 5. Hot streaks (2026-11-12, watch-only, NHL Backlog P2.49): tonight's players who
    cleared SOG 1.5 or Points 0.5 in each of their last ``HOT_GAMES`` played
    games this season (from saved reconciliation outcomes), with the model's and
@@ -81,6 +85,7 @@ ROLE_PP_DELTA = 1.0      # power-play minutes per game
 ROLE_MIN_GAMES = 5       # games this season before a role change is read
 ROLE_MIN_PRIOR_GAMES = 20
 ROLE_MARKET_GAP = 0.05   # model vs market P(over) beyond this is read as a gap
+RULE_W_TOI_DELTA = 1.5   # P2.67: last-5 TOI vs this season's average, players with no full last season
 ROLE_LINES = {"points": 0.5, "sog": 1.5}
 POINTS_FEATURES = [
     "is_home", "d10_sog_per60", "attempts_d10_per60", "player_points_last10",
@@ -353,6 +358,28 @@ def role_changes(points: pd.DataFrame, usage: pd.DataFrame, season: int,
     return out
 
 
+def rookie_role_changes(sog: pd.DataFrame, usage: pd.DataFrame, season: int) -> pd.DataFrame:
+    """Rule W (NHL Backlog P2.67): players the last-season read skips (5+ games now, under 20
+    last season) whose last-5 ice time is ``RULE_W_TOI_DELTA``+ minutes from this season's."""
+    prior = usage[usage.season.eq(season - 1)].set_index("player_id").games
+    f = sog.copy()
+    f["player_id"] = f.player_id.astype("int64")
+    games = pd.to_numeric(f.feature_games_season, errors="coerce")
+    f = f[games.ge(ROLE_MIN_GAMES) & f.player_id.map(prior).fillna(0).lt(ROLE_MIN_PRIOR_GAMES)].copy()
+    f["toi_season"] = pd.to_numeric(f.feature_toi_season, errors="coerce")
+    f["toi_now"] = pd.to_numeric(f.feature_toi_avg_5, errors="coerce")
+    f["toi_delta"] = f.toi_now - f.toi_season
+    f = f[f.toi_delta.abs().ge(RULE_W_TOI_DELTA)].copy()
+    if "player_name" not in f:
+        f["player_name"] = f.player_id.astype(str)
+    f["direction"] = np.where(f.toi_delta > 0, "UP", "DOWN")
+    f["games_season"] = pd.to_numeric(f.feature_games_season, errors="coerce")
+    f["games_prior"] = f.player_id.map(prior).fillna(0).astype(int)
+    keep = ["game_id", "player_id", "player_name", "direction", "toi_season", "toi_now", "toi_delta",
+            "games_season", "games_prior"]
+    return f[keep].sort_values("toi_delta", key=abs, ascending=False).reset_index(drop=True)
+
+
 def role_read(direction: str, model_p_over: float | None, market_p_over: float | None) -> str:
     """Plain reading of a role change against the model-market gap on the Over."""
     if model_p_over is None or market_p_over is None or pd.isna(model_p_over) or pd.isna(market_p_over):
@@ -382,7 +409,8 @@ def _role_reason(row: pd.Series, roles: pd.DataFrame | None) -> str | None:
 def explain_disagreements(*, points: pd.DataFrame | None, sog: pd.DataFrame | None, slate_date: str,
                           run_id: str, operational_root: Path, now_utc: str,
                           ranges: dict[str, Any], sog_ranges: dict[str, Any] | None = None,
-                          roles: pd.DataFrame | None = None) -> dict[str, Any]:
+                          roles: pd.DataFrame | None = None,
+                          rookies: pd.DataFrame | None = None) -> dict[str, Any]:
     starts: dict[int, str] = {}
     if points is not None and "game_start_utc" in points:
         starts = {int(g): str(s).replace(" ", "T") for g, s in zip(points.game_id, points.game_start_utc)}
@@ -417,8 +445,10 @@ def explain_disagreements(*, points: pd.DataFrame | None, sog: pd.DataFrame | No
         out["line_market"] += [{"lane": lane, "player_id": int(r.player_id),
                                 "market_p_over": round(float(r.market_p_over), 4)}
                                for r in part[part.line.eq(ROLE_LINES[lane])].itertuples(index=False)]
-        if roles is not None and not roles.empty:
-            mine = part[part.player_id.isin(roles.player_id) & part.line.eq(ROLE_LINES[lane])]
+        role_ids = set() if roles is None or roles.empty else set(roles.player_id)
+        role_ids |= set() if rookies is None or rookies.empty else set(rookies.player_id)
+        if role_ids:
+            mine = part[part.player_id.isin(role_ids) & part.line.eq(ROLE_LINES[lane])]
             out["role_market"] += [{"lane": lane, "player_id": int(r.player_id), "line": float(r.line),
                                     "model_p_over": round(float(r.probability_over), 4),
                                     "market_p_over": round(float(r.market_p_over), 4)}
@@ -543,7 +573,8 @@ def render_role_changes(section: dict[str, Any]) -> list[str]:
     if unquoted:
         tail.append(f"{unquoted} more role-change player(s) without a two-sided market (in the JSON).")
     if not players:
-        return lines + ["No role-change player tonight where the model and market disagree.", "", *tail, ""]
+        return lines + ["No role-change player tonight where the model and market disagree.", "", *tail, ""] \
+            + render_rookie_roles(section)
     lines += ["| Player | Role | TOI 2 seasons ago / last / now | PP TOI last (adjusted) / now | Points/game 2 seasons ago / "
               "last / now | Points 0.5 model / market | SOG 1.5 model / market | Read |",
               "|---|---|---|---|---|---|---|---|"]
@@ -554,7 +585,31 @@ def render_role_changes(section: dict[str, Any]) -> list[str]:
             f"{_num(p['ppg_prior'], 2)} / {_num(p['ppg_now'], 2)} | {_pct(p['points_model_p_over'])} / "
             f"{_pct(p['points_market_p_over'])} | {_pct(p['sog_model_p_over'])} / {_pct(p['sog_market_p_over'])} "
             f"| {p['read']} |")
-    return lines + ["", *tail, ""]
+    return lines + ["", *tail, ""] + render_rookie_roles(section)
+
+
+def render_rookie_roles(section: dict[str, Any]) -> list[str]:
+    lines = ["### Role changes, no full last season (rule W, NHL Backlog P2.67)", "",
+             f"Players with {ROLE_MIN_GAMES}+ games this season and under {ROLE_MIN_PRIOR_GAMES} last season "
+             f"whose ice time over the last 5 games is {RULE_W_TOI_DELTA:g}+ minutes from this season's average. "
+             "On 10-26..11-27, role up with the Points model 5+ below the market, the market was the better "
+             "guide (Over won 56% vs model 30%, market 40%; 27 rows), so those Points 0.5 Unders are "
+             "removal candidates. Role down showed nothing.", ""]
+    status = section.get("rookie_status")
+    if status is None:
+        return []
+    if status != "COMPLETE":
+        return lines + [f"Unavailable: {status}", ""]
+    rows = [p for p in section.get("rookie_players") or [] if not p["read"].startswith("no two-sided")]
+    if not rows:
+        return lines + ["None with a two-sided market tonight.", ""]
+    lines += ["| Player | Role | Games now / last season | TOI season / last 5 | Points 0.5 model / market | "
+              "SOG 1.5 model / market | Read |", "|---|---|---|---|---|---|---|"]
+    lines += [f"| {p['player_name']} | {p['direction']} | {p['games_season']} / {p['games_prior']} | "
+              f"{_num(p['toi_season'])} / {_num(p['toi_now'])} | {_pct(p['points_model_p_over'])} / "
+              f"{_pct(p['points_market_p_over'])} | {_pct(p['sog_model_p_over'])} / {_pct(p['sog_market_p_over'])} "
+              f"| {p['read']} |" for p in rows]
+    return lines + [""]
 
 
 HIGHLIGHT_MAX = 6
@@ -573,27 +628,58 @@ LATE_LINEUP_SUFFIX = "__late_lineup_"
 CROSS_MARKET_ROOT = ROOT / "artifacts/operational/nhl/cross_market_shadow"
 
 
+def _rookie_rows(rookies: pd.DataFrame | None, market: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Rule W players with the model and market P(Over); the read uses Points 0.5 when quoted."""
+    if rookies is None or rookies.empty:
+        return []
+    by_key = {(m["lane"], m["player_id"]): m for m in market}
+    rows = []
+    for r in rookies.itertuples(index=False):
+        row = {"rule": "W", "game_id": int(r.game_id), "player_id": int(r.player_id), "player_name": r.player_name,
+               "direction": r.direction, "toi_season": round(float(r.toi_season), 3),
+               "toi_now": round(float(r.toi_now), 3), "toi_delta": round(float(r.toi_delta), 3),
+               "games_season": int(r.games_season), "games_prior": int(r.games_prior)}
+        for lane in ("points", "sog"):
+            m = by_key.get((lane, int(r.player_id))) or {}
+            row[f"{lane}_model_p_over"] = m.get("model_p_over")
+            row[f"{lane}_market_p_over"] = m.get("market_p_over")
+        lead = "points" if row["points_market_p_over"] is not None else "sog"
+        row["read"] = role_read(r.direction, row[f"{lead}_model_p_over"], row[f"{lead}_market_p_over"])
+        row["read_from"] = lead
+        rows.append(row)
+    rank = lambda read: 0 if read.startswith("model likely behind") else (2 if read.startswith("no two-sided") else 1)
+    return sorted(rows, key=lambda row: rank(row["read"]))
+
+
 def removal_candidates(prior_watches: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """A slate's Points 0.5 plays the watch says to skip: the model's side on a role change it is behind on.
 
     Each player's last pregame read that day is used (later runs drop started games). The
-    direction is recomputed with the current rule, so older reports grade the same way.
+    direction is recomputed with the current rule, so older reports grade the same way. Rule W
+    players (no full last season, NHL Backlog P2.67) count only on role UP, the side that passed.
     """
     latest: dict[tuple[int, int], dict[str, Any]] = {}
     for watch in sorted(prior_watches, key=lambda w: w.get("generated_at_utc") or ""):
-        for p in (watch.get("role_changes") or {}).get("players") or []:
+        section = watch.get("role_changes") or {}
+        for p in (section.get("players") or []) + (section.get("rookie_players") or []):
             latest[(int(p["game_id"]), int(p["player_id"]))] = p
     picks = []
     for (game_id, player_id), p in sorted(latest.items()):
         model, market = p.get("points_model_p_over"), p.get("points_market_p_over")
         if model is None or market is None or "toi_delta" not in p:
             continue
-        direction = str(role_direction([p["toi_delta"]], [p["pp_delta"]])[0])
+        rule = p.get("rule", "P2.44")
+        if rule == "W":
+            if p["toi_delta"] < RULE_W_TOI_DELTA:
+                continue
+            direction = "UP"
+        else:
+            direction = str(role_direction([p["toi_delta"]], [p["pp_delta"]])[0])
         if not role_read(direction, model, market).startswith("model likely behind"):
             continue
         side = "UNDER" if direction == "UP" else "OVER"
         picks.append({"game_id": game_id, "player_id": player_id, "player_name": p.get("player_name"),
-                      "direction": direction, "side": side, "model_p": model if side == "OVER" else 1 - model,
+                      "rule": rule, "direction": direction, "side": side, "model_p": model if side == "OVER" else 1 - model,
                       "market_p": market if side == "OVER" else 1 - market})
     return picks
 
@@ -657,8 +743,10 @@ def removal_section(*, prior_date: str | None, operational_root: Path, output_ro
     tally = lambda rows: {"won": sum(p["result"] == "W" for p in rows), "lost": sum(p["result"] == "L" for p in rows),
                           "void": sum(p["result"] == "VOID" for p in rows),
                           "dollars": round(sum(p["dollars"] for p in rows), 2)}
+    rule_w = lambda rows: [p for p in rows if p.get("rule") == "W"]
     return {"status": "GRADED", "prior_date": prior_date, "stake": REMOVAL_STAKE, "picks": picks,
-            "totals": tally(picks), "season": {"slates": len(season), "first_slate": min(season), **tally(every)}}
+            "totals": tally(picks), "season": {"slates": len(season), "first_slate": min(season), **tally(every)},
+            "rule_w": {"totals": tally(rule_w(picks)), "season": tally(rule_w(every))}}
 
 
 def _removal_summary(totals: dict[str, Any]) -> str:
@@ -677,10 +765,14 @@ def render_removals(section: dict[str, Any]) -> list[str]:
                  f"no-vig price, so book prices would pay a little less. This slate: "
                  f"{_removal_summary(section['totals'])}. Season so far ({section['season']['slates']} "
                  f"slates from {section['season']['first_slate']}): {_removal_summary(section['season'])}.")
+    w = section.get("rule_w") or {}
+    if w and (w["totals"]["won"] + w["totals"]["lost"] + w["season"]["won"] + w["season"]["lost"]):
+        lines.append(f"Of these, no full last season (rule W, P2.67, from 2026-11-29): this slate "
+                     f"{_removal_summary(w['totals'])}; season {_removal_summary(w['season'])}.")
     if section["picks"]:
         lines += ["", "| Player | Role | Skipped side | Market | Model | Points | Would have | $ |",
                   "|---|---|---|---:|---:|---:|---|---:|"]
-        lines += [f"| {p['player_name']} | {p['direction']} | {p['side']} 0.5 | {_pct(p['market_p'])} | "
+        lines += [f"| {p['player_name']} | {p['direction']}{' (no full last season)' if p.get('rule') == 'W' else ''} | {p['side']} 0.5 | {_pct(p['market_p'])} | "
                   f"{_pct(p['model_p'])} | {'–' if p['points'] is None else p['points']} | "
                   f"{ {'W': 'won', 'L': 'lost', 'VOID': 'void'}[p['result']]} | {p['dollars']:+.2f} |"
                   for p in section["picks"]]
@@ -1127,6 +1219,17 @@ def render_highlights(result: dict[str, Any]) -> list[str]:
         if len(behind) > HIGHLIGHT_MAX:
             lines.append(f"  - and {len(behind) - HIGHLIGHT_MAX} more: "
                          + ", ".join(p["player_name"] for p in behind[HIGHLIGHT_MAX:]))
+    rookie_behind = [p for p in (result.get("role_changes") or {}).get("rookie_players") or []
+                     if p["direction"] == "UP" and p.get("points_model_p_over") is not None
+                     and p.get("points_market_p_over") is not None
+                     and p["points_model_p_over"] - p["points_market_p_over"] <= -ROLE_MARKET_GAP]
+    if rookie_behind:
+        lines.append("- **Model likely behind a role change, no full last season** (rule W, P2.67; skip the "
+                     "Points 0.5 Under): " + "; ".join(
+                         f"{p['player_name']} Points 0.5 model {_pct(p['points_model_p_over'])} vs market "
+                         f"{_pct(p['points_market_p_over'])}, TOI {_num(p['toi_season'])} to {_num(p['toi_now'])} "
+                         "(last 5)" for p in rookie_behind[:HIGHLIGHT_MAX])
+                     + (f"; and {len(rookie_behind) - HIGHLIGHT_MAX} more" if len(rookie_behind) > HIGHLIGHT_MAX else ""))
     if ahead:
         lines.append("- **Model ahead of the market on a role change** (check news): "
                      + "; ".join(f"{p['player_name']} {line_of(p)}" for p in ahead[:HIGHLIGHT_MAX]))
@@ -1195,7 +1298,7 @@ def render_highlights(result: dict[str, Any]) -> list[str]:
     flags = result.get("flags") or []
     lines += news_highlights(result.get("news"))
     lines.append(f"- Data flags: {', '.join(flags)}" if flags else "- Data flags: none")
-    if not (behind or ahead or unexplained or any(picks for _, _, picks in groups)):
+    if not (behind or rookie_behind or ahead or unexplained or any(picks for _, _, picks in groups)):
         lines.insert(2, "- Nothing stands out tonight between role changes and the market.")
     return lines + [""]
 
@@ -1464,6 +1567,7 @@ def run_input_watch(*, slate_date: str, run_id: str, prediction_run_dir: Path,
     sanity = {"points": points_sanity(points, ranges) if points is not None else [],
               "sog": sog_sanity(sog, sog_ranges) if sog is not None else []}
     roles, role_status = None, "UNAVAILABLE:no Points capture"
+    rookies, rookie_status = None, "UNAVAILABLE:no SOG features"
     if points is not None:
         try:
             if not Path(prior_usage_path).is_file():
@@ -1474,15 +1578,24 @@ def run_input_watch(*, slate_date: str, run_id: str, prediction_run_dir: Path,
                 role_status = "COMPLETE"
         except Exception as error:  # the watch never blocks the run
             role_status = f"UNAVAILABLE:{type(error).__name__}:{error}"
+    if sog is not None and Path(prior_usage_path).is_file():
+        try:
+            rookies = rookie_role_changes(sog, pd.read_csv(prior_usage_path), season_of(slate_date))
+            rookie_status = "COMPLETE"
+        except Exception as error:  # the watch never blocks the run
+            rookie_status = f"UNAVAILABLE:{type(error).__name__}:{error}"
     try:
         disagreements = explain_disagreements(points=points, sog=sog, slate_date=slate_date, run_id=run_id,
                                               operational_root=Path(operational_root), now_utc=now_utc,
-                                              ranges=ranges, sog_ranges=sog_ranges, roles=roles)
+                                              ranges=ranges, sog_ranges=sog_ranges, roles=roles,
+                                              rookies=rookies)
         disagreements["status"] = "COMPLETE"
     except Exception as error:  # the watch never blocks the run
         disagreements = {"status": "UNAVAILABLE", "reason": f"{type(error).__name__}:{error}"}
     role_section = {"status": role_status, "players": _role_rows(roles, disagreements.get("role_market") or []),
-                    "pp_scale": None if roles is None else round(float(roles.attrs.get("pp_scale", 1.0)), 3)}
+                    "pp_scale": None if roles is None else round(float(roles.attrs.get("pp_scale", 1.0)), 3),
+                    "rookie_status": rookie_status,
+                    "rookie_players": _rookie_rows(rookies, disagreements.get("role_market") or [])}
     health = attempt_source_health(Path(operational_root), prior_date, run_id)
     try:
         removals = removal_section(prior_date=prior_date, operational_root=Path(operational_root),

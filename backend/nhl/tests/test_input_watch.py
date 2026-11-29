@@ -322,6 +322,54 @@ class RemovalGradeTests(unittest.TestCase):
             self.assertEqual(missing["status"], "NO_WATCH_FOR_PRIOR_DATE")
 
 
+class RuleWTests(unittest.TestCase):
+    """P2.67: role changes for players with no full last season."""
+
+    def test_reads_players_the_last_season_rule_skips(self):
+        sog = pd.DataFrame([
+            {"game_id": 1, "player_id": p, "player_name": f"P{p}", "feature_games_season": g,
+             "feature_toi_season": 12.6, "feature_toi_avg_5": toi}
+            for p, g, toi in ((1, 20, 14.5),    # rookie, up 1.9
+                              (2, 20, 10.9),    # rookie, down 1.7
+                              (3, 20, 13.5),    # rookie, under the threshold
+                              (4, 4, 16.0),     # too few games this season
+                              (5, 20, 16.0),    # full last season: P2.44's player
+                              (6, 20, 15.0))])  # 12 games last season counts as no full season
+        usage = usage_rows([(2025, 5, 70, 15.0, 1.0), (2025, 6, 12, 10.0, 0.0)])
+        rookies = watch.rookie_role_changes(sog, usage, 2026).set_index("player_id")
+        self.assertEqual(sorted(rookies.index), [1, 2, 6])
+        self.assertEqual(rookies.loc[1, "direction"], "UP")
+        self.assertEqual(rookies.loc[2, "direction"], "DOWN")
+        self.assertEqual(rookies.loc[6, "games_prior"], 12)
+
+    def test_only_role_up_with_the_model_behind_is_a_removal(self):
+        rookie = lambda pid, delta, model, market: {
+            "rule": "W", "game_id": 7, "player_id": pid, "player_name": f"R{pid}", "direction": "UP" if delta > 0 else "DOWN",
+            "toi_delta": delta, "points_model_p_over": model, "points_market_p_over": market}
+        watch_json = {"generated_at_utc": "2026-11-29T19:30:00Z", "role_changes": {
+            "players": [role_row(1, 3.0, 0.0, 0.40, 0.50)],
+            "rookie_players": [rookie(11, 1.9, 0.34, 0.45),    # up, model behind: skip the Under
+                               rookie(12, -1.7, 0.45, 0.33),   # down, model above: not tested, not a removal
+                               rookie(13, 1.6, 0.42, 0.44)]}}  # agreement
+        picks = {p["player_id"]: p for p in watch.removal_candidates([watch_json])}
+        self.assertEqual(sorted(picks), [1, 11])
+        self.assertEqual((picks[11]["rule"], picks[11]["side"]), ("W", "UNDER"))
+        self.assertEqual(picks[1]["rule"], "P2.44")
+
+    def test_report_lists_rule_w_players_and_highlights_the_skip(self):
+        rookie = {"rule": "W", "player_name": "Roger McQueen", "direction": "UP", "toi_season": 12.6, "toi_now": 14.5,
+                  "toi_delta": 1.9, "games_season": 22, "games_prior": 0, "points_model_p_over": 0.30,
+                  "points_market_p_over": 0.40, "sog_model_p_over": 0.34, "sog_market_p_over": 0.47,
+                  "read": "model likely behind the role change (market already moved)", "read_from": "points"}
+        section = {"status": "COMPLETE", "players": [], "rookie_status": "COMPLETE", "rookie_players": [rookie]}
+        text = "\n".join(watch.render_role_changes(section))
+        self.assertIn("### Role changes, no full last season (rule W", text)
+        self.assertIn("| Roger McQueen | UP | 22 / 0 | 12.6 / 14.5 | 30% / 40% | 34% / 47% |", text)
+        highlights = "\n".join(watch.render_highlights({"role_changes": section, "flags": []}))
+        self.assertIn("no full last season** (rule W, P2.67; skip the Points 0.5 Under): Roger McQueen", highlights)
+        self.assertNotIn("Nothing stands out", highlights)
+
+
 class HotStreakTests(unittest.TestCase):
     def _package(self, root, day, rows):
         package = root / "postgame_reconciliation" / day / "reconciliation=a"

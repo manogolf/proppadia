@@ -3517,7 +3517,7 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
 
 ### P2.67 Within-season role changes for players with no full last season (research, pre-registered 2026-11-28)
 
-- Status: **RUN 2026-11-28, PASSED; watch wiring open.** Rule, sample and pass bar were fixed before any result was looked at. Operator
+- Status: **RUN 2026-11-28, PASSED; wired into the watch 2026-11-29.** Rule, sample and pass bar were fixed before any result was looked at. Operator
   2026-11-28: "Yes, pre-register it", after Roger McQueen (ANA) SOG 1.5 on 11-28. The model
   had 34% Over and the market 45-50%. Daily Faceoff moved him from the 4th line (11-23) to the
   3rd and then the 2nd (11-25 on), on PP2 throughout. His last-5 TOI rose from 12.4 (11-21) to
@@ -3570,8 +3570,12 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     the pass rests on Points. P2.44's own Points "model behind" read in the same run: 367 rows,
     model 39.9% vs market 46.4% vs 47.4% hit, the same direction.
   - Per the bar, rule W qualifies as a removal-candidate group (Points 0.5 Under on role UP with
-    the model 5+ below). Wiring it into `input_watch.py` and the watch contract is a separate
-    change, not yet made. Daily Faceoff slots not yet joined (forward information only).
+    the model 5+ below). Daily Faceoff slots not yet joined (forward information only).
+- Wired 2026-11-29 (operator "Yes, wire it in"): `input_watch.rookie_role_changes` (shared with
+  the research script), report subsection and Highlights line, removal candidates on role UP
+  only, tallied separately as `removal_grades.rule_w`; contract "Role changes for players with no
+  full last season". First graded slate: 11-29 (graded on the 11-30 watch). Open: judge the
+  live record at the 12-07 review alongside the P2.44 removal tally.
 
 ### P2.66 Top-down price edge and model agreement (research, pre-registered 2026-11-24)
 

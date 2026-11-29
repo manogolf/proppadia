@@ -1111,6 +1111,23 @@ Shots line called the SOG model the better guide on all 5+ gaps (from the
 data flags. `backend/nhl/scripts/research_nhl_role_change_reads.py` regrades the
 reads for a date range (read-only, output under `tmp/`).
 
+Role changes for players with no full last season (rule W, 2026-11-29, operator
+"Yes, wire it in", NHL Backlog P2.67). The last-season read above skips players
+with fewer than 20 games last season (rookies, returners). Rule W reads them:
+5+ games this season, under 20 last season (0 when absent from the usage table),
+and last-5 TOI (`feature_toi_avg_5` in the run's SOG features) at least 1.5
+minutes above (UP) or below (DOWN) this season's average (`feature_toi_season`).
+TOI only; the features carry no season PP average. Each player shows games this
+season / last season, TOI season / last 5, and model vs market P(Over) at Points
+0.5 and SOG 1.5, with the same read (`input_watch.json` `role_changes.rookie_players`,
+`rookie_status`; report subsection "Role changes, no full last season" below the
+role-change table). Role UP with the Points model 5+ points below the market gets
+a Highlights line and is a removal candidate (skip the Points 0.5 Under): on
+10-26..11-27 those rows went Over 56% against model 30% and market 40% (27 rows;
+pooled with SOG 1.5, 38 rows, the market beat the model by 2.36 SE on log loss).
+Role DOWN showed nothing and is information only. `research_nhl_role_change_reads.py
+--rule-w` regrades it.
+
 Removal candidates graded (2026-11-08, operator request, P2.44). Each watch
 grades the prior slate's removal candidates: the Points 0.5 plays on the
 model's side for every "model likely behind" role-change player (role up:
@@ -1125,7 +1142,9 @@ section (`removal_grades` in `input_watch.json`; "Removal candidates graded"
 in the report, with one Highlights line) shows the slate and the season so
 far, regraded from every earlier slate with role reads (from 2026-11-06).
 Candidates are every such player, not only those that passed a station
-search. If the prior slate has no watch, no role reads or no outcomes yet,
+search. From 2026-11-29 rule W role-UP players (above, P2.67) are candidates too;
+each pick carries `rule` (`P2.44` or `W`), the report marks W players "(no full
+last season)", and `removal_grades.rule_w` tallies them for the slate and season. If the prior slate has no watch, no role reads or no outcomes yet,
 the section says so and the rest of the watch runs.
 
 Hot streaks in the input watch (2026-11-12, operator: "Yes, add the tag",
