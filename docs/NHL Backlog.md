@@ -1780,7 +1780,12 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
 
 ### P2.8 Evaluate SOG production versus D10/D20 fixed blends
 
-- Status: **ANALYSIS COMPLETE — descriptive paired prospective evaluation**.
+- Status: **CLOSED 2026-11-29 — superseded** (operator "Yes, close them"). Both
+  fixed blends were retired 2026-11-16 (P2.59, operator "Retire all twelve"):
+  paired log loss vs V2 at 1.5 was +14.77 (25/75) and +17.57 (50/50) x1000,
+  worse every week, so the production-vs-blend comparison has nothing left to
+  run. Captures and grades kept. Prior status: **ANALYSIS COMPLETE — descriptive
+  paired prospective evaluation**.
   The corrected full-window export contains 5,295 exact common candidate-line
   rows across production D10, D10/D20 25/75, and D10/D20 50/50, from October
   10–17. All three probabilities and expected counts were checked against
@@ -7613,7 +7618,16 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
 
 ### P2.36 Daily performance summary shows a two-sided line level for SOG and Points
 
-- Status: **IMPLEMENTED 2026-10-28.** The operator noticed SOG 2.5/3.5 win
+- Status: **CLOSED 2026-11-29 — natural evidence** (operator "Yes, close them").
+  The open risk below occurred: after the fixed blends retired (2026-11-16)
+  production SOG left every two-sided measurement from 11-17; fixed 2026-11-29
+  by finding production SOG from its own feature-input capture (P2.59,
+  `production_sog_run`), and the 2026-11-28 weekly evaluation rebuilt with it
+  (SOG two-sided week 1,870 picks, season 3,678). The WATCH item (split the
+  season columns at model changes) is met: the 11-28 report's tables cover the
+  current production models only (SOG HGB V2 from 2026-11-15, Points from
+  2026-11-16), with retired models labelled in the gap table. Prior status:
+  **IMPLEMENTED 2026-10-28.** The operator noticed SOG 2.5/3.5 win
   rates in the daily summary (78.7% / 91.4% on 10-27) far above the
   executable-line evaluations. The summary graded every prediction; the
   evaluations keep only lines with a two-sided quote. The summary now shows both
@@ -7642,10 +7656,10 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   current models have enough slates. By 11-28 SOG has 5 weeks and Points 4
   of current-model data (roughly 6,000+ and 9,000+ two-sided picks at this
   week's rates); 4 weeks also matches the P2.46 shadow promotion window.
-- Open: production SOG
-  prediction timestamps in the export come from the slate's latest fixed-blend
-  shadow capture; if that shadow lane stops running, the SOG level shows
-  `UNAVAILABLE (NO_PRODUCTION_SOG_CANDIDATES)`.
+- Resolved 2026-11-29 (was open): production SOG prediction timestamps came
+  from the slate's latest fixed-blend shadow capture; when that lane stopped
+  (11-16) the SOG level went missing. They now come from the production
+  feature-input capture (`sog_feature_inputs`).
 
 ### P2.35 Puck Line lane: frozen; keep-or-drop decision in early December
 
@@ -7818,8 +7832,12 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
 
 ### P2.32 Production SOG model review: what drives the predictions
 
-- Status: **REVIEWED 2026-10-25; SHRUNK_180 live shadow added 2026-10-25
-  (production unchanged).** Operator priority: raw output before
+- Status: **CLOSED 2026-11-29 — superseded** (operator "Yes, close them"). The
+  route A decision below never came due: SHRUNK_180 was retired 2026-11-16 with
+  the other SOG shadows (P2.59), the closest of them but still worse than V2
+  (+6.72 x1000 at 1.5, interval [3.16, 10.14]; worse in all three weekly Brier
+  checks). Production SOG is HGB V2 (P2.33, P2.51). Prior status: **REVIEWED
+  2026-10-25; SHRUNK_180 live shadow added 2026-10-25 (production unchanged).** Operator priority: raw output before
   calibration.
 - What production SOG is: no fitted model. `score_sog_poisson_baseline.py`
   computes expected shots = `d10_sog_per60` x `d10_toi_min_avg` / 60 (d20,
