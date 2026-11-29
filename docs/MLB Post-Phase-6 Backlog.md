@@ -2359,3 +2359,8 @@ consumers keep full verification. Open items:
     placeholder start row so strictly-prior features build the same way), and append-only
     prediction / outcome ledgers on the DH-forward pattern
     (`run_mlb_dh_forward_capture.py` / `run_mlb_dh_forward_grade.py`) for paper tracking.
+  - Hosting (2026-11-29): the Render model disk was deleted (operator; `/api/health` OK after).
+    Before any 2027 MLB model is served by the hosted API, choose where it loads from (for
+    example a bundle shipped with the deploy or fetched from Supabase storage at start) and
+    point `MODEL_DIR` there; `model_registry.py`, the `Makefile` and `bin/mlb_prod12_*` still
+    default to `/var/data/proppadia/models`. See `docs/MLB Prod12 Runbook.md` (historical).
