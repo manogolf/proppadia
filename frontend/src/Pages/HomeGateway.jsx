@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { PrefetchLink } from "../components/navigation/PrefetchLink.jsx";
+import StationReferralCard from "../components/StationReferralCard.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { getBaseURL } from "../shared/getBaseURL.js";
 import { isOpsUser } from "../shared/opsAccess.js";
@@ -256,6 +257,8 @@ export default function HomeGateway() {
             </div>
           </div>
         </section>
+
+        <StationReferralCard />
 
         <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div className="pp-card p-5 h-full flex flex-col">
