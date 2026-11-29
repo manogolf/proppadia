@@ -108,8 +108,9 @@ Learned on the way:
 - Supabase Site URL was `http://localhost:3000` with no proppadia.com redirect
   URLs; set to `https://proppadia.com` with `https://proppadia.com/**` and
   `https://www.proppadia.com/**` allowed.
-- Build filter check: a push changing only `docs/` should start no API deploy
-  and no static-site deploy (this note's own push is that test).
+- Build filters confirmed 2026-11-29: the docs-only push `9594a26d` started no
+  API deploy (it stayed on `c7e2c992`, the backend commit pushed just before)
+  and no static-site deploy.
 
 ## 6. Clean up (after a few quiet days)
 
