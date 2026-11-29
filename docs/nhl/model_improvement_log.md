@@ -9,7 +9,7 @@ next_step in `model_improvement_log.json`; the weekly run keeps hand-set statuse
 
 Segments are measured on each lane's current production model only (from 2026-11-15); entries flagged before then pooled retired models with the current ones and are RETIRED_MODEL (history kept, no longer tracked).
 
-Updated as of 2026-11-21.
+Updated as of 2026-11-28.
 
 | Id | Status | Segment | First flagged | Weeks flagged | Latest gap | Finding |
 |---|---|---|---|---:|---:|---|
@@ -53,8 +53,14 @@ Updated as of 2026-11-21.
 | IMP-038 | RETIRED_MODEL | sog 2.5 OVER .60-.70 (two-sided) | 2026-11-14 | 1 | +5.1 pts | two-sided lines: sog 2.5 OVER, P(over) .60-.70: model is underconfident (wins 68.8% vs 63.7% expected, n=96). |
 | IMP-039 | OPEN | points 0.5 OVER .55-.60 | 2026-11-21 | 1 | +8.3 pts | points 0.5 OVER, P(over) .55-.60: model is underconfident (wins 65.9% vs 57.5% expected, n=82). |
 | IMP-040 | OPEN | points 0.5 OVER .60-.70 | 2026-11-21 | 1 | +8.6 pts | points 0.5 OVER, P(over) .60-.70: model is underconfident (wins 72.7% vs 64.1% expected, n=66). |
-| IMP-041 | OPEN | sog 2.5 UNDER .40-.45 | 2026-11-21 | 1 | +13.0 pts | sog 2.5 UNDER, P(over) .40-.45: model is underconfident (wins 70.6% vs 57.6% expected, n=68). |
-| IMP-042 | OPEN | sog 2.5 UNDER .30-.40 (two-sided) | 2026-11-21 | 1 | -10.7 pts | two-sided lines: sog 2.5 UNDER, P(over) .30-.40: model is overconfident (wins 55.0% vs 65.7% expected, n=40). |
+| IMP-041 | OPEN | sog 2.5 UNDER .40-.45 | 2026-11-21 | 2 | +11.4 pts | sog 2.5 UNDER, P(over) .40-.45: model is underconfident (wins 70.6% vs 57.6% expected, n=68). |
+| IMP-042 | OPEN | sog 2.5 UNDER .30-.40 (two-sided) | 2026-11-21 | 2 | -10.7 pts | two-sided lines: sog 2.5 UNDER, P(over) .30-.40: model is overconfident (wins 55.0% vs 65.7% expected, n=40). |
 | IMP-043 | OPEN | points 0.5 UNDER .00-.30 (two-sided) | 2026-11-21 | 1 | -7.4 pts | two-sided lines: points 0.5 UNDER, P(over) .00-.30: model is overconfident (wins 67.4% vs 74.9% expected, n=215). |
 | IMP-044 | OPEN | points 0.5 OVER .60-.70 (two-sided) | 2026-11-21 | 1 | +8.6 pts | two-sided lines: points 0.5 OVER, P(over) .60-.70: model is underconfident (wins 72.7% vs 64.1% expected, n=66). |
 | IMP-045 | OPEN | points 0.5 OVER .55-.60 (two-sided) | 2026-11-21 | 1 | +9.6 pts | two-sided lines: points 0.5 OVER, P(over) .55-.60: model is underconfident (wins 67.1% vs 57.5% expected, n=79). |
+| IMP-046 | OPEN | points 1.5 UNDER .30-.40 | 2026-11-28 | 1 | -13.5 pts | points 1.5 UNDER, P(over) .30-.40: model is overconfident (wins 52.3% vs 65.8% expected, n=65). |
+| IMP-047 | OPEN | sog 2.5 OVER .50-.55 | 2026-11-28 | 1 | -12.1 pts | sog 2.5 OVER, P(over) .50-.55: model is overconfident (wins 40.3% vs 52.4% expected, n=67). |
+| IMP-048 | OPEN | sog 2.5 OVER .60-.70 | 2026-11-28 | 1 | -7.8 pts | sog 2.5 OVER, P(over) .60-.70: model is overconfident (wins 56.6% vs 64.4% expected, n=83). |
+| IMP-049 | OPEN | points 0.5 OVER .70-1.00 | 2026-11-28 | 1 | -6.2 pts | points 0.5 OVER, P(over) .70-1.00: model is overconfident (wins 68.2% vs 74.4% expected, n=44). |
+| IMP-050 | OPEN | points 1.5 UNDER .30-.40 (two-sided) | 2026-11-28 | 1 | -13.5 pts | two-sided lines: points 1.5 UNDER, P(over) .30-.40: model is overconfident (wins 52.3% vs 65.8% expected, n=65). |
+| IMP-051 | OPEN | points 0.5 OVER .70-1.00 (two-sided) | 2026-11-28 | 1 | -6.2 pts | two-sided lines: points 0.5 OVER, P(over) .70-1.00: model is overconfident (wins 68.2% vs 74.4% expected, n=44). |

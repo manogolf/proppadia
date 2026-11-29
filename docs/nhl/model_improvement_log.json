@@ -1557,6 +1557,10 @@
           "predicted": 0.5754,
           "gap": 0.0832,
           "flagged": true
+        },
+        {
+          "as_of": "2026-11-28",
+          "flagged": false
         }
       ],
       "last_flagged": "2026-11-21",
@@ -1585,6 +1589,10 @@
           "predicted": 0.6409,
           "gap": 0.0863,
           "flagged": true
+        },
+        {
+          "as_of": "2026-11-28",
+          "flagged": false
         }
       ],
       "last_flagged": "2026-11-21",
@@ -1613,10 +1621,18 @@
           "predicted": 0.5756,
           "gap": 0.1303,
           "flagged": true
+        },
+        {
+          "as_of": "2026-11-28",
+          "n": 148,
+          "win_rate": 0.6892,
+          "predicted": 0.5755,
+          "gap": 0.1137,
+          "flagged": true
         }
       ],
-      "last_flagged": "2026-11-21",
-      "weeks_flagged": 1
+      "last_flagged": "2026-11-28",
+      "weeks_flagged": 2
     },
     {
       "id": "IMP-042",
@@ -1641,10 +1657,18 @@
           "predicted": 0.6571,
           "gap": -0.1071,
           "flagged": true
+        },
+        {
+          "as_of": "2026-11-28",
+          "n": 40,
+          "win_rate": 0.55,
+          "predicted": 0.6571,
+          "gap": -0.1071,
+          "flagged": true
         }
       ],
-      "last_flagged": "2026-11-21",
-      "weeks_flagged": 1
+      "last_flagged": "2026-11-28",
+      "weeks_flagged": 2
     },
     {
       "id": "IMP-043",
@@ -1669,6 +1693,10 @@
           "predicted": 0.7485,
           "gap": -0.0741,
           "flagged": true
+        },
+        {
+          "as_of": "2026-11-28",
+          "flagged": false
         }
       ],
       "last_flagged": "2026-11-21",
@@ -1697,6 +1725,10 @@
           "predicted": 0.6409,
           "gap": 0.0863,
           "flagged": true
+        },
+        {
+          "as_of": "2026-11-28",
+          "flagged": false
         }
       ],
       "last_flagged": "2026-11-21",
@@ -1725,11 +1757,183 @@
           "predicted": 0.5753,
           "gap": 0.0955,
           "flagged": true
+        },
+        {
+          "as_of": "2026-11-28",
+          "flagged": false
         }
       ],
       "last_flagged": "2026-11-21",
       "weeks_flagged": 1
+    },
+    {
+      "id": "IMP-046",
+      "key": "NHL_POINTS_HGB_2f0824cf|points|1.5|UNDER|.30-.40",
+      "level": "all",
+      "lane": "points",
+      "model": "NHL_POINTS_HGB_2f0824cf",
+      "line": 1.5,
+      "side": "UNDER",
+      "band": ".30-.40",
+      "first_flagged": "2026-11-28",
+      "status": "OPEN",
+      "finding": "points 1.5 UNDER, P(over) .30-.40: model is overconfident (wins 52.3% vs 65.8% expected, n=65).",
+      "suggested_checks": "Check this group's feature inputs against training; compare with the market on two-sided lines; test a calibration layer as a shadow.",
+      "hypothesis": "",
+      "next_step": "",
+      "history": [
+        {
+          "as_of": "2026-11-28",
+          "n": 65,
+          "win_rate": 0.5231,
+          "predicted": 0.658,
+          "gap": -0.1349,
+          "flagged": true
+        }
+      ],
+      "last_flagged": "2026-11-28",
+      "weeks_flagged": 1
+    },
+    {
+      "id": "IMP-047",
+      "key": "NHL_SOG_COUNT_HGB_V2|sog|2.5|OVER|.50-.55",
+      "level": "all",
+      "lane": "sog",
+      "model": "NHL_SOG_COUNT_HGB_V2",
+      "line": 2.5,
+      "side": "OVER",
+      "band": ".50-.55",
+      "first_flagged": "2026-11-28",
+      "status": "OPEN",
+      "finding": "sog 2.5 OVER, P(over) .50-.55: model is overconfident (wins 40.3% vs 52.4% expected, n=67).",
+      "suggested_checks": "Check this group's feature inputs against training; compare with the market on two-sided lines; test a calibration layer as a shadow.",
+      "hypothesis": "",
+      "next_step": "",
+      "history": [
+        {
+          "as_of": "2026-11-28",
+          "n": 67,
+          "win_rate": 0.403,
+          "predicted": 0.524,
+          "gap": -0.121,
+          "flagged": true
+        }
+      ],
+      "last_flagged": "2026-11-28",
+      "weeks_flagged": 1
+    },
+    {
+      "id": "IMP-048",
+      "key": "NHL_SOG_COUNT_HGB_V2|sog|2.5|OVER|.60-.70",
+      "level": "all",
+      "lane": "sog",
+      "model": "NHL_SOG_COUNT_HGB_V2",
+      "line": 2.5,
+      "side": "OVER",
+      "band": ".60-.70",
+      "first_flagged": "2026-11-28",
+      "status": "OPEN",
+      "finding": "sog 2.5 OVER, P(over) .60-.70: model is overconfident (wins 56.6% vs 64.4% expected, n=83).",
+      "suggested_checks": "Check this group's feature inputs against training; compare with the market on two-sided lines; test a calibration layer as a shadow.",
+      "hypothesis": "",
+      "next_step": "",
+      "history": [
+        {
+          "as_of": "2026-11-28",
+          "n": 83,
+          "win_rate": 0.5663,
+          "predicted": 0.6441,
+          "gap": -0.0779,
+          "flagged": true
+        }
+      ],
+      "last_flagged": "2026-11-28",
+      "weeks_flagged": 1
+    },
+    {
+      "id": "IMP-049",
+      "key": "NHL_POINTS_HGB_2f0824cf|points|0.5|OVER|.70-1.00",
+      "level": "all",
+      "lane": "points",
+      "model": "NHL_POINTS_HGB_2f0824cf",
+      "line": 0.5,
+      "side": "OVER",
+      "band": ".70-1.00",
+      "first_flagged": "2026-11-28",
+      "status": "OPEN",
+      "finding": "points 0.5 OVER, P(over) .70-1.00: model is overconfident (wins 68.2% vs 74.4% expected, n=44).",
+      "suggested_checks": "Check this group's feature inputs against training; compare with the market on two-sided lines; test a calibration layer as a shadow.",
+      "hypothesis": "",
+      "next_step": "",
+      "history": [
+        {
+          "as_of": "2026-11-28",
+          "n": 44,
+          "win_rate": 0.6818,
+          "predicted": 0.7435,
+          "gap": -0.0617,
+          "flagged": true
+        }
+      ],
+      "last_flagged": "2026-11-28",
+      "weeks_flagged": 1
+    },
+    {
+      "id": "IMP-050",
+      "key": "NHL_POINTS_HGB_2f0824cf|two_sided|points|1.5|UNDER|.30-.40",
+      "level": "two_sided",
+      "lane": "points",
+      "model": "NHL_POINTS_HGB_2f0824cf",
+      "line": 1.5,
+      "side": "UNDER",
+      "band": ".30-.40",
+      "first_flagged": "2026-11-28",
+      "status": "OPEN",
+      "finding": "two-sided lines: points 1.5 UNDER, P(over) .30-.40: model is overconfident (wins 52.3% vs 65.8% expected, n=65).",
+      "suggested_checks": "Check this group's feature inputs against training; compare with the market on two-sided lines; test a calibration layer as a shadow.",
+      "hypothesis": "",
+      "next_step": "",
+      "history": [
+        {
+          "as_of": "2026-11-28",
+          "n": 65,
+          "win_rate": 0.5231,
+          "predicted": 0.658,
+          "gap": -0.1349,
+          "flagged": true
+        }
+      ],
+      "last_flagged": "2026-11-28",
+      "weeks_flagged": 1
+    },
+    {
+      "id": "IMP-051",
+      "key": "NHL_POINTS_HGB_2f0824cf|two_sided|points|0.5|OVER|.70-1.00",
+      "level": "two_sided",
+      "lane": "points",
+      "model": "NHL_POINTS_HGB_2f0824cf",
+      "line": 0.5,
+      "side": "OVER",
+      "band": ".70-1.00",
+      "first_flagged": "2026-11-28",
+      "status": "OPEN",
+      "finding": "two-sided lines: points 0.5 OVER, P(over) .70-1.00: model is overconfident (wins 68.2% vs 74.4% expected, n=44).",
+      "suggested_checks": "Check this group's feature inputs against training; compare with the market on two-sided lines; test a calibration layer as a shadow.",
+      "hypothesis": "",
+      "next_step": "",
+      "history": [
+        {
+          "as_of": "2026-11-28",
+          "n": 44,
+          "win_rate": 0.6818,
+          "predicted": 0.7435,
+          "gap": -0.0617,
+          "flagged": true
+        }
+      ],
+      "last_flagged": "2026-11-28",
+      "weeks_flagged": 1
     }
   ],
-  "updated_as_of": "2026-11-21"
+  "updated_as_of": "2026-11-28"
 }

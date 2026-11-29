@@ -70,13 +70,21 @@ def _summary(day: str) -> dict | None:
         return None
 
 
+def _read_cache(path: Path) -> pd.DataFrame:
+    """A cached slate; a slate with no rows is cached as an empty file (2026-11-29)."""
+    try:
+        return pd.read_csv(path)
+    except pd.errors.EmptyDataError:
+        return pd.DataFrame()
+
+
 def formula_shadow_rows(day: str, summary: dict) -> pd.DataFrame:
     """Latest-pregame SOG formula shadow rows graded like production rows."""
     from backend.nhl.sog_formula_shadow import MODEL_IDENTITY
     from backend.nhl.sog_shrunk_rate_shadow import latest_pregame_rows
     path = CACHE / "sog_formula" / f"{day}_{summary['summary_identity'][:16]}.csv"
     if path.is_file():
-        return pd.read_csv(path)
+        return _read_cache(path)
     rows = latest_pregame_rows(
         slate_date=day, reconciliation_package=baseline._package(day, summary["reconciliation_package"]),
         capture_root=OPERATIONAL / "sog_formula_shadows", model_identity=MODEL_IDENTITY)
@@ -96,7 +104,7 @@ def _cached_rows(lane: str, day: str, identity: str) -> pd.DataFrame:
     """Governed rows for one slate, cached by the summary identity they came from."""
     path = CACHE / lane / f"{day}_{identity[:16]}.csv"
     if path.is_file():
-        return pd.read_csv(path)
+        return _read_cache(path)
     rows, _ = (baseline.sog_rows if lane == "sog" else baseline.points_rows)(day)
     path.parent.mkdir(parents=True, exist_ok=True)
     rows.to_csv(path, index=False)

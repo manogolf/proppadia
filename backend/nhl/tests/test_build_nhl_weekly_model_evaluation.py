@@ -250,5 +250,17 @@ class CurrentModelTests(unittest.TestCase):
         self.assertIn("SOG HGB from 2026-10-25, Points (current model identity) from 2026-11-01", text)
 
 
+class CacheTests(unittest.TestCase):
+    def test_slate_with_no_rows_reads_back_from_cache(self):
+        # A retired shadow's empty slate is cached as an empty file; the next
+        # week's build must read it as no rows (11-29 build failed on this).
+        with tempfile.TemporaryDirectory(dir="tmp") as tmp:
+            path = Path(tmp) / "empty.csv"
+            pd.DataFrame().to_csv(path, index=False)
+            self.assertTrue(ev._read_cache(path).empty)
+            pd.DataFrame({"a": [1]}).to_csv(path, index=False)
+            self.assertEqual(ev._read_cache(path)["a"].tolist(), [1])
+
+
 if __name__ == "__main__":
     unittest.main()
