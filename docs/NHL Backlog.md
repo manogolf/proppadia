@@ -3520,6 +3520,23 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     them the same way as Utah (boxscores for 469 games), if the operator
     wants.
 
+### P2.69 Public NHL page reads market CSVs last committed 2026-03-07 (defect, found 2026-11-30)
+
+- Status: **OPEN.** Operator screenshot of `/nhl/predictions` on 11-30: "Top SOG Model Edges" empty,
+  "Top Points Model Edges" showing last season's games (2025020990 and others) with edges of +70 to +83
+  points.
+- Cause (checked): the page reads `{sog,points,saves}_with_market.csv` from the API's `/nhl/site/data`,
+  which serves the copy in the deployed repo. All three live files are byte-identical to the committed
+  ones (game date 2026-03-07). The daily run rewrites them on the Mac only: they carry git's
+  skip-worktree flag, so they never reach GitHub. SOG is empty because its rows come from the database
+  (2026-27 games) and match no March market line. Points rows come from the CSV itself, so March shows
+  as today. For today's date the page applies no `game_date` check.
+- Also: `/nhl/exports/odds_history/<date>/` returns 500 for past dates (11-20, 11-28); cause not checked.
+  Not caused by the frontend move or the 11-30 push.
+- Options: (a) page guard: apply the `game_date` check to today too, so old rows never show (frontend
+  only; SOG and Points stay empty); (b) publish current rows for the API to read (database or storage),
+  a design of its own. Committing the CSVs daily would trigger a paid API rebuild each time.
+
 ### P2.68 SOG: players who changed teams and last season's shot rate (research, pre-registered 2026-11-30)
 
 - Status: **RUN 2026-11-30; Part 1 FAILED, Part 2 PASSED: a lead only, no flag.** Rules below were
