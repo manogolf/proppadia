@@ -1,7 +1,7 @@
 # Plan: current NHL market rows on the site (P2.69, 2026-11-30)
 
-Status: **PROPOSED. Step 0 live 2026-11-30 (`6c24c0fc`); step 1 applied 2026-11-30 (empty table); step 2 script
-written and dry-run; not wired in.** Operator 2026-11-30: "Plan the full fix".
+Status: **PROPOSED. Step 0 live 2026-11-30 (`6c24c0fc`); step 1 applied 2026-11-30 (empty table); steps 2 and 3
+done (published by the daily run from 2026-12-01); the API and page are not built.** Operator 2026-11-30: "Plan the full fix".
 
 ## Facts (checked 2026-11-30)
 
@@ -92,6 +92,15 @@ rows true. The table is empty. The write-after-start refusal is not yet exercise
   1.5). The proportional no-vig method overstates longshots.
 - A slate where no book quotes both sides made `input_watch._market` fail; it now returns no market.
 - Not yet tested: a real write, and the database refusing a started game.
+
+## Step 3 result (2026-11-30)
+
+- 469 rows on 5 games written at 14:00 PT and again through the daily run's own lane function at 14:01; the
+  read-only login read back all 469 with the same values (best prices rounded to 4 decimals).
+- Refused by the database (operations login, rolled back): inserting a row for OTT at NSH after its start,
+  moving an open game's row to it, and truncating the table.
+- Lane `site_market_lines` added after `input_watch`, non-blocking (capture contract "Site market lines"). NHL
+  tests: 937 passed, 26 skipped. First scheduled run: 2026-12-01 5:45 AM PT; watch that slate before step 4.
 
 ## Checks that must pass before step 5
 

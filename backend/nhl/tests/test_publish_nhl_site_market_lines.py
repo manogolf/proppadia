@@ -116,5 +116,41 @@ class Publish(unittest.TestCase):
         self.assertEqual(connection.calls[0][1][0], 3)
 
 
+class DailyLane(unittest.TestCase):
+    """The lane runs after the watch, never blocks, and is a known operations writer."""
+
+    def run_lane(self, **kwargs):
+        from backend.nhl import cli
+        from backend.nhl.daily_orchestration import DailyRunRecorder
+        recorder = DailyRunRecorder(run_id="r", command=["x"], phase="EARLY")
+        with patch.object(cli, "run", **kwargs) as fake, patch.object(cli, "_ACTIVE_DAILY_LANE", None):
+            cli._run_site_market_lines_lane(recorder=recorder, slate="2026-11-30", daily_run_id="r", with_odds=True)
+        return recorder, fake
+
+    def test_success_records_the_summary(self):
+        from types import SimpleNamespace
+        recorder, fake = self.run_lane(return_value=SimpleNamespace(stdout='NHL_SITE_MARKET_LINES={"rows_written": 3}\n'))
+        lane = recorder.lane("site_market_lines")
+        self.assertEqual((lane.status, lane.outputs, lane.blocking), ("COMPLETE", [{"rows_written": 3}], False))
+        command = [str(c) for c in fake.call_args.args[0]]
+        self.assertEqual(command[-5:], ["--slate-date", "2026-11-30", "--run-id", "r", "--write"])
+
+    def test_failure_is_nonblocking(self):
+        recorder, _ = self.run_lane(side_effect=RuntimeError("database down"))
+        self.assertEqual(recorder.lane("site_market_lines").status, "FAILED_NONBLOCKING")
+        self.assertNotEqual(recorder.classification(), "FAILED_BLOCKING")
+
+    def test_no_odds_skips_and_the_script_gets_the_operations_login(self):
+        from backend.nhl import cli
+        from backend.nhl.daily_orchestration import DailyRunRecorder, LANE_NAMES
+        recorder = DailyRunRecorder(run_id="r", command=["x"], phase="EARLY")
+        cli._run_site_market_lines_lane(recorder=recorder, slate="s", daily_run_id="r", with_odds=False)
+        self.assertEqual(recorder.lane("site_market_lines").status, "SKIPPED_ODDS_NOT_REQUESTED")
+        self.assertEqual(LANE_NAMES.index("site_market_lines"), LANE_NAMES.index("input_watch") + 1)
+        command = ["python", "backend/nhl/scripts/publish_nhl_site_market_lines.py"]
+        self.assertTrue(cli._command_is_database_write_capable(command))
+        self.assertEqual(cli._command_database_access(command, write_capable=True), "operations")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -605,6 +605,7 @@ _DATABASE_OPERATIONS_SCRIPTS = {
     "evaluate_sog_predictions.py",
     "load_nhl_predictions_generic.py",
     "load_sog_predictions_denali.py",
+    "publish_nhl_site_market_lines.py",
 }
 
 
@@ -1820,6 +1821,30 @@ def _run_input_watch_lane(*, recorder: DailyRunRecorder, slate: str, daily_run_i
         print(f"⚠️ input watch failed; predictions unaffected: {error}")
 
 
+def _run_site_market_lines_lane(*, recorder: DailyRunRecorder, slate: str, daily_run_id: str,
+                                with_odds: bool) -> None:
+    """Publish the run's SOG and Points market rows for the site (P2.69); never blocks the run."""
+    global _ACTIVE_DAILY_LANE
+    if not with_odds:
+        recorder.finish_lane("site_market_lines", status="SKIPPED_ODDS_NOT_REQUESTED")
+        return
+    recorder.start_lane("site_market_lines")
+    _ACTIVE_DAILY_LANE = "site_market_lines"
+    try:
+        result = run([PY, SCRIPTS_DIR / "publish_nhl_site_market_lines.py",
+                      "--slate-date", slate, "--run-id", daily_run_id, "--write"])
+        line = next((value for value in str(result.stdout).splitlines()
+                     if value.startswith("NHL_SITE_MARKET_LINES=")), None)
+        if line is None:
+            raise RuntimeError("SITE_MARKET_LINES_SUMMARY_MISSING")
+        recorder.finish_lane("site_market_lines", outputs=[json.loads(line.split("=", 1)[1])],
+                             provider_requests=0, credits_consumed=0)
+        print(line)
+    except Exception as error:
+        recorder.fail_lane("site_market_lines", error, blocking=False)
+        print(f"⚠️ site market lines not published; predictions unaffected: {redact_sensitive_text(error)}")
+
+
 def _run_independent_daily_lanes(
     *, recorder: DailyRunRecorder, db: str, slate: str, with_odds: bool,
     odds_phase: str, daily_run_id: str, canonical_games,
@@ -1839,7 +1864,7 @@ def _run_independent_daily_lanes(
     if no_pregame_games:
         for lane_name in ("saves", "points", "points_hgb_shadow", "odds", "moneyline",
                           "sog_attachment", "points_attachment", "saves_attachment",
-                          "input_watch", "research_integrity"):
+                          "input_watch", "site_market_lines", "research_integrity"):
             recorder.finish_lane(lane_name, status="SKIPPED_NO_PREGAME_GAMES",
                                  reason="ALL_CANONICAL_GAMES_ALREADY_STARTED")
         _reference_cold_start_sog(recorder, slate)
@@ -2516,6 +2541,7 @@ def _run_independent_daily_lanes(
         )
     _run_input_watch_lane(recorder=recorder, slate=slate, daily_run_id=daily_run_id,
                           prediction_run_dir=prediction_run_dir)
+    _run_site_market_lines_lane(recorder=recorder, slate=slate, daily_run_id=daily_run_id, with_odds=with_odds)
     _ACTIVE_DAILY_LANE = "research_integrity"
 
     recorder.start_lane("research_integrity")
@@ -3244,6 +3270,7 @@ def _cmd_daily_impl(*, with_odds: bool, morning_only: bool, odds_phase: str,
         for lane_name in ("sog_attachment", "points_attachment", "saves_attachment"):
             recorder.finish_lane(lane_name, status="SKIPPED_MORNING_ONLY")
         recorder.finish_lane("input_watch", status="SKIPPED_MORNING_ONLY")
+        recorder.finish_lane("site_market_lines", status="SKIPPED_MORNING_ONLY")
         recorder.finish_lane("research_integrity", status="SKIPPED_MORNING_ONLY")
         print("✅ Morning-only boundary reached: stable upstream state prepared; scoring, markets, candidates, and uploads skipped.")
         return

@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -187,10 +188,16 @@ def main() -> int:
         import psycopg
         from dotenv import load_dotenv
         from backend.nhl.database_access import database_url
-        load_dotenv(ROOT / "backend/.env", override=False)
-        with psycopg.connect(database_url("operations"), prepare_threshold=None) as connection:
+        if "NHL_OPERATIONS_DATABASE_URL" not in os.environ:   # the daily run passes only this login
+            load_dotenv(ROOT / "backend/.env", override=False)
+        with psycopg.connect(database_url("operations"), prepare_threshold=None, connect_timeout=15) as connection:
+            connection.execute("SET LOCAL statement_timeout = '30s'")
             report.update(publish(connection, rows))
     print("NHL_SITE_MARKET_LINES=" + json.dumps(report, sort_keys=True))
+    if args.write:
+        print("NHL_CHILD_SUMMARY_JSON=" + json.dumps({
+            "database_row_counts": {"site_market_lines": int(report.get("rows_written", 0))},
+            "database_row_counts_complete": True, "transaction_disposition": "COMMITTED"}))
     return 0
 
 

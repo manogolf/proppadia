@@ -61,6 +61,7 @@ LANE_NAMES = (
     "points_attachment",
     "saves_attachment",
     "input_watch",
+    "site_market_lines",
     "research_integrity",
 )
 

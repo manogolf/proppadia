@@ -3544,6 +3544,8 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   `backend/nhl/sql/migrations/20261130_site_market_lines{,_verify,_rollback}.sql`.
 - Step 2 (2026-11-30): `publish_nhl_site_market_lines.py` written and dry-run; 11-28 market numbers match the weekly
   evaluation on all 1,124 lines. No row written, not wired in (details in the plan).
+- Step 3 (2026-11-30): first rows written and read back, started-game writes refused, lane `site_market_lines`
+  wired into the daily run. Open: watch the first scheduled slate (12-01), then steps 4 and 5.
 - Likely cause of the history 500: the folder is git-ignored, so the host does not have it.
 - Options: (a) page guard: apply the `game_date` check to today too, so old rows never show (frontend
   only; SOG and Points stay empty); (b) publish current rows for the API to read (database or storage),

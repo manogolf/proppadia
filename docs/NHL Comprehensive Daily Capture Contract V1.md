@@ -1045,6 +1045,19 @@ production it is not shown, so slates before the cutover keep `Challenger
 daily record from those grade packages for days whose summary does not carry
 it (each game's latest grade).
 
+Site market lines (2026-11-30, NHL Backlog P2.69). Lane `site_market_lines` runs
+after `input_watch` in odds runs (`SKIPPED_ODDS_NOT_REQUESTED` otherwise) and calls
+`backend/nhl/scripts/publish_nhl_site_market_lines.py --write` with the NHL operations
+login. It writes `nhl.site_market_lines`, one row per two-sided SOG (1.5/2.5/3.5) or
+Points (0.5/1.5/2.5) line of a game that has not started: the run's production
+P(Over) and model version, the market's median same-book no-vig P(Over) (the input
+watch's rule, `HOLD_CAP` included) and book count, and the best Over and Under price
+in the game's newest observation. Each run replaces a game's rows per prop; the
+table's row-level security refuses any write once `nhl.games.start_time_utc` has
+passed, so each game's last pregame rows stay (a refused game is listed in the lane
+output). No provider requests. Non-blocking: a failure is `FAILED_NONBLOCKING`, which
+shows as `READY_WITH_BOUNDED_LANE_WARNING`. The late lineup watch does not publish.
+
 Input watch (2026-10-28, NHL Backlog P2.38). Lane `input_watch` runs after
 production SOG, Points HGB and the odds observation, before
 `research_integrity`. It is read-only (no database access, no provider
