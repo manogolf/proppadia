@@ -1,4 +1,4 @@
--- Prepared 2026-11-30; NOT APPLIED. Operator runs it in the Supabase SQL editor.
+-- Prepared and applied 2026-11-30 (operator, Supabase SQL editor).
 -- P2.69: one nullable column on nhl.site_market_lines for the input watch's reason.
 -- Changes no existing row, grant or policy.
 BEGIN;

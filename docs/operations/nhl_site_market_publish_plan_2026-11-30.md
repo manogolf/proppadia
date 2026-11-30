@@ -122,11 +122,11 @@ rows true. The table is empty. The write-after-start refusal is not yet exercise
 - First publish by a real daily run: the operator's manual run `nhldaily_20261130T223406028855Z_f1d433e8` (READY,
   145 credits) wrote 516 rows on 5 games at 14:37 PT, none refused; the live endpoint served them at once.
 - "Check news" by edge size covered 17 of 20 listed plays. Operator 2026-11-30 "Yes, use reasons": column
-  `watch_note` (`20261130_site_market_lines_watch_note{,_verify,_rollback}.sql`, NOT APPLIED) holds the same run's
+  `watch_note` (`20261130_site_market_lines_watch_note{,_verify,_rollback}.sql`, applied 2026-11-30, verify all true) holds the same run's
   input watch reason, one per row: a Points 0.5 play the watch says to skip, an unexplained gap (same lane and
   side), or a role change the model is behind, ahead of or mixed on. The page shows it, plus "Thin market" for one
-  or two books. On the 14:37 rows 10 of the 20 listed plays carry a watch reason (3 of them skips). Code
-  committed, not pushed. Order: run the SQL first (the publisher and the endpoint name the column), then push.
+  or two books. On the 14:37 rows 10 of the 20 listed plays carry a watch reason (3 of them skips). Today's
+  rows were republished with it through the operations login. The endpoint and page are committed, not pushed.
 - Open: Saves empty (P2.70).
 - Order: API and page in one push; until the API is live the page shows "Market lines could not be loaded."
 
