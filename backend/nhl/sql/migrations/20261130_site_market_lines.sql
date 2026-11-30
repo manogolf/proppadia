@@ -1,4 +1,4 @@
--- Prepared 2026-11-30; NOT APPLIED. Operator runs it in the Supabase SQL editor.
+-- Prepared and applied 2026-11-30 (operator, Supabase SQL editor).
 -- P2.69 step 1: nhl.site_market_lines, the NHL model and market rows the site shows.
 -- Plan: docs/operations/nhl_site_market_publish_plan_2026-11-30.md.
 --

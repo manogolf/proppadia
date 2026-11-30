@@ -1,6 +1,6 @@
 # Plan: current NHL market rows on the site (P2.69, 2026-11-30)
 
-Status: **PROPOSED. Step 0 live 2026-11-30 (`6c24c0fc`); step 1 SQL written, not applied; nothing else built.** Operator 2026-11-30: "Plan the full fix".
+Status: **PROPOSED. Step 0 live 2026-11-30 (`6c24c0fc`); step 1 applied 2026-11-30 (empty table); nothing else built.** Operator 2026-11-30: "Plan the full fix".
 
 ## Facts (checked 2026-11-30)
 
@@ -59,7 +59,7 @@ Status: **PROPOSED. Step 0 live 2026-11-30 (`6c24c0fc`); step 1 SQL written, not
 Steps 4 and 5 can go in one push. Docs-only and later data updates cause no rebuild: rows change in the
 database, not in the repo.
 
-## Step 1 files (written 2026-11-30, NOT APPLIED)
+## Step 1 files (APPLIED 2026-11-30 by the operator)
 
 In `backend/nhl/sql/migrations/`; the operator runs them in the Supabase SQL editor:
 
@@ -69,10 +69,9 @@ In `backend/nhl/sql/migrations/`; the operator runs them in the Supabase SQL edi
 2. `20261130_site_market_lines_verify.sql`: read-only; all nine rows must read true.
 3. `20261130_site_market_lines_rollback.sql`: drops the table only while it is empty.
 
-Static tests: `backend/nhl/tests/test_site_market_lines_migration.py`. There is no local Postgres server, so
-the migration has not been executed anywhere; the verify query ran through the read-only research login
-before the migration (first row false, as expected). After it is applied, add the table to the hosted API
-inventory.
+Static tests: `backend/nhl/tests/test_site_market_lines_migration.py`. Applied in the Supabase SQL editor
+2026-11-30; the operator's verify run and a second one through the read-only research login show all nine
+rows true. The table is empty. The write-after-start refusal is not yet exercised (step 2).
 
 ## Checks that must pass before step 5
 
