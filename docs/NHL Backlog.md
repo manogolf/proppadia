@@ -3556,7 +3556,8 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   evaluation on all 1,124 lines. No row written, not wired in (details in the plan).
 - Step 3 (2026-11-30): first rows written and read back, started-game writes refused, lane `site_market_lines`
   wired into the daily run. Open: watch the first scheduled slate (12-01), then steps 4 and 5.
-- Steps 4 and 5 (2026-11-30): endpoint `/api/nhl/market-lines` and the page change live (`c20452b1`); operator page check and a first scheduled publish (12-01) open.
+- Steps 4 and 5 (2026-11-30): endpoint `/api/nhl/market-lines` and the page change live (`c20452b1`); operator page check done; a manual daily run
+  published 516 rows. Open: first scheduled publish (12-01), the "Check news" rule, removing the old static files.
 - Likely cause of the history 500: the folder is git-ignored, so the host does not have it.
 - Options: (a) page guard: apply the `game_date` check to today too, so old rows never show (frontend
   only; SOG and Points stay empty); (b) publish current rows for the API to read (database or storage),

@@ -117,7 +117,11 @@ rows true. The table is empty. The write-after-start refusal is not yet exercise
 - Checked: helper (`frontend/src/shared/nhlMarketLines.js`) run in Node on today's rows; the top lists match the
   11:30 watch. The page itself has not been built or viewed (frontend packages are not installed here).
 - Live check: the endpoint returns the database's 469 rows unchanged (5 games), CORS allows proppadia.com, the
-  paged SOG request returns all 6 games. The signed-in page is not yet checked by the operator.
+  paged SOG request returns all 6 games. The operator's
+  screenshots show the signed-in page with the right rows.
+- First publish by a real daily run: the operator's manual run `nhldaily_20261130T223406028855Z_f1d433e8` (READY,
+  145 credits) wrote 516 rows on 5 games at 14:37 PT, none refused; the live endpoint served them at once.
+- Open: the "Check news" mark covers 17 of 20 listed plays (watch reasons proposed); Saves empty (P2.70).
 - Order: API and page in one push; until the API is live the page shows "Market lines could not be loaded."
 
 ## Checks that must pass before step 5
