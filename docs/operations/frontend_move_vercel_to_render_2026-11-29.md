@@ -111,6 +111,9 @@ Learned on the way:
 - Build filters confirmed 2026-11-29: the docs-only push `9594a26d` started no
   API deploy (it stayed on `c7e2c992`, the backend commit pushed just before)
   and no static-site deploy.
+- Mixed push confirmed 2026-11-30: `9594a26d..6314dac4` (one `backend/` file plus docs) was pushed and
+  the operator reported the API service live; health ok, CORS ok, and the site's page was unchanged (last
+  modified 2026-11-29 20:06 UTC), so no static-site deploy. The deployed commit was not read back.
 
 ## 6. Clean up (after a few quiet days)
 
