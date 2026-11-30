@@ -3520,6 +3520,32 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     them the same way as Utah (boxscores for 469 games), if the operator
     wants.
 
+### P2.68 SOG: players who changed teams and last season's shot rate (research, pre-registered 2026-11-30)
+
+- Status: **PRE-REGISTERED 2026-11-30; not yet run.** Rules below were written before any result was
+  looked at. Operator 2026-11-30: "Yes, run it", after Valeri Nichushkin (COL to CBJ) SOG 1.5: model
+  58.5% Over, 51.4% with last season's rate (7.63 per 60) set to this season's (5.25), market midpoint
+  51.5%. He has been seen already, so every result is also reported without him.
+- No earlier test found (backlog, docs, git log). Reused: the weekly evaluation's graded rows and
+  two-sided market, `sog_hgb_features.build`, `sog_hgb_count_model.load_history`.
+- Definitions: CHANGER = the team in this game differs from the team in the player's last
+  regular-season game of last season; STAYER = the same team. Both need 20+ games last season and 5+
+  this season before the game. GAP = last season's SOG per 60 minus this season's (strict prior).
+  HIGH = GAP of +1.0 or more, LOW = -1.0 or less, NEAR = between.
+- Part 1 (live): graded two-sided SOG rows, 2026-10-25 to 2026-11-28, HGB production only; model
+  versions V1 (to 11-14) and V2 (from 11-15) labelled separately. Line 1.5 first, then 2.5 and 3.5.
+  Measures: Over hit rate, model and market P(Over), log loss x1000 model minus market (positive =
+  market better), SE clustered by player; CHANGER against STAYER in the same GAP group.
+  - Key group: CHANGER, HIGH, line 1.5, model 5+ points above the market on the Over.
+  - Passes if the key group has 30+ rows, the market beats the model by 2+ SE, and the same holds
+    without Nichushkin.
+- Part 2 (2025-26, no market): the production recipe refit on 2024-25 rows only, scored on 2025-26
+  (the production model trained on both). Ratio of actual to expected shots by group, SE clustered by
+  player. Passes if CHANGER HIGH minus STAYER HIGH is negative by 2+ SE, i.e. the model overstates
+  changers more than it overstates other players with the same rate drop.
+- Use: both passing makes a watch-only flag worth proposing; one passing is reported as a lead only.
+  No model change or calibration. GAP and TEAM are the only cuts; no threshold is tuned on results.
+
 ### P2.67 Within-season role changes for players with no full last season (research, pre-registered 2026-11-28)
 
 - Status: **RUN 2026-11-28, PASSED; wired into the watch 2026-11-29.** Rule, sample and pass bar were fixed before any result was looked at. Operator
