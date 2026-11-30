@@ -3535,8 +3535,8 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   Not caused by the frontend move or the 11-30 push.
 - Stopgap coded 2026-11-30 (operator "Yes, start there"), live 13:46 PT (`6c24c0fc`, frontend only): today's view also drops rows whose
   `game_date` is not the selected date, and an empty list says "No current market lines for this date." On the
-  live March files it keeps 0 of 1,467 SOG, 650 Saves and 1,614 Points rows. Render built it; the signed-in
-  page is not yet checked by the operator. The SOG evaluation card (latest 2026-02-04) is unchanged.
+  live March files it keeps 0 of 1,467 SOG, 650 Saves and 1,614 Points rows. Render built it; the operator
+  confirmed both lists show the message on the signed-in page. The SOG evaluation card (latest 2026-02-04) is unchanged.
 - Plan (proposed 2026-11-30): `docs/operations/nhl_site_market_publish_plan_2026-11-30.md`. Found while planning: `/api/nhl/sog`
   returns at most 200 players and the page asks once, so 11-30 lost MTL at UTA; Points market
   probabilities in the CSV are not no-vig.
