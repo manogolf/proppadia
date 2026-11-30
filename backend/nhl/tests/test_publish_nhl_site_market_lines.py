@@ -69,6 +69,50 @@ class BuildRows(unittest.TestCase):
         self.assertEqual(len(build(lambda by: [quote(by["10", "0.5"], "a", "OVER", 120)])), 0)
 
 
+class WatchNotes(unittest.TestCase):
+    def note(self, watch, prop="player_points", line=.5, model=.20, market=.37, player=10):
+        rows = pd.DataFrame([dict(game_id=1, player_id=player, prop=prop, line=line, model_p_over=model, market_p_over=market)])
+        return site.watch_notes(rows, watch)[0]
+
+    def role(self, key, **kw):
+        base = dict(game_id=1, player_id=10, direction="UP", toi_delta=3.0, pp_delta=0.0, points_model_p_over=.20,
+                    points_market_p_over=.37, **kw)
+        return {"role_changes": {key: [base]}}
+
+    def test_points_skip_for_p244_and_rule_w(self):
+        self.assertEqual(self.note(self.role("players")), "SKIP_ROLE_CHANGE")
+        self.assertEqual(self.note(self.role("rookie_players", rule="W")), "SKIP_ROLE_CHANGE")
+        self.assertEqual(self.note(self.role("players"), prop="shots_on_goal", line=1.5), "ROLE_MODEL_BEHIND")
+        self.assertIsNone(self.note(self.role("players"), prop="shots_on_goal", line=1.5, model=.36))
+        self.assertIsNone(self.note(self.role("players"), player=11))
+
+    def test_unexplained_gap_is_per_lane_and_side(self):
+        pick = {"player_id": 10, "side": "UNDER", "reasons": ["no input stands out; check the market (news, lineup)"]}
+        watch = {"disagreements": {"lanes": {"points": [pick], "sog": []}}}
+        self.assertEqual(self.note(watch), "UNEXPLAINED_GAP")
+        self.assertIsNone(self.note(watch, model=.50))
+        self.assertIsNone(self.note(watch, prop="shots_on_goal", line=1.5))
+
+    def test_role_ahead_and_mixed_and_no_watch(self):
+        down = self.role("players")
+        down["role_changes"]["players"][0].update(direction="DOWN", toi_delta=-3.0)
+        self.assertEqual(self.note(down), "ROLE_MODEL_AHEAD")
+        down["role_changes"]["players"][0].update(direction="MIXED", pp_delta=2.0)
+        self.assertEqual(self.note(down), "ROLE_MIXED")
+        self.assertIsNone(self.note({}))
+
+    def test_codes_match_the_migration_and_the_page(self):
+        import re
+        from pathlib import Path
+        root = Path(site.__file__).resolve().parents[3]
+        sql = (root / "backend/nhl/sql/migrations/20261130_site_market_lines_watch_note.sql").read_text()
+        page = (root / "frontend/src/shared/nhlMarketLines.js").read_text()
+        source = Path(site.__file__).read_text()
+        codes = set(re.findall(r"'([A-Z_]{6,})'", sql))
+        self.assertEqual(codes, set(re.findall(r'out\.append\("([A-Z_]+)"\)', source)))
+        self.assertEqual(codes, set(re.findall(r"^  ([A-Z_]+): \"", page, re.M)))
+
+
 class FakeConnection:
     def __init__(self, refuse=()):
         self.refuse, self.calls, self.kept = set(refuse), [], []

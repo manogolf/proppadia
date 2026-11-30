@@ -10,6 +10,8 @@ observations. No provider requests. Dry run by default; ``--write`` needs the NH
   leaving out a book's placeholder pair.
 - Games: only those that have not started at ``as_of``. The database also refuses a write once a game
   has started, so the last pregame rows stay; each game is its own savepoint.
+- Watch note: why the same run's input watch says to be careful with the model's side of the row
+  (``watch_notes``), or none.
 
     ./bin/python backend/nhl/scripts/publish_nhl_site_market_lines.py --slate-date YYYY-MM-DD --run-id ID [--write]
 """
@@ -38,8 +40,7 @@ RUNS = ROOT / "backend/nhl/data/processed/daily_runs"
 LANES = {"points": ("player_points", input_watch.POINTS_LINES), "sog": ("shots_on_goal", input_watch.SOG_LINES)}
 COLUMNS = ["game_id", "player_id", "prop", "line", "slate_date", "team_id", "model_p_over", "model_version",
            "market_p_over", "market_books", "best_over_decimal", "best_over_book", "best_under_decimal",
-           "best_under_book", "predicted_at", "odds_observed_at", "run_id"]
-KEYS = ["game_id", "player_id", "line"]
+           "best_under_book", "predicted_at", "odds_observed_at", "run_id", "watch_note"]
 
 
 def schedule_starts(run_dir: Path) -> dict[int, str]:
@@ -85,8 +86,49 @@ def placeholder_pairs(quotes: pd.DataFrame) -> set[tuple[str, str]]:
     return set(wide.index[(wide.OVER + wide.UNDER) > two_sided_lines.HOLD_CAP])
 
 
+def load_watch(slate_date: str, run_id: str, *, operational: Path = OPERATIONAL) -> dict[str, Any]:
+    path = operational / "input_watch" / f"slate_date={slate_date}" / f"run_id={run_id}" / "input_watch.json"
+    return json.loads(path.read_text()) if path.is_file() else {}
+
+
+def watch_notes(rows: pd.DataFrame, watch: dict[str, Any]) -> list[str | None]:
+    """The watch's reason to be careful with each row's model side; the strongest one only.
+
+    SKIP_ROLE_CHANGE: a Points 0.5 play the watch says to skip (``removal_candidates``, rule W included).
+    UNEXPLAINED_GAP: the player has a "no input stands out" gap in this lane on the same side.
+    ROLE_*: the watch lists a role change; ``role_read`` with this row's model and market says whether the
+    model looks behind it, ahead of it, or the change is mixed (none when they agree within 5 points).
+    """
+    skips = {(p["game_id"], p["player_id"], p["side"]) for p in input_watch.removal_candidates([watch])}
+    lanes = (watch.get("disagreements") or {}).get("lanes") or {}
+    unexplained = {(LANES[lane][0], int(p["player_id"]), p["side"]) for lane, picks in lanes.items() if lane in LANES
+                   for p in picks if str((p.get("reasons") or [""])[0]).startswith("no input stands out")}
+    section = watch.get("role_changes") or {}
+    direction = {int(p["player_id"]): p["direction"]
+                 for p in (section.get("players") or []) + (section.get("rookie_players") or [])}
+    out: list[str | None] = []
+    for r in rows.itertuples(index=False):
+        side = "OVER" if r.model_p_over >= r.market_p_over else "UNDER"
+        read = (input_watch.role_read(direction[r.player_id], r.model_p_over, r.market_p_over)
+                if r.player_id in direction else "")
+        if r.prop == "player_points" and r.line == 0.5 and (r.game_id, r.player_id, side) in skips:
+            out.append("SKIP_ROLE_CHANGE")
+        elif (r.prop, r.player_id, side) in unexplained:
+            out.append("UNEXPLAINED_GAP")
+        elif read.startswith("model likely behind"):
+            out.append("ROLE_MODEL_BEHIND")
+        elif read.startswith("model further along"):
+            out.append("ROLE_MODEL_AHEAD")
+        elif "mixed role change" in read:
+            out.append("ROLE_MIXED")
+        else:
+            out.append(None)
+    return out
+
+
 def build_rows(slate_date: str, run_id: str, *, as_of: str, predictions: dict[str, tuple[pd.DataFrame, str]],
-               starts: dict[int, str], operational: Path = OPERATIONAL) -> pd.DataFrame:
+               starts: dict[int, str], watch: dict[str, Any] | None = None,
+               operational: Path = OPERATIONAL) -> pd.DataFrame:
     now = candidate_export.parse_utc(as_of)
     if now is None:
         raise ValueError("SITE_LINES_AS_OF_INVALID")
@@ -131,7 +173,8 @@ def build_rows(slate_date: str, run_id: str, *, as_of: str, predictions: dict[st
         under = price.get((lane_of[r.market_key], game, player, line, "UNDER"), (None, None))
         rows.append((game, player, r.market_key, line, slate_date, team, float(r.probability_over), version, p_over,
                      int(r.books), over[0], over[1], under[0], under[1], predicted_at, seen[r.game_id].isoformat(), run_id))
-    out = pd.DataFrame(rows, columns=COLUMNS)
+    out = pd.DataFrame(rows, columns=COLUMNS[:-1])
+    out["watch_note"] = pd.Series(watch_notes(out, watch or {}), index=out.index, dtype="object")
     if out.duplicated(["game_id", "player_id", "prop", "line"]).any():
         raise ValueError("SITE_LINES_DUPLICATE_KEY")
     return out.sort_values(["prop", "game_id", "player_id", "line"]).reset_index(drop=True)
@@ -162,6 +205,7 @@ def summarize(rows: pd.DataFrame) -> dict[str, Any]:
     gap = (rows.model_p_over - rows.market_p_over).abs()
     return {"rows": int(len(rows)), "games": int(rows.game_id.nunique()),
             "by_prop_line": {f"{p} {l:g}": int(n) for (p, l), n in rows.groupby(["prop", "line"]).size().items()},
+            "watch_notes": {k: int(v) for k, v in rows.watch_note.value_counts().items()},
             "largest_gap": None if rows.empty else round(float(gap.max()), 4),
             "both_prices": int((rows.best_over_decimal.notna() & rows.best_under_decimal.notna()).sum())}
 
@@ -179,7 +223,7 @@ def main() -> int:
     as_of = args.as_of or datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
     rows = build_rows(args.slate_date, args.run_id, as_of=as_of,
                       predictions=load_predictions(args.slate_date, args.run_id),
-                      starts=schedule_starts(RUNS / args.run_id))
+                      starts=schedule_starts(RUNS / args.run_id), watch=load_watch(args.slate_date, args.run_id))
     report = {"mode": "WRITE" if args.write else "DRY_RUN", "as_of": as_of, **summarize(rows)}
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)

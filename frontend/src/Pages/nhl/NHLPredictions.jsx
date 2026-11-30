@@ -879,9 +879,9 @@ export default function NHLPredictions() {
                           <div className="text-slate-600">Model: {fmtProb(card.model) || "-"}</div>
                           <div className="text-slate-600">Market: {fmtProb(card.market) || "-"}</div>
                           <div className="text-emerald-700 font-semibold">Edge: {fmtEdgePoints(card.edge)}</div>
-                          {card.checkNews ? (
-                            <div className="text-amber-700 font-semibold">Check news</div>
-                          ) : null}
+                          {card.marks.map((mark) => (
+                            <div key={mark} className="text-amber-700 font-semibold">{mark}</div>
+                          ))}
                         </div>
                       </div>
                       <div className="flex items-center gap-2 mt-2">

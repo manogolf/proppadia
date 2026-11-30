@@ -137,7 +137,7 @@ def fetch_market_lines(date: Optional[str]) -> Dict[str, Any]:
             m.model_p_over, m.model_version, m.market_p_over, m.market_books,
             m.best_over_decimal::double precision AS best_over_decimal, m.best_over_book,
             m.best_under_decimal::double precision AS best_under_decimal, m.best_under_book,
-            m.predicted_at, m.odds_observed_at, m.published_at
+            m.predicted_at, m.odds_observed_at, m.published_at, m.watch_note
         FROM nhl.site_market_lines m
         LEFT JOIN nhl.games g ON g.game_id = m.game_id
         LEFT JOIN nhl.players pl ON pl.player_id = m.player_id

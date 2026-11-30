@@ -112,7 +112,7 @@ rows true. The table is empty. The write-after-start refusal is not yet exercise
   and its explanation are removed from the page (the component file stays, unused).
 - Decisions (operator 2026-11-30, "I agree with decisions as listed"): API stays open behind the login page;
   no-vig market and best price with book; both sides; lines SOG 1.5 and 2.5 and Points 0.5; edges of 10+
-  points marked "Check news" (the size was chosen by Claude). Cards show each player's best positive-edge
+  points marked "Check news" (the size was chosen by Claude; replaced the same day by watch reasons). Cards show each player's best positive-edge
   side that has a price. The table keeps all lines.
 - Checked: helper (`frontend/src/shared/nhlMarketLines.js`) run in Node on today's rows; the top lists match the
   11:30 watch. The page itself has not been built or viewed (frontend packages are not installed here).
@@ -121,7 +121,13 @@ rows true. The table is empty. The write-after-start refusal is not yet exercise
   screenshots show the signed-in page with the right rows.
 - First publish by a real daily run: the operator's manual run `nhldaily_20261130T223406028855Z_f1d433e8` (READY,
   145 credits) wrote 516 rows on 5 games at 14:37 PT, none refused; the live endpoint served them at once.
-- Open: the "Check news" mark covers 17 of 20 listed plays (watch reasons proposed); Saves empty (P2.70).
+- "Check news" by edge size covered 17 of 20 listed plays. Operator 2026-11-30 "Yes, use reasons": column
+  `watch_note` (`20261130_site_market_lines_watch_note{,_verify,_rollback}.sql`, NOT APPLIED) holds the same run's
+  input watch reason, one per row: a Points 0.5 play the watch says to skip, an unexplained gap (same lane and
+  side), or a role change the model is behind, ahead of or mixed on. The page shows it, plus "Thin market" for one
+  or two books. On the 14:37 rows 10 of the 20 listed plays carry a watch reason (3 of them skips). Code
+  committed, not pushed. Order: run the SQL first (the publisher and the endpoint name the column), then push.
+- Open: Saves empty (P2.70).
 - Order: API and page in one push; until the API is live the page shows "Market lines could not be loaded."
 
 ## Checks that must pass before step 5
