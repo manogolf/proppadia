@@ -1,7 +1,7 @@
 # Plan: current NHL market rows on the site (P2.69, 2026-11-30)
 
 Status: **PROPOSED. Step 0 live 2026-11-30 (`6c24c0fc`); step 1 applied 2026-11-30 (empty table); steps 2 and 3
-done (published by the daily run from 2026-12-01); steps 4 and 5 coded, not pushed.** Operator 2026-11-30: "Plan the full fix".
+done (published by the daily run from 2026-12-01); steps 4 and 5 live.** Operator 2026-11-30: "Plan the full fix".
 
 ## Facts (checked 2026-11-30)
 
@@ -102,7 +102,7 @@ rows true. The table is empty. The write-after-start refusal is not yet exercise
 - Lane `site_market_lines` added after `input_watch`, non-blocking (capture contract "Site market lines"). NHL
   tests: 937 passed, 26 skipped. First scheduled run: 2026-12-01 5:45 AM PT; watch that slate before step 4.
 
-## Steps 4 and 5 (coded 2026-11-30, not pushed)
+## Steps 4 and 5 (live 2026-11-30 14:14 PT, `c20452b1`)
 
 - API: `GET /api/nhl/market-lines?date=` (`fetch_market_lines`), every published row for the slate with names,
   teams and `published_at`; errors carry no connection detail. Its query, run through the read-only login,
@@ -116,6 +116,8 @@ rows true. The table is empty. The write-after-start refusal is not yet exercise
   side that has a price. The table keeps all lines.
 - Checked: helper (`frontend/src/shared/nhlMarketLines.js`) run in Node on today's rows; the top lists match the
   11:30 watch. The page itself has not been built or viewed (frontend packages are not installed here).
+- Live check: the endpoint returns the database's 469 rows unchanged (5 games), CORS allows proppadia.com, the
+  paged SOG request returns all 6 games. The signed-in page is not yet checked by the operator.
 - Order: API and page in one push; until the API is live the page shows "Market lines could not be loaded."
 
 ## Checks that must pass before step 5
