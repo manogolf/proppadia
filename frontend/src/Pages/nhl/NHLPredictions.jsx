@@ -356,20 +356,21 @@ export default function NHLPredictions() {
 
         if (cancelled) return;
 
-        const effectiveDate = isHistorical ? selectedDate : null;
+        // Today is checked too: the API can serve an old copy of these files (NHL Backlog P2.69).
+        const effectiveDate = selectedDate || todayET();
 
         const sogRowsCsv = parseCsvRows(sogText);
         const savesRowsCsv = parseCsvRows(savesText);
         const pointsRowsCsv = parseCsvRows(pointsText);
-        const filteredSogRowsCsv = effectiveDate
-          ? sogRowsCsv.filter((row) => String(row.game_date || "").trim() === effectiveDate)
-          : sogRowsCsv;
-        const filteredSavesRowsCsv = effectiveDate
-          ? savesRowsCsv.filter((row) => String(row.game_date || "").trim() === effectiveDate)
-          : savesRowsCsv;
-        const filteredPointsRowsCsv = effectiveDate
-          ? pointsRowsCsv.filter((row) => String(row.game_date || "").trim() === effectiveDate)
-          : pointsRowsCsv;
+        const filteredSogRowsCsv = sogRowsCsv.filter(
+          (row) => String(row.game_date || "").trim() === effectiveDate
+        );
+        const filteredSavesRowsCsv = savesRowsCsv.filter(
+          (row) => String(row.game_date || "").trim() === effectiveDate
+        );
+        const filteredPointsRowsCsv = pointsRowsCsv.filter(
+          (row) => String(row.game_date || "").trim() === effectiveDate
+        );
         const matchedPointsRowsCsv = filteredPointsRowsCsv.filter((row) => {
           const marketProbability = num(row.p_over_mkt);
           const priceOver = marketPrice(row.price_over);
@@ -1065,6 +1066,9 @@ export default function NHLPredictions() {
                 Matched lines: {matchedSogLineCount}
               </div>
               <div className="space-y-2">
+                {topSogEdgeCards.length === 0 ? (
+                  <div className="text-sm text-slate-500">No current market lines for this date.</div>
+                ) : null}
                 {topSogEdgeCards.map((card) => (
                   <div key={card.key} className="pp-chip px-3 py-2">
                     <div className="flex items-start justify-between gap-3">
@@ -1130,6 +1134,9 @@ export default function NHLPredictions() {
                 Matched lines: {matchedPointsLineCount}
               </div>
               <div className="space-y-2">
+                {topPointsEdgeCards.length === 0 ? (
+                  <div className="text-sm text-slate-500">No current market lines for this date.</div>
+                ) : null}
                 {topPointsEdgeCards.map((card) => (
                   <div key={card.key} className="pp-chip px-3 py-2">
                     <div className="flex items-start justify-between gap-3">

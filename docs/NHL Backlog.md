@@ -3533,6 +3533,10 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   as today. For today's date the page applies no `game_date` check.
 - Also: `/nhl/exports/odds_history/<date>/` returns 500 for past dates (11-20, 11-28).
   Not caused by the frontend move or the 11-30 push.
+- Stopgap coded 2026-11-30 (operator "Yes, start there"), not yet pushed: today's view also drops rows whose
+  `game_date` is not the selected date, and an empty list says "No current market lines for this date." On the
+  live March files it keeps 0 of 1,467 SOG, 650 Saves and 1,614 Points rows. Not built locally (frontend
+  packages are not installed here). The SOG evaluation card (latest 2026-02-04) is unchanged.
 - Plan (proposed 2026-11-30): `docs/operations/nhl_site_market_publish_plan_2026-11-30.md`. Found while planning: `/api/nhl/sog`
   returns at most 200 players and the page asks once, so 11-30 lost MTL at UTA; Points market
   probabilities in the CSV are not no-vig.

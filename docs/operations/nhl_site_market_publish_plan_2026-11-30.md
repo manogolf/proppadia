@@ -1,6 +1,6 @@
 # Plan: current NHL market rows on the site (P2.69, 2026-11-30)
 
-Status: **PROPOSED. Nothing built, no database or site change made.** Operator 2026-11-30: "Plan the full fix".
+Status: **PROPOSED. Step 0 coded 2026-11-30, not pushed; nothing else built, no database change made.** Operator 2026-11-30: "Plan the full fix".
 
 ## Facts (checked 2026-11-30)
 
@@ -48,7 +48,7 @@ Status: **PROPOSED. Nothing built, no database or site change made.** Operator 2
 
 | # | Step | Owner | Rebuild |
 |---|---|---|---|
-| 0 | Hide old rows on the page (date check), as a stopgap | Claude, operator pushes | frontend |
+| 0 | Hide old rows on the page (date check), as a stopgap (coded 2026-11-30) | Claude, operator pushes | frontend |
 | 1 | Migration, `_verify.sql` and rollback (table, RLS policies, grants to the two roles) | Claude writes, operator runs in the Supabase SQL editor | none |
 | 2 | Publish script and tests; a dry run compares its rows with the weekly evaluation's market numbers for 11-28 | Claude | none |
 | 3 | Wire it into the daily run; watch one slate | Claude, operator approves | none (local) |
