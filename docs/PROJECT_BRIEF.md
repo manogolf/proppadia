@@ -182,7 +182,8 @@ retained (`docs/PROJECT_DOCTRINE.md`, `docs/CANONICAL_IDENTITY_DOCTRINE.md`).
 
 - **API** (`backend/app/api_server.py`): `/api/health`, MLB `/api/*`,
   NHL `/api/nhl/*`, operator `/api/ops/*` gated by an ops token header; static
-  NHL data mounted from `nhl/site/data`.
+  NHL data mounted from `nhl/site/data` (old copies; from 2026-11-30 the NHL page reads
+  `/api/nhl/market-lines`, rows the daily run publishes to `nhl.site_market_lines`).
 - **Web app** (`frontend/src/routes/AppRouter.jsx`): `/mlb/slate`,
   `/mlb/predictions`, `/nhl/slate`, `/nhl/props`, `/nhl/predictions`, player
   profiles, `/metrics`, `/watchlist`, `/ops`, login via Supabase auth.

@@ -124,6 +124,36 @@ def fetch_sog(date: Optional[str], limit: int, offset: int):
         return {"ok": False, "error": f"{type(e).__name__}: {e}"}
 
 
+def fetch_market_lines(date: Optional[str]) -> Dict[str, Any]:
+    """Model and market rows published by the NHL daily run (nhl.site_market_lines, P2.69)."""
+    target_date, err = _resolve_target_date(date)
+    if err:
+        return {"ok": False, "error": err}
+    sql = """
+        SELECT
+            m.game_id, m.player_id, pl.full_name AS player_name, m.prop,
+            m.line::double precision AS line, m.slate_date, m.team_id, t.team AS team_abbr,
+            g.home_team_code AS home_abbr, g.away_team_code AS away_abbr, g.start_time_utc,
+            m.model_p_over, m.model_version, m.market_p_over, m.market_books,
+            m.best_over_decimal::double precision AS best_over_decimal, m.best_over_book,
+            m.best_under_decimal::double precision AS best_under_decimal, m.best_under_book,
+            m.predicted_at, m.odds_observed_at, m.published_at
+        FROM nhl.site_market_lines m
+        LEFT JOIN nhl.games g ON g.game_id = m.game_id
+        LEFT JOIN nhl.players pl ON pl.player_id = m.player_id
+        LEFT JOIN nhl.teams t ON t.team_id = m.team_id
+        WHERE m.slate_date = %s
+        ORDER BY m.prop, m.game_id, m.player_id, m.line
+    """
+    try:
+        rows = pg_fetchall(sql, (target_date,))
+    except Exception as e:
+        return {"ok": False, "error": f"market lines unavailable ({type(e).__name__})"}
+    published = [r["published_at"] for r in rows if r.get("published_at") is not None]
+    return {"ok": True, "date": str(target_date), "count": len(rows),
+            "published_at": max(published) if published else None, "rows": rows}
+
+
 def fetch_saves(date: Optional[str], limit: int, offset: int):
     sql = """
     WITH base AS (

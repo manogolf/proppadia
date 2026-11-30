@@ -25,6 +25,7 @@ from backend.app.services.nhl.prop_submission_service import add_prop, delete_pr
 from backend.app.services.shared import ping_db, sport_ping
 from backend.domains.nhl.repository import (
     fetch_games_today,
+    fetch_market_lines,
     fetch_projected_goalies,
     fetch_players_directory,
     fetch_props_today,
@@ -152,6 +153,13 @@ def sog(
     offset: int = Query(0, ge=0),
 ):
     return fetch_sog(date, limit, offset)
+
+
+@router.get("/market-lines", summary="Model and market lines for a slate (SOG and Points)")
+def market_lines(
+    date: Optional[str] = Query(None, description="YYYY-MM-DD (defaults to today in America/New_York)"),
+) -> Dict[str, Any]:
+    return fetch_market_lines(date)
 
 
 @router.get(

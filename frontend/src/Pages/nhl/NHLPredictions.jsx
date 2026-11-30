@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 
-import SogEvalCard from "../../components/SogEvalCard.jsx";
 import { PrefetchLink } from "../../components/navigation/PrefetchLink.jsx";
 import PredictionCalendar from "../../components/predictions/calendar/PredictionCalendar.jsx";
 import ModelVsMarketCard from "../../components/predictions/ModelVsMarketCard.jsx";
@@ -18,6 +17,7 @@ import { useAuth } from "../../context/AuthContext.jsx";
 import { getBaseURL } from "../../shared/getBaseURL.js";
 import { normalizeHttpErrorMessage } from "../../shared/httpErrorMessage.js";
 import { buildMarketContext } from "../../shared/marketContext.js";
+import { formatAmerican, overMarketMap, siteRows, topEdges } from "../../shared/nhlMarketLines.js";
 import {
   adaptNhlBoardPrediction,
   formatNhlPredictionLine,
@@ -77,49 +77,22 @@ function probForLine(row, line) {
   return found?.p ?? null;
 }
 
-function parseCsvRows(text) {
-  const lines = String(text || "")
-    .split(/\r?\n/)
-    .map((s) => s.trim())
-    .filter(Boolean);
-  if (lines.length < 2) return [];
-  const headers = lines[0].split(",").map((h) => h.trim());
-  return lines.slice(1).map((line) => {
-    const values = line.split(",");
-    const row = {};
-    headers.forEach((h, i) => {
-      row[h] = values[i] ?? "";
-    });
-    return row;
-  });
-}
-
-function buildWideRowsFromMarketCsv(rowsCsv, { probabilityColumn = "p_over", nameColumn = "full_name" } = {}) {
-  const grouped = new Map();
-  for (const row of rowsCsv || []) {
-    const playerId = row.player_id;
-    const gameId = row.game_id;
-    const line = num(row.line);
-    const probability = num(row[probabilityColumn]);
-    if (playerId == null || gameId == null || line == null || probability == null) continue;
-
-    const key = `${String(playerId)}|${String(gameId)}`;
-    const lineKey = `p_over_${String(line).replace(/\./g, "_")}`;
-    let wide = grouped.get(key);
-    if (!wide) {
-      wide = {
-        player_id: num(playerId) ?? playerId,
-        player_name: row[nameColumn] || row.player_name || String(playerId),
-        game_id: num(gameId) ?? gameId,
-        game_date: row.game_date || "",
-        team_id: num(row.team_id),
-        team_abbr: row.team_abbr || row.team || "",
-      };
-      grouped.set(key, wide);
+async function fetchAllRows(path, date, label) {
+  const limit = 200; // the endpoint's maximum page
+  const rows = [];
+  for (let offset = 0; offset < 4000; offset += limit) {
+    const res = await fetch(
+      `${getBaseURL()}${path}?date=${encodeURIComponent(date)}&limit=${limit}&offset=${offset}`
+    );
+    const body = await res.json();
+    if (!res.ok || body?.ok === false) {
+      throw new Error(body?.error || `${label} endpoint failed (${res.status})`);
     }
-    wide[lineKey] = probability;
+    const page = Array.isArray(body) ? body : body?.rows || [];
+    rows.push(...page);
+    if (page.length < limit) break;
   }
-  return Array.from(grouped.values());
+  return rows;
 }
 
 function marketKey(playerId, gameId, line) {
@@ -159,26 +132,6 @@ function bestEdgeCandidate(rows, marketMap) {
   return best;
 }
 
-function topPlayableEdgeRows(rows, marketMap, limit = 8) {
-  const out = [];
-  for (const row of rows || []) {
-    let best = null;
-    for (const line of extractOverLines(row)) {
-      const market = marketMap.get(marketKey(row.player_id, row.game_id, line.line)) || null;
-      if (!isPlayableMarket(market)) continue;
-      const marketProbability = num(market?.marketProbability);
-      if (marketProbability == null) continue;
-      const edge = line.p - marketProbability;
-      if (!best || edge > best.edge) {
-        best = { row, bestLine: line, market, edge };
-      }
-    }
-    if (best) out.push(best);
-  }
-  out.sort((a, b) => b.edge - a.edge || (b.bestLine?.p ?? 0) - (a.bestLine?.p ?? 0));
-  return out.slice(0, limit);
-}
-
 export default function NHLPredictions() {
   const location = useLocation();
   const { user } = useAuth();
@@ -189,15 +142,11 @@ export default function NHLPredictions() {
   const [error, setError] = useState("");
   const [loadedAt, setLoadedAt] = useState(null);
   const [marketLoadedAt, setMarketLoadedAt] = useState(null);
-  const [marketMaps, setMarketMaps] = useState({
-    sog: new Map(),
-    saves: new Map(),
-    points: new Map(),
-  });
+  const [marketRows, setMarketRows] = useState([]);
+  const [marketError, setMarketError] = useState("");
 
   const [sogRows, setSogRows] = useState([]);
   const [savesRows, setSavesRows] = useState([]);
-  const [pointsRows, setPointsRows] = useState([]);
 
   const [q, setQ] = useState("");
   const [watchlistOnly, setWatchlistOnly] = useState(false);
@@ -281,25 +230,15 @@ export default function NHLPredictions() {
         setError("");
         setLoading(true);
 
-        const [sogRes, savesRes] = await Promise.all([
-          fetch(`${getBaseURL()}/api/nhl/sog?date=${encodeURIComponent(slateDate)}&limit=200&offset=0`),
-          fetch(`${getBaseURL()}/api/nhl/saves?date=${encodeURIComponent(slateDate)}&limit=200&offset=0`),
+        const [sogAll, savesAll] = await Promise.all([
+          fetchAllRows("/api/nhl/sog", slateDate, "SOG"),
+          fetchAllRows("/api/nhl/saves", slateDate, "Saves"),
         ]);
-
-        const sogJson = await sogRes.json();
-        const savesJson = await savesRes.json();
-
-        if (!sogRes.ok || sogJson?.ok === false) {
-          throw new Error(sogJson?.error || `SOG endpoint failed (${sogRes.status})`);
-        }
-        if (!savesRes.ok || savesJson?.ok === false) {
-          throw new Error(savesJson?.error || `Saves endpoint failed (${savesRes.status})`);
-        }
 
         if (cancelled) return;
 
-        setSogRows(Array.isArray(sogJson) ? sogJson : sogJson?.rows || []);
-        setSavesRows(Array.isArray(savesJson) ? savesJson : savesJson?.rows || []);
+        setSogRows(sogAll);
+        setSavesRows(savesAll);
         setLoadedAt(new Date().toISOString());
         setLoading(false);
       } catch (e) {
@@ -319,103 +258,24 @@ export default function NHLPredictions() {
     let cancelled = false;
 
     async function loadMarketContext() {
+      setMarketRows([]);
+      setMarketLoadedAt(null);
+      setMarketError("");
       try {
-        const selectedDate = String(slateDate || "").trim();
-        const isHistorical = Boolean(selectedDate && selectedDate !== todayET());
-        const encodedDate = encodeURIComponent(selectedDate);
-
-        const primaryPrefix = isHistorical
-          ? `${getBaseURL()}/nhl/exports/odds_history/${encodedDate}`
-          : `${getBaseURL()}/nhl/site/data`;
-        const fallbackPrefix = `${getBaseURL()}/nhl/site/data`;
-
-        async function fetchText(primaryPath, fallbackPath) {
-          const primary = await fetch(primaryPath, { cache: "no-store" });
-          if (primary.ok) return primary.text();
-          if (fallbackPath) {
-            const fallback = await fetch(fallbackPath, { cache: "no-store" });
-            if (fallback.ok) return fallback.text();
-          }
-          return "";
+        const res = await fetch(
+          `${getBaseURL()}/api/nhl/market-lines?date=${encodeURIComponent(slateDate)}`,
+          { cache: "no-store" }
+        );
+        const body = await res.json();
+        if (!res.ok || body?.ok === false) {
+          throw new Error(body?.error || `Market lines endpoint failed (${res.status})`);
         }
-
-        const [sogText, savesText, pointsText] = await Promise.all([
-          fetchText(
-            `${primaryPrefix}/sog_with_market.csv`,
-            isHistorical ? null : `${fallbackPrefix}/sog_with_market.csv`
-          ),
-          fetchText(
-            `${primaryPrefix}/saves_with_market.csv`,
-            isHistorical ? null : `${fallbackPrefix}/saves_with_market.csv`
-          ),
-          fetchText(
-            `${primaryPrefix}/points_with_market.csv`,
-            isHistorical ? null : `${fallbackPrefix}/points_with_market.csv`
-          ),
-        ]);
-
         if (cancelled) return;
-
-        // Today is checked too: the API can serve an old copy of these files (NHL Backlog P2.69).
-        const effectiveDate = selectedDate || todayET();
-
-        const sogRowsCsv = parseCsvRows(sogText);
-        const savesRowsCsv = parseCsvRows(savesText);
-        const pointsRowsCsv = parseCsvRows(pointsText);
-        const filteredSogRowsCsv = sogRowsCsv.filter(
-          (row) => String(row.game_date || "").trim() === effectiveDate
-        );
-        const filteredSavesRowsCsv = savesRowsCsv.filter(
-          (row) => String(row.game_date || "").trim() === effectiveDate
-        );
-        const filteredPointsRowsCsv = pointsRowsCsv.filter(
-          (row) => String(row.game_date || "").trim() === effectiveDate
-        );
-        const matchedPointsRowsCsv = filteredPointsRowsCsv.filter((row) => {
-          const marketProbability = num(row.p_over_mkt);
-          const priceOver = marketPrice(row.price_over);
-          return marketProbability != null && priceOver != null;
-        });
-
-        const pointsWideRows = buildWideRowsFromMarketCsv(matchedPointsRowsCsv, {
-          probabilityColumn: "p_over",
-          nameColumn: "full_name",
-        });
-
-        const sogMap = new Map();
-        for (const row of filteredSogRowsCsv) {
-          const key = marketKey(row.player_id, row.game_id, row.line);
-          sogMap.set(key, {
-            marketProbability: num(row.p_over_mkt),
-            priceOver: row.price_over,
-          });
-        }
-
-        const savesMap = new Map();
-        for (const row of filteredSavesRowsCsv) {
-          const key = marketKey(row.player_id, row.game_id, row.line);
-          savesMap.set(key, {
-            marketProbability: num(row.p_over_mkt),
-            priceOver: row.price_over,
-          });
-        }
-
-        const pointsMap = new Map();
-        for (const row of matchedPointsRowsCsv) {
-          const key = marketKey(row.player_id, row.game_id, row.line);
-          pointsMap.set(key, {
-            marketProbability: num(row.p_over_mkt),
-            priceOver: row.price_over,
-          });
-        }
-
-        setPointsRows(pointsWideRows);
-        setMarketMaps({ sog: sogMap, saves: savesMap, points: pointsMap });
-        setMarketLoadedAt(new Date().toISOString());
+        setMarketRows(body?.rows || []);
+        setMarketLoadedAt(body?.published_at || null);
       } catch {
         if (cancelled) return;
-        setPointsRows([]);
-        setMarketMaps({ sog: new Map(), saves: new Map(), points: new Map() });
+        setMarketError("Market lines could not be loaded.");
       }
     }
 
@@ -481,46 +341,28 @@ export default function NHLPredictions() {
     });
   }, [savesRows, query, watchIdSet, watchlistOnly]);
 
-  const teamAbbrByTeamId = useMemo(() => {
-    const out = new Map();
-    for (const row of [...(sogRows || []), ...(savesRows || [])]) {
-      const key = String(row?.team_id ?? "").trim();
-      const value = String(row?.team_abbr || row?.team || "").trim();
-      if (!key || !value || out.has(key)) continue;
-      out.set(key, value);
-    }
-    return out;
-  }, [savesRows, sogRows]);
-
-  const normalizedPointsRows = useMemo(() => {
-    return (pointsRows || []).map((row) => {
-      const key = String(row?.team_id ?? "").trim();
-      return {
-        ...row,
-        team_abbr: row?.team_abbr || (key ? teamAbbrByTeamId.get(key) || "" : ""),
-      };
-    });
-  }, [pointsRows, teamAbbrByTeamId]);
-
-  const filteredPoints = useMemo(() => {
-    const baseRows = watchlistOnly
-      ? normalizedPointsRows.filter((r) => {
-          const id = toWatchlistId({
-            player_id: r.player_id,
-            player_name: r.player_name,
-            team: r.team_abbr || r.team || "",
-          });
-          return Boolean(id && watchIdSet.has(id));
-        })
-      : normalizedPointsRows;
-    if (!query) return baseRows;
-    return baseRows.filter((r) => {
-      const haystack = [r.player_id, r.game_id, r.player_name, r.team_abbr]
+  const filteredMarketRows = useMemo(() => {
+    return (marketRows || []).filter((r) => {
+      if (watchlistOnly) {
+        const id = toWatchlistId({
+          player_id: r.player_id,
+          player_name: r.player_name,
+          team: r.team_abbr || "",
+        });
+        if (!id || !watchIdSet.has(String(id))) return false;
+      }
+      if (!query) return true;
+      return [r.player_id, r.game_id, r.player_name, r.team_abbr]
         .map((v) => String(v ?? "").toLowerCase())
-        .join(" ");
-      return haystack.includes(query);
+        .join(" ")
+        .includes(query);
     });
-  }, [normalizedPointsRows, query, watchIdSet, watchlistOnly]);
+  }, [marketRows, query, watchIdSet, watchlistOnly]);
+
+  const marketMaps = useMemo(
+    () => ({ sog: overMarketMap(marketRows, "shots_on_goal"), saves: new Map() }),
+    [marketRows]
+  );
 
   const sogLines = useMemo(() => {
     const set = new Set();
@@ -559,16 +401,6 @@ export default function NHLPredictions() {
     arr.sort((a, b) => getKey(b) - getKey(a));
     return arr;
   }, [filteredSaves, savesSort]);
-
-  const sortedPoints = useMemo(() => {
-    const arr = [...(filteredPoints || [])];
-    arr.sort((a, b) => {
-      const aBest = bestLineFromRow(a)?.p ?? -1;
-      const bBest = bestLineFromRow(b)?.p ?? -1;
-      return bBest - aBest;
-    });
-    return arr;
-  }, [filteredPoints]);
 
   useEffect(() => {
     const qLower = queryAutoSelectRef.current;
@@ -609,18 +441,8 @@ export default function NHLPredictions() {
 
   const topSogRows = useMemo(() => sortedSog.slice(0, 10), [sortedSog]);
   const topSavesRows = useMemo(() => sortedSaves.slice(0, 10), [sortedSaves]);
-  const hasResearchRows = sortedSog.length > 0 || sortedPoints.length > 0;
+  const hasResearchRows = sortedSog.length > 0 || filteredMarketRows.length > 0;
   const hasBoardRows = sortedSog.length > 0 || sortedSaves.length > 0;
-
-  const topPlayableSogRows = useMemo(
-    () => topPlayableEdgeRows(sortedSog, marketMaps.sog, 10),
-    [marketMaps.sog, sortedSog]
-  );
-
-  const topPlayablePointsRows = useMemo(
-    () => topPlayableEdgeRows(sortedPoints, marketMaps.points, 10),
-    [marketMaps.points, sortedPoints]
-  );
 
   const topSogCandidate = useMemo(
     () => bestEdgeCandidate(sortedSog, marketMaps.sog),
@@ -649,8 +471,8 @@ export default function NHLPredictions() {
         market: topSogMarket,
         modelUpdatedAt: loadedAt || null,
         marketUpdatedAt: marketLoadedAt || null,
-        modelSource: "NHL SOG Poisson baseline",
-        marketSource: "OddsAPI market median",
+        modelSource: "NHL SOG model",
+        marketSource: "Market median, no vig",
       }),
     [loadedAt, marketLoadedAt, topSog, topSogBest, topSogMarket]
   );
@@ -665,7 +487,7 @@ export default function NHLPredictions() {
         modelUpdatedAt: loadedAt || null,
         marketUpdatedAt: marketLoadedAt || null,
         modelSource: "NHL saves model",
-        marketSource: "OddsAPI market median",
+        marketSource: "Market median, no vig",
       }),
     [loadedAt, marketLoadedAt, topSaves, topSavesBest, topSavesMarket]
   );
@@ -683,15 +505,15 @@ export default function NHLPredictions() {
           : topSogPrediction);
 
   const dataConfidence = useMemo(() => {
-    const total = sortedSog.length + sortedPoints.length;
+    const total = sortedSog.length + marketRows.length;
     if (total >= 120) return "High";
     if (total >= 40) return "Medium";
     return "Low";
-  }, [sortedPoints.length, sortedSog.length]);
+  }, [marketRows.length, sortedSog.length]);
 
   const sparseData = useMemo(() => {
-    return sortedSog.length + sortedPoints.length < 25;
-  }, [sortedPoints.length, sortedSog.length]);
+    return sortedSog.length + marketRows.length < 25;
+  }, [marketRows.length, sortedSog.length]);
 
   const boardSummary = useMemo(() => {
     const sogTop = sortedSog.slice(0, 25);
@@ -831,74 +653,36 @@ export default function NHLPredictions() {
         marketSource: boardPrediction?.marketSource || null,
         marketUpdatedAt: boardPrediction?.marketUpdatedAt || null,
         modelUpdatedAt: boardPrediction?.modelUpdatedAt || null,
-        marketSourceFallback: "OddsAPI market median",
+        marketSourceFallback: "Market median, no vig",
         modelSourceFallback: boardPrediction?.modelSource || "NHL board",
       }),
     [boardPrediction]
   );
 
-  const topSogEdgeCards = useMemo(() => {
-    return topPlayableSogRows.map((candidate, index) => {
-      const prediction = adaptNhlBoardPrediction({
-        propType: "sog",
-        row: candidate.row,
-        bestLine: candidate.bestLine,
-        market: candidate.market,
-        modelUpdatedAt: loadedAt || null,
-        marketUpdatedAt: marketLoadedAt || null,
-        modelSource: "NHL SOG Poisson baseline",
-        marketSource: "OddsAPI market median",
-      });
-      const watchId = toWatchlistId({
-        player_id: candidate.row?.player_id,
-        player_name: candidate.row?.player_name,
-        team: candidate.row?.team_abbr || candidate.row?.team || "",
-      });
-      const isWatched = Boolean(watchId && watchIdSet.has(String(watchId)));
-      return {
-        key: `sog-edge-${String(candidate.row?.game_id)}-${String(candidate.row?.player_id)}-${index}`,
-        row: candidate.row,
-        prediction,
-        isWatched,
-        lastPropDate: String(candidate.row?.last_prop_date || "").trim(),
-        edge: candidate.edge,
-        rank: index + 1,
-      };
+  const edgeSections = useMemo(() => {
+    const build = (prop, title) => ({
+      prop,
+      title,
+      lineCount: siteRows(filteredMarketRows, prop).length,
+      cards: topEdges(filteredMarketRows, prop, 10).map((edge, index) => {
+        const watchId = toWatchlistId({
+          player_id: edge.row?.player_id,
+          player_name: edge.row?.player_name,
+          team: edge.row?.team_abbr || "",
+        });
+        return {
+          ...edge,
+          key: `${prop}-${String(edge.row?.game_id)}-${String(edge.row?.player_id)}`,
+          rank: index + 1,
+          isWatched: Boolean(watchId && watchIdSet.has(String(watchId))),
+        };
+      }),
     });
-  }, [loadedAt, marketLoadedAt, topPlayableSogRows, watchIdSet]);
-
-  const topPointsEdgeCards = useMemo(() => {
-    return topPlayablePointsRows.map((candidate, index) => {
-      const prediction = adaptNhlBoardPrediction({
-        propType: "points",
-        row: candidate.row,
-        bestLine: candidate.bestLine,
-        market: candidate.market,
-        modelUpdatedAt: loadedAt || null,
-        marketUpdatedAt: marketLoadedAt || null,
-        modelSource: "NHL points model",
-        marketSource: "OddsAPI market median",
-      });
-      const watchId = toWatchlistId({
-        player_id: candidate.row?.player_id,
-        player_name: candidate.row?.player_name,
-        team: candidate.row?.team_abbr || candidate.row?.team || "",
-      });
-      const isWatched = Boolean(watchId && watchIdSet.has(String(watchId)));
-      return {
-        key: `points-edge-${String(candidate.row?.game_id)}-${String(candidate.row?.player_id)}-${index}`,
-        row: candidate.row,
-        prediction,
-        isWatched,
-        lastPropDate: String(candidate.row?.last_prop_date || "").trim(),
-        edge: candidate.edge,
-        rank: index + 1,
-      };
-    });
-  }, [loadedAt, marketLoadedAt, topPlayablePointsRows, watchIdSet]);
-
-  const matchedSogLineCount = useMemo(() => marketMaps.sog.size, [marketMaps.sog]);
-  const matchedPointsLineCount = useMemo(() => marketMaps.points.size, [marketMaps.points]);
+    return [
+      build("shots_on_goal", "Top SOG Model Edges"),
+      build("player_points", "Top Points Model Edges"),
+    ];
+  }, [filteredMarketRows, watchIdSet]);
 
   const boardControls = (
     <div className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
@@ -1053,142 +837,79 @@ export default function NHLPredictions() {
         <div className="space-y-6">
           {calendarSection}
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <section className="pp-card p-4">
-              <div className="flex items-baseline justify-between mb-3">
-                <h3 className="text-lg font-semibold text-slate-900">Top SOG Model Edges</h3>
-                <div className="text-sm text-slate-500">Top {topSogEdgeCards.length}</div>
-              </div>
-              <div className="text-xs text-slate-500 mb-3">
-                Ranked by model-minus-market edge (playable prices only).
-              </div>
-              <div className="text-xs text-slate-500 mb-3">
-                Matched lines: {matchedSogLineCount}
-              </div>
-              <div className="space-y-2">
-                {topSogEdgeCards.length === 0 ? (
-                  <div className="text-sm text-slate-500">No current market lines for this date.</div>
-                ) : null}
-                {topSogEdgeCards.map((card) => (
-                  <div key={card.key} className="pp-chip px-3 py-2">
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <div className="font-medium text-slate-900">
-                          #{card.rank} {card.row?.player_name || card.row?.player_id}
-                        </div>
-                        <div className="text-xs text-slate-500">
-                          {card.row?.team_abbr || ""} - game {card.row?.game_id}
-                        </div>
-                        <div className="text-sm text-slate-700 mt-1">
-                          {formatNhlPredictionLine(card.prediction, "No SOG edge available")}
-                        </div>
-                      </div>
-                      <div className="text-right text-xs min-w-[8rem]">
-                        <div className="text-slate-600">Model: {fmtProb(card.prediction?.modelProbability) || "-"}</div>
-                        <div className="text-slate-600">Market: {fmtProb(card.prediction?.marketProbability) || "-"}</div>
-                        <div className={card.edge >= 0 ? "text-emerald-700 font-semibold" : "text-rose-700 font-semibold"}>
-                          Edge: {fmtEdgePoints(card.edge)}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2 mt-2">
-                      <button
-                        type="button"
-                        className="pp-btn pp-btn-secondary pp-btn-sm"
-                        onClick={() => toggleWatchByRow(card.row)}
-                        title={card.isWatched ? "Remove player from watchlist" : "Add player to watchlist"}
-                      >
-                        {card.isWatched ? "Watching" : "+ Watch"}
-                      </button>
-                      <PrefetchLink
-                        to={`/nhl/players/${encodeURIComponent(String(card.row?.player_id))}`}
-                        state={{
-                          sport: "nhl",
-                          player_name: card.row?.player_name || null,
-                          team: card.row?.team_abbr || card.row?.team || null,
-                        }}
-                        className="text-xs text-slate-500 underline"
-                      >
-                        Open Player
-                      </PrefetchLink>
-                      {card.lastPropDate ? (
-                        <span className="text-xs text-slate-500">
-                          {`last prop ${card.lastPropDate}`}
-                        </span>
-                      ) : null}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
+          <div className="text-xs text-slate-500">
+            {marketError
+              ? marketError
+              : marketLoadedAt
+                ? `Lines published ${new Date(marketLoadedAt).toLocaleString()}. Each game keeps its last lines from before puck drop.`
+                : "Lines not published yet for this date."}
+          </div>
 
-            <section className="pp-card p-4">
-              <div className="flex items-baseline justify-between mb-3">
-                <h3 className="text-lg font-semibold text-slate-900">Top Points Model Edges</h3>
-                <div className="text-sm text-slate-500">Top {topPointsEdgeCards.length}</div>
-              </div>
-              <div className="text-xs text-slate-500 mb-3">
-                Ranked by model-minus-market edge (playable prices only).
-              </div>
-              <div className="text-xs text-slate-500 mb-3">
-                Matched lines: {matchedPointsLineCount}
-              </div>
-              <div className="space-y-2">
-                {topPointsEdgeCards.length === 0 ? (
-                  <div className="text-sm text-slate-500">No current market lines for this date.</div>
-                ) : null}
-                {topPointsEdgeCards.map((card) => (
-                  <div key={card.key} className="pp-chip px-3 py-2">
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <div className="font-medium text-slate-900">
-                          #{card.rank} {card.row?.player_name || card.row?.player_id}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {edgeSections.map((section) => (
+              <section key={section.prop} className="pp-card p-4">
+                <div className="flex items-baseline justify-between mb-3">
+                  <h3 className="text-lg font-semibold text-slate-900">{section.title}</h3>
+                  <div className="text-sm text-slate-500">Top {section.cards.length}</div>
+                </div>
+                <div className="text-xs text-slate-500 mb-3">
+                  Model minus the no-vig market, best side per player. Price is the best across books.
+                </div>
+                <div className="text-xs text-slate-500 mb-3">Lines: {section.lineCount}</div>
+                <div className="space-y-2">
+                  {section.cards.length === 0 ? (
+                    <div className="text-sm text-slate-500">No current market lines for this date.</div>
+                  ) : null}
+                  {section.cards.map((card) => (
+                    <div key={card.key} className="pp-chip px-3 py-2">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <div className="font-medium text-slate-900">
+                            #{card.rank} {card.row?.player_name || card.row?.player_id}
+                          </div>
+                          <div className="text-xs text-slate-500">
+                            {card.row?.team_abbr || ""} - {card.row?.away_abbr || "?"} at {card.row?.home_abbr || "?"}
+                          </div>
+                          <div className="text-sm text-slate-700 mt-1">
+                            {card.side} {card.line}
+                            {` • ${formatAmerican(card.price)} ${card.book}`}
+                          </div>
                         </div>
-                        <div className="text-xs text-slate-500">
-                          {card.row?.team_abbr || ""} - game {card.row?.game_id}
-                        </div>
-                        <div className="text-sm text-slate-700 mt-1">
-                          {formatNhlPredictionLine(card.prediction, "No points edge available")}
+                        <div className="text-right text-xs min-w-[8rem]">
+                          <div className="text-slate-600">Model: {fmtProb(card.model) || "-"}</div>
+                          <div className="text-slate-600">Market: {fmtProb(card.market) || "-"}</div>
+                          <div className="text-emerald-700 font-semibold">Edge: {fmtEdgePoints(card.edge)}</div>
+                          {card.checkNews ? (
+                            <div className="text-amber-700 font-semibold">Check news</div>
+                          ) : null}
                         </div>
                       </div>
-                      <div className="text-right text-xs min-w-[8rem]">
-                        <div className="text-slate-600">Model: {fmtProb(card.prediction?.modelProbability) || "-"}</div>
-                        <div className="text-slate-600">Market: {fmtProb(card.prediction?.marketProbability) || "-"}</div>
-                        <div className={card.edge >= 0 ? "text-emerald-700 font-semibold" : "text-rose-700 font-semibold"}>
-                          Edge: {fmtEdgePoints(card.edge)}
-                        </div>
+                      <div className="flex items-center gap-2 mt-2">
+                        <button
+                          type="button"
+                          className="pp-btn pp-btn-secondary pp-btn-sm"
+                          onClick={() => toggleWatchByRow(card.row)}
+                          title={card.isWatched ? "Remove player from watchlist" : "Add player to watchlist"}
+                        >
+                          {card.isWatched ? "Watching" : "+ Watch"}
+                        </button>
+                        <PrefetchLink
+                          to={`/nhl/players/${encodeURIComponent(String(card.row?.player_id))}`}
+                          state={{
+                            sport: "nhl",
+                            player_name: card.row?.player_name || null,
+                            team: card.row?.team_abbr || null,
+                          }}
+                          className="text-xs text-slate-500 underline"
+                        >
+                          Open Player
+                        </PrefetchLink>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2 mt-2">
-                      <button
-                        type="button"
-                        className="pp-btn pp-btn-secondary pp-btn-sm"
-                        onClick={() => toggleWatchByRow(card.row)}
-                        title={card.isWatched ? "Remove player from watchlist" : "Add player to watchlist"}
-                      >
-                        {card.isWatched ? "Watching" : "+ Watch"}
-                      </button>
-                      <PrefetchLink
-                        to={`/nhl/players/${encodeURIComponent(String(card.row?.player_id))}`}
-                        state={{
-                          sport: "nhl",
-                          player_name: card.row?.player_name || null,
-                          team: card.row?.team_abbr || card.row?.team || null,
-                        }}
-                        className="text-xs text-slate-500 underline"
-                      >
-                        Open Player
-                      </PrefetchLink>
-                      {card.lastPropDate ? (
-                        <span className="text-xs text-slate-500">
-                          {`last prop ${card.lastPropDate}`}
-                        </span>
-                      ) : null}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
+                  ))}
+                </div>
+              </section>
+            ))}
           </div>
 
           {sparseData ? (
@@ -1198,20 +919,6 @@ export default function NHLPredictions() {
               detail="Model output is available, but row volume is low. Interpret rankings with caution."
             />
           ) : null}
-
-          <section className="pp-card p-4">
-            <h3 className="text-base font-semibold text-slate-900 mb-2">Model Quality Explained</h3>
-            <p className="text-sm text-slate-700">
-              This is the model&apos;s report card. If these numbers are stable, it means our projected
-              shot lines are matching real game outcomes at a usable level over time.
-            </p>
-            <p className="text-sm text-slate-700 mt-2">
-              Lower error means fewer bad misses. Higher ranking quality means the players we rate as
-              stronger shot candidates are more often the ones who actually produce.
-            </p>
-          </section>
-
-          <SogEvalCard />
         </div>
       ) : (
         <div className="space-y-6">

@@ -3,6 +3,7 @@ from unittest.mock import patch
 
 from backend.domains.nhl.repository.queries import (
     fetch_games_today,
+    fetch_market_lines,
     fetch_props_today,
     fetch_saves,
     fetch_sog,
@@ -47,6 +48,22 @@ class TestNhlRepositoryQueries(unittest.TestCase):
         out = fetch_saves("2025-11-20", limit=10, offset=0)
         self.assertFalse(out["ok"])
         self.assertIn("ValueError: bad query", out["error"])
+
+    @patch("backend.domains.nhl.repository.queries.pg_fetchall")
+    def test_fetch_market_lines(self, mock_fetchall):
+        mock_fetchall.return_value = [{"player_id": 1, "published_at": 5}, {"player_id": 2, "published_at": 9}]
+        out = fetch_market_lines("2026-11-30")
+        self.assertEqual((out["ok"], out["count"], out["published_at"], out["date"]), (True, 2, 9, "2026-11-30"))
+        self.assertEqual(str(mock_fetchall.call_args.args[1][0]), "2026-11-30")
+        mock_fetchall.return_value = []
+        self.assertIsNone(fetch_market_lines("2026-11-30")["published_at"])
+
+    @patch("backend.domains.nhl.repository.queries.pg_fetchall")
+    def test_fetch_market_lines_errors_carry_no_connection_detail(self, mock_fetchall):
+        mock_fetchall.side_effect = RuntimeError("host=secret user=secret")
+        self.assertEqual(fetch_market_lines("2026-11-30"),
+                         {"ok": False, "error": "market lines unavailable (RuntimeError)"})
+        self.assertFalse(fetch_market_lines("2026-99-99")["ok"])
 
 
 if __name__ == "__main__":

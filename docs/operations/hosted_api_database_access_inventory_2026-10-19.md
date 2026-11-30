@@ -49,7 +49,7 @@ commits when the connection closes cleanly.
 | `mlb.public_game_moneyline_outcomes` | SELECT | game-predictions |
 | `mlb.today_workspace_mlb`, `mlb.today_odds_book_rows`, `mlb.today_market_snapshot` | SELECT | today/workspace, today/workspace/prop-availability |
 | `nhl.games`, `nhl.predictions`, `nhl.skater_game_logs_raw`, `nhl.goalie_game_logs_raw`, `nhl.players`, `nhl.teams` | SELECT | games/today, slate/meta, props/today, sog, saves, streaks/sog, player-profile, props/history, goalies/projected |
-| `nhl.site_market_lines` (added 2026-11-30, `20261130_site_market_lines.sql`) | SELECT | none yet; planned `/api/nhl/market-lines` (P2.69) |
+| `nhl.site_market_lines` (added 2026-11-30, `20261130_site_market_lines.sql`) | SELECT | `/api/nhl/market-lines` (P2.69) |
 | `nhl.roster_status` | SELECT | `/api/nhl/players`, player-profile |
 | `nhl.training_features_goalie_saves_v2` | SELECT | goalies/projected |
 | `nhl.user_props` | SELECT | `/api/nhl/players`, props add/history, ops resolve-props |
