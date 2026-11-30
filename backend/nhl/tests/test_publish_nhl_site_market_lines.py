@@ -1,0 +1,120 @@
+"""Site market lines publisher (P2.69): rows, placeholder and started-game rules, writes."""
+from __future__ import annotations
+
+import unittest
+from contextlib import contextmanager
+from unittest.mock import patch
+
+import pandas as pd
+import psycopg
+
+from backend.nhl.scripts import publish_nhl_site_market_lines as site
+
+AS_OF = "2026-11-30T19:40:00Z"
+STARTS = {1: "2026-12-01T00:00:00+00:00", 2: "2026-11-30T18:00:00+00:00"}
+OLD, NEW = "2026-11-30T16:33:00Z", "2026-11-30T19:33:00Z"
+
+
+def predictions():
+    frame = pd.DataFrame([dict(game_id=g, player_id=p, prob_over_0_5=.35, prob_over_1_5=.1, prob_over_2_5=.02,
+                               model_version="v", team_id=t) for g, p, t in ((1, 10, 6), (1, 11, None), (2, 20, 7))])
+    return {"points": (frame, "2026-11-30T19:33:00Z")}
+
+
+def quote(candidate, book, side, american, observed=NEW):
+    implied = site.candidate_export._american_implied(american)
+    return {**{k: candidate[k] for k in ("candidate_key", "game_id", "player_id", "market_key", "market_line", "selected_side")},
+            "sportsbook_key": book, "quote_side": side, "american_price": american, "implied_probability": implied,
+            "decimal_price": site.candidate_export.american_to_decimal(american), "observation_timestamp_utc": observed,
+            "source_quote_timestamp_utc": observed, "provider_market_key": "player_points",
+            "quote_qualification_status": "QUALIFIED_TEST"}
+
+
+def build(make_quotes):
+    def fake(_root, candidates, price_both_sides=False):
+        by = {(c["player_id"], c["market_line"]): c for c in candidates}
+        return make_quotes(by), []
+    with patch.object(site.candidate_export, "load_retained_quotes", fake):
+        return site.build_rows("2026-11-30", "run", as_of=AS_OF, predictions=predictions(), starts=STARTS)
+
+
+class BuildRows(unittest.TestCase):
+    def test_market_best_price_and_started_game(self):
+        rows = build(lambda by: [quote(by["10", "0.5"], "a", "OVER", 120), quote(by["10", "0.5"], "a", "UNDER", -140),
+                                 quote(by["10", "0.5"], "b", "OVER", 130)])
+        self.assertEqual(len(rows), 1)
+        r = rows.iloc[0]
+        over, under = 100 / 220, 140 / 240
+        self.assertAlmostEqual(r.market_p_over, over / (over + under))   # selected side is UNDER
+        self.assertEqual((r.game_id, r.player_id, r.prop, r.line, r.market_books, r.team_id),
+                         (1, 10, "player_points", .5, 1, 6))
+        self.assertEqual((r.best_over_decimal, r.best_over_book, r.best_under_book), (2.3, "b", "a"))
+        self.assertAlmostEqual(r.model_p_over, .35)
+
+    def test_placeholder_pair_is_no_market_and_no_price(self):
+        rows = build(lambda by: [quote(by["10", "0.5"], "x", "OVER", -475), quote(by["10", "0.5"], "x", "UNDER", -14000),
+                                 quote(by["11", "0.5"], "a", "OVER", 120), quote(by["11", "0.5"], "a", "UNDER", -140),
+                                 quote(by["11", "0.5"], "x", "OVER", 900), quote(by["11", "0.5"], "x", "UNDER", -14000000)])
+        self.assertEqual(list(rows.player_id), [11])
+        self.assertTrue(pd.isna(rows.iloc[0].team_id))
+        self.assertEqual(rows.iloc[0].market_books, 2)   # +900 / -14000000 sums to 1.1: not a placeholder
+
+    def test_best_price_only_from_newest_observation(self):
+        rows = build(lambda by: [quote(by["10", "0.5"], "a", "OVER", 120), quote(by["10", "0.5"], "a", "UNDER", -140),
+                                 quote(by["10", "0.5"], "old", "OVER", 400, OLD)])
+        self.assertEqual(rows.iloc[0].best_over_book, "a")
+        self.assertTrue(rows.iloc[0].odds_observed_at.startswith("2026-11-30T19:33:00"))
+
+    def test_one_sided_line_is_not_published(self):
+        self.assertEqual(len(build(lambda by: [quote(by["10", "0.5"], "a", "OVER", 120)])), 0)
+
+
+class FakeConnection:
+    def __init__(self, refuse=()):
+        self.refuse, self.calls, self.kept = set(refuse), [], []
+
+    @contextmanager
+    def transaction(self):
+        mark = len(self.calls)
+        try:
+            yield
+        except Exception:
+            del self.calls[mark:]
+            raise
+
+    @contextmanager
+    def cursor(self):
+        yield self
+
+    def execute(self, sql, params):
+        self.calls.append(("DELETE", params))
+
+    def executemany(self, sql, rows):
+        if rows[0][0] in self.refuse:
+            raise psycopg.errors.InsufficientPrivilege("row-level security")
+        self.calls.append(("INSERT", rows))
+
+
+class Publish(unittest.TestCase):
+    def rows(self):
+        base = dict.fromkeys(site.COLUMNS, None)
+        return pd.DataFrame([{**base, "game_id": g, "player_id": 10, "prop": "player_points", "line": .5,
+                              "best_over_decimal": float("nan")} for g in (1, 3)])
+
+    def test_replaces_per_game_and_prop(self):
+        connection = FakeConnection()
+        result = site.publish(connection, self.rows())
+        self.assertEqual(result, {"rows_written": 2, "games_written": 2, "games_refused": []})
+        self.assertEqual(connection.calls[0], ("DELETE", (1, ["player_points"])))
+        self.assertIsNone(connection.calls[1][1][0][site.COLUMNS.index("best_over_decimal")])
+
+    def test_started_game_is_refused_and_the_rest_is_written(self):
+        connection = FakeConnection(refuse={1})
+        result = site.publish(connection, self.rows())
+        self.assertEqual((result["games_refused"], result["rows_written"]), ([1], 1))
+        self.assertEqual([c[0] for c in connection.calls], ["DELETE", "INSERT"])
+        self.assertEqual(connection.calls[0][1][0], 3)
+
+
+if __name__ == "__main__":
+    unittest.main()

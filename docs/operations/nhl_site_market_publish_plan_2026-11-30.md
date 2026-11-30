@@ -1,6 +1,7 @@
 # Plan: current NHL market rows on the site (P2.69, 2026-11-30)
 
-Status: **PROPOSED. Step 0 live 2026-11-30 (`6c24c0fc`); step 1 applied 2026-11-30 (empty table); nothing else built.** Operator 2026-11-30: "Plan the full fix".
+Status: **PROPOSED. Step 0 live 2026-11-30 (`6c24c0fc`); step 1 applied 2026-11-30 (empty table); step 2 script
+written and dry-run; not wired in.** Operator 2026-11-30: "Plan the full fix".
 
 ## Facts (checked 2026-11-30)
 
@@ -73,6 +74,25 @@ Static tests: `backend/nhl/tests/test_site_market_lines_migration.py`. Applied i
 2026-11-30; the operator's verify run and a second one through the read-only research login show all nine
 rows true. The table is empty. The write-after-start refusal is not yet exercised (step 2).
 
+## Step 2 result (2026-11-30, dry run only; no row written)
+
+`backend/nhl/scripts/publish_nhl_site_market_lines.py` (dry run unless `--write`), tests in
+`backend/nhl/tests/test_publish_nhl_site_market_lines.py`.
+
+- Reused: `input_watch._candidates` and `_market`, `load_retained_quotes`, `best_prices`,
+  `production_sog_identity`. `load_evidence` was not used as planned: it stamps quotes at the prediction's
+  cutoff, before the run's own odds capture. The watch's version uses quotes up to now; same market rule.
+- 11-28, quotes cut at the weekly evaluation's time: SOG 502 of 502 and Points 622 of 622 lines match, with the
+  same market P(Over) on every one. At the run's real time: 1,254 rows on 13 games (newer odds, more lines).
+- 11-30 11:30 run: 469 rows on 5 games, the input watch's own count. Largest gap 20.4 points, its largest pick.
+- Best prices come only from the game's newest observation and skip placeholder pairs. 27 of 469 rows have one
+  side priced.
+- Long Overs look better than they are: 27 of 469 rows on 11-30 have a best price 15%+ above the market's
+  number, all on Points 1.5/2.5 or SOG 2.5/3.5, none on SOG 1.5 or Points 0.5 (11-28: 72 of 1,254, one on SOG
+  1.5). The proportional no-vig method overstates longshots.
+- A slate where no book quotes both sides made `input_watch._market` fail; it now returns no market.
+- Not yet tested: a real write, and the database refusing a started game.
+
 ## Checks that must pass before step 5
 
 - The published SOG and Points market P(Over) match the weekly evaluation's for the same slate.
@@ -87,3 +107,4 @@ rows true. The table is empty. The write-after-start refusal is not yet exercise
 3. **Sides:** Overs only (as now), or both sides.
 4. **Edges shown:** all, or capped with a "check news" mark above a size to be chosen. A rule on what members
    see only; no model change.
+5. **Lines shown:** SOG 1.5 and 2.5 and Points 0.5 only (recommended, given the longshot result), or all lines.

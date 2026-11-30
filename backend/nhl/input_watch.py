@@ -202,7 +202,7 @@ def _market(quotes: list[dict[str, Any]]) -> pd.DataFrame:
     q["is_selected"] = q.quote_side.eq(q.selected_side)
     wide = q.pivot_table(index=["candidate_key", "sportsbook_key"], columns="is_selected",
                          values=["imp", "american_price"], aggfunc="first").dropna()
-    if wide.empty:
+    if wide.empty or wide.columns.get_level_values(1).nunique() < 2:   # no book quoted both sides
         return pd.DataFrame(columns=["candidate_key", "market_p", "books", "selected_price"])
     wide.columns = [f"{a}_{'sel' if b else 'opp'}" for a, b in wide.columns]
     # Exchange placeholder pairs (P2.61) are a side not offered, not a price.
