@@ -3531,8 +3531,12 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   skip-worktree flag, so they never reach GitHub. SOG is empty because its rows come from the database
   (2026-27 games) and match no March market line. Points rows come from the CSV itself, so March shows
   as today. For today's date the page applies no `game_date` check.
-- Also: `/nhl/exports/odds_history/<date>/` returns 500 for past dates (11-20, 11-28); cause not checked.
+- Also: `/nhl/exports/odds_history/<date>/` returns 500 for past dates (11-20, 11-28).
   Not caused by the frontend move or the 11-30 push.
+- Plan (proposed 2026-11-30): `docs/operations/nhl_site_market_publish_plan_2026-11-30.md`. Found while planning: `/api/nhl/sog`
+  returns at most 200 players and the page asks once, so 11-30 lost MTL at UTA; Points market
+  probabilities in the CSV are not no-vig.
+- Likely cause of the history 500: the folder is git-ignored, so the host does not have it.
 - Options: (a) page guard: apply the `game_date` check to today too, so old rows never show (frontend
   only; SOG and Points stay empty); (b) publish current rows for the API to read (database or storage),
   a design of its own. Committing the CSVs daily would trigger a paid API rebuild each time.
