@@ -3520,6 +3520,16 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     them the same way as Utah (boxscores for 469 games), if the operator
     wants.
 
+### P2.70 Saves predictions are stored with the line times ten (defect, found 2026-11-30)
+
+- Status: **OPEN; cause confirmed, not fixed.** The site's Saves list is empty because `/api/nhl/saves` reads lines 18.5
+  to 23.5 and `nhl.predictions` holds 185 to 305 for `goalie_saves`.
+- Cause: `load_nhl_predictions_generic.parse_line_from_p_over_col` takes `float("18_5")`, and Python reads the
+  underscore as a digit separator (185.0). Columns named `p_over_18_5` began in February 2026: 4,537 of
+  4,732 February rows, nearly all of March, and every row since April are affected. The run's own CSVs are right.
+- Open: fix the parser (new rows), decide how the API reads the affected rows (for example line >= 100 divided by
+  ten), and whether to correct stored rows. Not checked: whether any other reader uses the stored Saves lines.
+
 ### P2.69 Public NHL page reads market CSVs last committed 2026-03-07 (defect, found 2026-11-30)
 
 - Status: **OPEN.** Operator screenshot of `/nhl/predictions` on 11-30: "Top SOG Model Edges" empty,
