@@ -3540,6 +3540,8 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
 - Plan (proposed 2026-11-30): `docs/operations/nhl_site_market_publish_plan_2026-11-30.md`. Found while planning: `/api/nhl/sog`
   returns at most 200 players and the page asks once, so 11-30 lost MTL at UTA; Points market
   probabilities in the CSV are not no-vig.
+- Step 1 SQL written 2026-11-30 (operator "Yes, start step 1"), not applied:
+  `backend/nhl/sql/migrations/20261130_site_market_lines{,_verify,_rollback}.sql`.
 - Likely cause of the history 500: the folder is git-ignored, so the host does not have it.
 - Options: (a) page guard: apply the `game_date` check to today too, so old rows never show (frontend
   only; SOG and Points stay empty); (b) publish current rows for the API to read (database or storage),
