@@ -3522,7 +3522,7 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
 
 ### P2.70 Saves predictions are stored with the line times ten (defect, found 2026-11-30)
 
-- Status: **FIXED IN CODE 2026-11-30 (operator "Yes, fix Saves first"), not pushed; first natural load with the fixed
+- Status: **FIXED IN CODE 2026-11-30 (operator "Yes, fix Saves first"), API live the same day (`45370ef0`); first natural load with the fixed
   loader is the 12-01 5:45 run.** The site's Saves list is empty because `/api/nhl/saves` reads lines 18.5
   to 23.5 and `nhl.predictions` holds 185 to 305 for `goalie_saves`.
 - Cause: `load_nhl_predictions_generic.parse_line_from_p_over_col` takes `float("18_5")`, and Python reads the
@@ -3565,8 +3565,7 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
 - Step 3 (2026-11-30): first rows written and read back, started-game writes refused, lane `site_market_lines`
   wired into the daily run. Open: watch the first scheduled slate (12-01), then steps 4 and 5.
 - Steps 4 and 5 (2026-11-30): endpoint `/api/nhl/market-lines` and the page change live (`c20452b1`); operator page check done; a manual daily run
-  published 516 rows. Open: first scheduled publish (12-01), pushing the
-  `watch_note` endpoint and page, removing the old static files.
+  published 516 rows. Open: first scheduled publish (12-01), removing the old static files.
 - Likely cause of the history 500: the folder is git-ignored, so the host does not have it.
 - Options: (a) page guard: apply the `game_date` check to today too, so old rows never show (frontend
   only; SOG and Points stay empty); (b) publish current rows for the API to read (database or storage),

@@ -126,8 +126,9 @@ rows true. The table is empty. The write-after-start refusal is not yet exercise
   input watch reason, one per row: a Points 0.5 play the watch says to skip, an unexplained gap (same lane and
   side), or a role change the model is behind, ahead of or mixed on. The page shows it, plus "Thin market" for one
   or two books. On the 14:37 rows 10 of the 20 listed plays carry a watch reason (3 of them skips). Today's
-  rows were republished with it through the operations login. The endpoint and page are committed, not pushed.
-- Open: Saves empty (P2.70).
+  rows were republished with it through the operations login. The endpoint and page are live
+  (`45370ef0`, 14:52 PT).
+- Saves list fixed the same day (P2.70).
 - Order: API and page in one push; until the API is live the page shows "Market lines could not be loaded."
 
 ## Checks that must pass before step 5
