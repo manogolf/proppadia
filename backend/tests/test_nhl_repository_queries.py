@@ -43,6 +43,15 @@ class TestNhlRepositoryQueries(unittest.TestCase):
         self.assertEqual(params, ("2025-11-20", "2025-11-20", 10, 5))
 
     @patch("backend.domains.nhl.repository.queries.pg_fetchall")
+    def test_fetch_saves_reads_lines_stored_ten_times_too_large(self, mock_fetchall):
+        mock_fetchall.return_value = []
+        fetch_saves("2026-11-30", limit=10, offset=5)
+        sql, params = mock_fetchall.call_args.args
+        self.assertEqual(params, ("2026-11-30",) * 4 + (10, 5))
+        self.assertEqual(sql.count("%s"), len(params))
+        self.assertIn("p.line / 10", sql)
+
+    @patch("backend.domains.nhl.repository.queries.pg_fetchall")
     def test_fetch_saves_db_error(self, mock_fetchall):
         mock_fetchall.side_effect = ValueError("bad query")
         out = fetch_saves("2025-11-20", limit=10, offset=0)

@@ -3522,13 +3522,21 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
 
 ### P2.70 Saves predictions are stored with the line times ten (defect, found 2026-11-30)
 
-- Status: **OPEN; cause confirmed, not fixed.** The site's Saves list is empty because `/api/nhl/saves` reads lines 18.5
+- Status: **FIXED IN CODE 2026-11-30 (operator "Yes, fix Saves first"), not pushed; first natural load with the fixed
+  loader is the 12-01 5:45 run.** The site's Saves list is empty because `/api/nhl/saves` reads lines 18.5
   to 23.5 and `nhl.predictions` holds 185 to 305 for `goalie_saves`.
 - Cause: `load_nhl_predictions_generic.parse_line_from_p_over_col` takes `float("18_5")`, and Python reads the
   underscore as a digit separator (185.0). Columns named `p_over_18_5` began in February 2026: 4,537 of
   4,732 February rows, nearly all of March, and every row since April are affected. The run's own CSVs are right.
-- Open: fix the parser (new rows), decide how the API reads the affected rows (for example line >= 100 divided by
-  ten), and whether to correct stored rows. Not checked: whether any other reader uses the stored Saves lines.
+- Fix: the loader reads the underscore as the decimal point (`parse_line_from_p_over_col`). The API divides stored Saves
+  lines of 100 or more by ten when reading (`/saves`, `/props/today` and the player profile) and `/saves` takes the latest
+  row per goalie, game and line. Stored rows are not rewritten.
+- Other readers checked: `cli.py` only counts rows; the SOG scripts filter to shots on goal; the player profile used the
+  wrong line when picking and grading recent Saves props and is covered by the API fix. The season-2025 market archive
+  script (`build_nhl_season_2025_player_prop_market_archive_canonical_index.py`) read 2025-26 rows including February to
+  April; not reviewed. Graded Saves results come from the run's CSVs, which are right.
+- Checked read-only: 11-30 gives 26 goalies, matching the latest run's CSV on every shared goalie and line;
+  11-28, 2026-03-05 and 2026-01-10 also read correctly. `/saves` still offers 18.5 to 23.5 only (the model scores to 30.5).
 
 ### P2.69 Public NHL page reads market CSVs last committed 2026-03-07 (defect, found 2026-11-30)
 

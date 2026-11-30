@@ -8,6 +8,10 @@ from backend.shared.db import pg_fetchall, pg_fetchone
 from .prop_repository import ensure_user_props_table
 
 
+# Saves lines stored from February to 2026-11-30 are ten times too large (NHL Backlog P2.70).
+_LINE_SQL = "CASE WHEN p.prop = 'goalie_saves' AND p.line >= 100 THEN p.line / 10 ELSE p.line END"
+
+
 def _resolve_target_date(date: Optional[str]):
     if date:
         try:
@@ -51,9 +55,9 @@ def fetch_props_today(date: Optional[str], limit: int, offset: int) -> Dict[str,
     if err:
         return {"ok": False, "error": err}
 
-    sql = """
+    sql = f"""
         SELECT
-            p.prediction_id, p.player_id, p.game_id, p.prop, p.line, p.p_over,
+            p.prediction_id, p.player_id, p.game_id, p.prop, ({_LINE_SQL})::numeric(4,1) AS line, p.p_over,
             p.model_version, p.created_at
         FROM nhl.predictions p
         JOIN nhl.games g ON g.game_id = p.game_id
@@ -155,16 +159,20 @@ def fetch_market_lines(date: Optional[str]) -> Dict[str, Any]:
 
 
 def fetch_saves(date: Optional[str], limit: int, offset: int):
-    sql = """
+    # The latest prediction per goalie, game and line.
+    sql = f"""
     WITH base AS (
-      SELECT
+      SELECT DISTINCT ON (p.player_id, p.game_id, ({_LINE_SQL}))
         p.player_id,
         p.game_id,
-        p.line,
+        ({_LINE_SQL}) AS line,
         p.p_over
       FROM nhl.predictions p
+      JOIN nhl.games g0 ON g0.game_id = p.game_id
       WHERE p.prop = 'goalie_saves'
-        AND p.line IN (18.5, 19.5, 20.5, 21.5, 22.5, 23.5)
+        AND (%s::date IS NULL OR g0.game_date = %s::date)
+        AND ({_LINE_SQL}) IN (18.5, 19.5, 20.5, 21.5, 22.5, 23.5)
+      ORDER BY p.player_id, p.game_id, ({_LINE_SQL}), p.updated_at DESC NULLS LAST
     ),
     joined AS (
       SELECT
@@ -209,7 +217,7 @@ def fetch_saves(date: Optional[str], limit: int, offset: int):
     LIMIT %s OFFSET %s;
     """
     try:
-        return pg_fetchall(sql, (date, date, limit, offset))
+        return pg_fetchall(sql, (date, date, date, date, limit, offset))
     except Exception as e:
         return {"ok": False, "error": f"{type(e).__name__}: {e}"}
 
@@ -513,14 +521,14 @@ def fetch_player_profile(player_id: int) -> Dict[str, Any]:
         LIMIT 1
     """
 
-    recent_props_sql = """
+    recent_props_sql = f"""
         WITH pred_base AS (
           SELECT
             p.player_id,
             p.game_id,
             g.game_date,
             p.prop AS prop_type,
-            p.line::float8 AS prop_value,
+            ({_LINE_SQL})::float8 AS prop_value,
             p.p_over::float8 AS confidence_score,
             ROW_NUMBER() OVER (
               PARTITION BY p.player_id, p.game_id, p.prop

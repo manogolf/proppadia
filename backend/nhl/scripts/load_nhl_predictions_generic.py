@@ -204,11 +204,12 @@ def is_wide_saves(cols: List[str]) -> bool:
 
 
 def parse_line_from_p_over_col(col: str) -> Optional[float]:
-    # examples: p_over_24.5, p_over_18.5
+    # examples: p_over_24.5, p_over_18_5. The underscore is the decimal point: float("18_5")
+    # is 185.0 in Python, which stored Saves lines ten times too large (NHL Backlog P2.70).
     if not col.startswith("p_over_"):
         return None
     suffix = col[len("p_over_") :].strip()
-    return _to_float(suffix)
+    return _to_float(suffix.replace("_", "."))
 
 
 def main() -> None:
