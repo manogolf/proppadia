@@ -2182,6 +2182,24 @@ consumers keep full verification. Open items:
   Purpose: classify 2025 March-July starts as regular or irregular and enlarge the 2025
   sample for criterion 2 (2025 alone -2.9 [-7.0, 1.4]). The 2025 closing strikeout-line
   resume moves behind it (same-start check: closing and midday grade the same).
+  - Run 2026-11-30 (scheduled task, 09:00 local): balance 12,054 -> 1,502. Pulled 2025-03-27..06-21
+    complete (87 dates; 1,171 event calls, 10,500 credits for odds): 1,050 games with outs lines (mean
+    6.4 books over those; 1,033 with 2+ books), 103 saved with no outs lines at first pitch minus
+    60 minutes (2025-03 8, 2025-04 32, 2025-05 40, 2025-06 23; 0 credits), 18 HTTP 404 (0 credits). Stopped at the floor.
+    Final line: `MLB_ODDSAPI_HISTORICAL_PROPS={"calls": 1170, "remaining": 1502, "stopped":
+    "CREDIT_FLOOR remaining=1502 floor=1500", "markets": "pitcher_outs", "snapshot": "close"}`
+    (after a one-game check call that is not in its count).
+  - Output differs from the command above: the fetcher skips a game by `<event id>__close.json`
+    whatever markets that file holds, so the planned command would have skipped the 460 games of
+    2025-03-27..05-01 already saved with strikeouts only, and outs files there would have made the
+    strikeout resume skip 2025-05-01 onward. Outs therefore went to
+    `backend/mlb/data/external/oddsapi_historical/player_props_pitcher_outs/` with the existing
+    `--out-root` option (same layout, git-ignored). The outs build must read that root. The fetcher
+    itself is unchanged; open: make the skip market-aware, and until then give each separately
+    pulled market its own root (also the 2024 outs pull).
+  - Resume on or after the 2026-12-01 reset (2025-06-22..07-31, about 500 games, about 5,000
+    credits; choose the floor for NHL's month; 404 games are asked again at no credit cost):
+    `./bin/python backend/mlb/scripts/acquire_mlb_oddsapi_historical_player_props.py --start 2025-06-22 --end 2025-07-31 --markets pitcher_outs --snapshot close --credit-floor 30000 --out-root backend/mlb/data/external/oddsapi_historical/player_props_pitcher_outs`
 - Pitcher outs, data before the build, 2026-11-21 (operator: "move to next in the plan").
   - Target: `backend/mlb/scripts/research_mlb_pitcher_outs_target.py` counts starter outs per
     half-inning from `outs_when_up` (outs on the bases count). Against box scores (Retrosheet
