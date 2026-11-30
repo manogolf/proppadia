@@ -3522,8 +3522,8 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
 
 ### P2.68 SOG: players who changed teams and last season's shot rate (research, pre-registered 2026-11-30)
 
-- Status: **PRE-REGISTERED 2026-11-30; not yet run.** Rules below were written before any result was
-  looked at. Operator 2026-11-30: "Yes, run it", after Valeri Nichushkin (COL to CBJ) SOG 1.5: model
+- Status: **RUN 2026-11-30; Part 1 FAILED, Part 2 PASSED: a lead only, no flag.** Rules below were
+  written before any result was looked at (commit 1f086103). Operator 2026-11-30: "Yes, run it", after Valeri Nichushkin (COL to CBJ) SOG 1.5: model
   58.5% Over, 51.4% with last season's rate (7.63 per 60) set to this season's (5.25), market midpoint
   51.5%. He has been seen already, so every result is also reported without him.
 - No earlier test found (backlog, docs, git log). Reused: the weekly evaluation's graded rows and
@@ -3545,6 +3545,24 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   changers more than it overstates other players with the same rate drop.
 - Use: both passing makes a watch-only flag worth proposing; one passing is reported as a lead only.
   No model change or calibration. GAP and TEAM are the only cuts; no threshold is tuned on results.
+- Results (`backend/nhl/scripts/research_nhl_sog_team_changers.py`, read-only, prints only; 8,697
+  two-sided graded rows on 33 slates, 8,059 qualifying):
+  - Part 1, key group (CHANGER HIGH, SOG 1.5, model 5+ above the market): 33 rows, 10 players; Over hit
+    66.7%, model 68.6%, market 59.2%; log loss -11.1 (SE 26.5, z -0.42, model slightly ahead). Without
+    Nichushkin 27 rows, 9 players: 70.4% / 70.8% / 61.3%, -16.8 (SE 31.2). V1 19 rows +9.7 (SE 46.3),
+    V2 14 rows -39.3 (SE 31.0). STAYER HIGH 5+ above: 176 rows, 58.0% / 66.3% / 57.1%, +0.8 (SE 15.1).
+  - All CHANGER HIGH rows at 1.5: 200 rows, Over hit 55.0%, model 52.3%, market 52.4%, +4.4 (SE 7.8).
+    At 2.5, key group 19 rows +26.6 (SE 34.9); at 3.5, 7 rows. None passes.
+  - Part 2 (2025-26; 46,968 training rows, 36,839 test rows): actual/expected shots, CHANGER HIGH
+    0.972 (SE 0.020, 1,639 rows, 79 players), STAYER HIGH 1.067 (SE 0.012); difference -0.095 (SE 0.024,
+    z -4.02). NEAR -0.006 (z -0.31), LOW -0.050 (z -1.54). Passes as written.
+  - Caveats: in 2025-26 the changers were 3% low and the stayers 7% high, against about 3% high
+    overall, so most of the gap is stayers shooting more than expected. Changers average fewer shots
+    (1.24 vs 1.66) and lower-volume players may be a cause; not controlled for. Part 2 has no market,
+    and the market may already price it. CHANGER LOW at 1.5 had the market ahead (+24.8, z +2.02, 129
+    rows), not a pre-registered group and one of many shown, so not evidence.
+  - Conclusion: not a reason to skip or fade these plays. Recheck Part 1 when the key group has about
+    100 rows.
 
 ### P2.67 Within-season role changes for players with no full last season (research, pre-registered 2026-11-28)
 
