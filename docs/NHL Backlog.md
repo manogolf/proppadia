@@ -3561,6 +3561,17 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     leaned on a card more informative than the one it gets live; that fits its being worse than V2. Alternative not excluded: the first 3 minutes rank is noisier,
     so part of the growth is signal. Corrects P2.44's and P2.60's "the starting card is the largest SOG input" and the P2.75 upper bound. What is left pregame is
     about 0.5 to 1. `SOG_CARD_TOT` RETIRED after slate 2026-12-01 (operator "Yes, retire it"; `ARM_LAST_SLATE`); the 11-24 deployment, line-rate and totals tests that include the card carry the same flaw.
+- Short-NHL-stint recheck (P2.33, due month end), 2026-12-01 (operator "run"). Scratch `tmp/roi/{stint,stint2}.py`; prior-season NHL games 1-50 by group; V2 and MR
+  (P2.74) rebuilt predictions, 10-01..11-30, and 2025-26 out of sample.
+  - Projection: V2 runs high on these players when it projects 1.8-2.5 shots: 2026 1-20 games 0.85 (0.10, 89 rows, 9 players), 21-50 0.87 (0.04, 126 rows, 10 players),
+    51+ 1.00; 2025-26 0.90 (0.06), 0.96 (0.03), 1.02. At 2.5+ the data are 12 rows (2 players) and 52 (4): 0.65 and 0.94. All projections 1.02 and 0.99.
+    The shadow changes nothing here (0.85 / 0.87). Rookies 1.00. New slates from 11-03: 21-50 at 1.8-2.5 0.80 (0.08).
+  - Market, not only the model (best of all books, 1 pm): at 2.5 the Over lost and the Under won in both seasons. 1-50 games: 2026 Over -17.9 (6.7 by player,
+    220 plays), Under +8.7 (4.1, 165); 2025-26 Over -28.0 (5.8, 231), Under +17.5 (4.2, 218). Won minus market -6.8 / +7.2 and -11.7 / +11.9 points. Four books 2026:
+    Over -22.7 (6.9), Under +7.1 (4.2). Negative for the Over and positive for the Under in every month of both seasons (8 of 8). Without the group's three
+    best Under players +3.5 (2026) and +11.5 (2025-26). 22 and 15 players, so a few names carry much of it. SOG 1.5: Over -2.9 / -6.8, Under +1.6 / -0.2: nothing. 51+ games: none.
+  - Reading: the best-supported price-side SOG lead found in this review, found after about 40 cuts, so prospective only. Proposed, not applied: (a) paper-track
+    SOG 2.5 Under for players with 1-50 last-season games from 12-02; (b) removal rule for their 2.5 Overs, tested on the same new slates. Review 12-31.
 
 ### P2.75 SOG bundle: memory and role + game lines + PP unit (pre-registered 2026-12-01)
 
