@@ -150,6 +150,8 @@ def samples() -> dict:
     """Ledger (L) and season replay (R): (orders frame, order rows, scored fill events)."""
     o = replay.outcomes(NOVIG)
     g0 = pd.concat([pd.read_csv(f) for f in sorted(LEDGER.glob("slate_date=*/graded.csv"))], ignore_index=True)
+    if "margin" in g0:   # 2-point orders from 2026-12-01 are a separate ledger; the study is the 1-point one
+        g0 = g0[pd.to_numeric(g0.margin).fillna(0.01).eq(0.01)]
     t_all = replay.taker_trades(NOVIG, set(o.outcome_id) | set(g0.outcome_id))
     t = t_all[t_all.outcome_id.isin(set(o.outcome_id))]
     fair = Fair(t, o)

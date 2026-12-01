@@ -13,13 +13,16 @@ Rules (the season replay, ``research_nhl_novig_paper_maker.py``, chose margin 1 
   2026-11-23: dust orders such as a 15-cent bid set the best price on 40 of 162 markets and moved
   fair up to 20 points). Skipped when either side has no bid or the gap between the two prices is
   wider than ``MAX_SPREAD``.
-- Orders: buy Over at fair - ``MARGIN`` and buy Under at (1 - fair) - ``MARGIN``, rounded down to
+- Orders: for each margin in ``MARGINS`` (1 point; 2 points from 2026-12-01), buy Over at fair - margin
+  and buy Under at (1 - fair) - margin, rounded down to
   Novig's price grid, ``CONTRACTS`` contracts each (a contract pays 1 cent), resting from the
   capture until puck drop (the API's post-only order with a time-to-live does the same).
 - Fill (``fill``): a taker who bought the other side at a price above 1 - our price would have hit
   our better bid first; equal price is behind the queue. Fills are a floor.
 - Settlement: ``GET /v3/history/markets/{id}`` with the read-only key; WIN/LOSS only (voids are
   settled by Novig at fair value and are left unscored).
+
+The margins are separate what-if ledgers on the same markets: a taker can fill both, so never add them.
 
 Skip filter (operator 2026-11-25, "I'm a big fan of knowing what not to bet. Add the filter"; markout
 study P2.65): every order is still posted to the paper ledger, and ``skip_reason`` marks the ones a live
@@ -47,14 +50,15 @@ import numpy as np
 import pandas as pd
 
 LANES = {"POINTS": {0.5}, "SHOTS_ON_GOAL": {1.5, 2.5}, "SAVES": None, "PLAYER_GOALS": {0.5}}   # None = every strike
-MARGIN = 0.01
+MARGIN = 0.01                 # first margin; ledger rows written before the margin column are this one
+MARGINS = (MARGIN, 0.02)      # 0.02 added 2026-12-01 (operator: "yes, add a 2 point margin")
 CONTRACTS = 1000          # $10 payout per order
 MAX_SPREAD = 0.06
 MIN_LEVEL_USD = 1.0      # ignore price levels that cost less than this to buy (book qty is in contracts)
 POST_WINDOW_HOURS = (1.0, 6.0)
 ORDER_FIELDS = ["slate_date", "posted_at_utc", "observation", "event_id", "starts_ts", "market_id", "description",
                 "market_type", "strike", "outcome_id", "side", "best_bid_over", "best_bid_under", "fair_over",
-                "maker_price", "american", "contracts", "payout_usd", "watch_run", "skip_reason"]
+                "margin", "maker_price", "american", "contracts", "payout_usd", "watch_run", "skip_reason"]
 SKIP_UNEXPLAINED, SKIP_ROLE_DOWN_OVER = "unexplained gap", "role down Over"
 
 
@@ -118,7 +122,7 @@ def build_orders(books: pd.DataFrame, events: list[dict], *, slate_date: str, po
             continue
         fair = (bid_over + 1 - bid_under) / 2
         first = g.iloc[0]
-        for side, p in (("Over", fair - MARGIN), ("Under", 1 - fair - MARGIN)):
+        for margin, side, p in ((m, sd, (fair if sd == "Over" else 1 - fair) - m) for m in MARGINS for sd in ("Over", "Under")):
             price = grid_floor(p)
             if not 0.02 <= price <= 0.98:
                 continue
@@ -126,7 +130,7 @@ def build_orders(books: pd.DataFrame, events: list[dict], *, slate_date: str, po
                          "observation": observation, "event_id": first.event_id, "starts_ts": int(first.starts_ts),
                          "market_id": market_id, "description": first.description, "market_type": first.market_type,
                          "strike": first.strike, "outcome_id": ids[side], "side": side, "best_bid_over": bid_over,
-                         "best_bid_under": bid_under, "fair_over": round(fair, 4), "maker_price": price,
+                         "best_bid_under": bid_under, "fair_over": round(fair, 4), "margin": margin, "maker_price": price,
                          "american": american(price), "contracts": CONTRACTS, "payout_usd": CONTRACTS / 100})
     return pd.DataFrame(rows, columns=ORDER_FIELDS)
 
@@ -170,6 +174,12 @@ def skip_reasons(orders: pd.DataFrame, role: dict[str, str], unexplained: set[st
     return out
 
 
+def with_margin(d: pd.DataFrame) -> pd.DataFrame:
+    """Rows written before 2026-12-01 have no margin column: they are the 1-point orders."""
+    m = pd.to_numeric(d["margin"], errors="coerce") if "margin" in d else pd.Series(np.nan, index=d.index)
+    return d.assign(margin=m.fillna(MARGIN))
+
+
 def post(root: Path, books: pd.DataFrame, events: list[dict], *, slate_date: str, season: int,
          posted_at: datetime, observation: str) -> dict:
     """Append this capture's paper orders to the slate's ``orders.csv``; a market is posted once."""
@@ -185,7 +195,7 @@ def post(root: Path, books: pd.DataFrame, events: list[dict], *, slate_date: str
         skipped = int(orders.skip_reason.ne("").sum())
         folder.mkdir(parents=True, exist_ok=True)
         if path.is_file():   # rewrite so an older file gains any new columns
-            orders = pd.concat([pd.read_csv(path, keep_default_na=False), orders], ignore_index=True)
+            orders = with_margin(pd.concat([pd.read_csv(path, keep_default_na=False), orders], ignore_index=True))
         orders.to_csv(path, index=False)
     posted = orders[~orders.market_id.isin(already)] if len(orders) else orders
     return {"orders_posted": int(len(posted)), "markets_posted": int(posted.market_id.nunique()) if len(posted) else 0,
@@ -252,7 +262,7 @@ def summary(root: Path) -> pd.DataFrame:
     if not files:
         return pd.DataFrame()
     g = pd.concat([pd.read_csv(f) for f in files], ignore_index=True)
-    g = g[g.status.map(settled_value).notna()]
+    g = with_margin(g[g.status.map(settled_value).notna()])
     g["line"] = np.where(g.market_type == "SAVES", "SAVES", g.market_type + " " + g.strike.astype(str))
     def s(x):
         f = x[x.filled_contracts > 0]
@@ -265,15 +275,16 @@ def summary(root: Path) -> pd.DataFrame:
     flagged = g.watch_run.fillna("").astype(str).ne("") if "watch_run" in g else pd.Series(False, index=g.index)
     sets = [("all", g), ("kept", g[flagged & reason.eq("")]), ("skipped", g[flagged & reason.ne("")])]
     parts = []
-    for name, x in sets:
+    for margin, name, x in ((m, n, x[x.margin.eq(m)]) for m in MARGINS for n, x in sets):   # never pooled across margins
         if x.empty:
             continue
         parts += [x.groupby(["line", "side"]).apply(s).reset_index(),
                   x.groupby("line").apply(s).reset_index().assign(side="both"),
                   pd.DataFrame([s(x)]).assign(line="ALL", side="both")]
-        parts[-3:] = [p.assign(orders_set=name) for p in parts[-3:]]
+        parts[-3:] = [p.assign(margin=margin, orders_set=name) for p in parts[-3:]]
     out = pd.concat(parts, ignore_index=True)
-    out = out[["orders_set"] + [c for c in out.columns if c != "orders_set"]]
+    lead = ["margin", "orders_set"]
+    out = out[lead + [c for c in out.columns if c not in lead]]
     out.to_csv(root / "paper_maker" / "summary.csv", index=False)
     return out
 
@@ -305,8 +316,9 @@ def grade_pending(root: Path, get_market) -> list[dict]:
             continue
         graded = grade_orders(orders, trades, settled)
         graded.to_csv(folder / "graded.csv", index=False)
-        done.append({"slate_date": slate, "orders": len(graded), "filled": int((graded.filled_contracts > 0).sum()),
-                     "profit_usd": round(float(graded.profit_usd.sum()), 2)})
+        for margin, x in with_margin(graded).groupby("margin"):
+            done.append({"slate_date": slate, "margin": margin, "orders": len(x), "filled": int((x.filled_contracts > 0).sum()),
+                         "profit_usd": round(float(x.profit_usd.sum()), 2)})
     if done:
         summary(root)
     return done

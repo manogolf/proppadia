@@ -32,6 +32,9 @@ class PaperMakerTest(unittest.TestCase):
         events = [{"eventId": "e1", "startsTs": START}, {"eventId": "e2", "startsTs": START + 5 * H}]   # e2 is 8h out
         o = pm.build_orders(pd.DataFrame(rows), events, slate_date="2026-11-23", posted_at=NOW, observation="obs", already=set())
         self.assertEqual(set(o.market_id), {"m1"})        # wide spread, unmodelled type, too early, other strike: skipped
+        self.assertEqual(sorted(zip(o.margin, o.side, o.maker_price)), [(0.01, "Over", 0.47), (0.01, "Under", 0.51),
+                                                                        (0.02, "Over", 0.46), (0.02, "Under", 0.50)])
+        o = o[o.margin.eq(0.01)]
         over, under = o.set_index("side").loc["Over"], o.set_index("side").loc["Under"]
         self.assertAlmostEqual(over.fair_over, 0.48)       # (0.46 + 1 - 0.50) / 2
         self.assertEqual((over.maker_price, under.maker_price), (0.47, 0.51))
@@ -43,7 +46,7 @@ class PaperMakerTest(unittest.TestCase):
         o = pm.build_orders(pd.DataFrame(rows), [{"eventId": "e1", "startsTs": START}], slate_date="2026-11-27",
                             posted_at=NOW, observation="obs", already=set())
         self.assertEqual(set(o.market_id), {"g05"})       # strikes come from the API as text
-        self.assertEqual(len(o), 2)
+        self.assertEqual(len(o), 2 * len(pm.MARGINS))
 
     def test_price_levels_under_a_dollar_are_ignored(self):
         rows = book() + [dict(book()[1], price=0.505, qty=30, level=0)]   # 15-cent Under bid above the real 0.50
@@ -56,7 +59,7 @@ class PaperMakerTest(unittest.TestCase):
         rows = [dict(r, price=str(r["price"]), qty=str(r["qty"])) for r in book()]   # as the live API sends them
         o = pm.build_orders(pd.DataFrame(rows), [{"eventId": "e1", "startsTs": START}], slate_date="2026-11-23",
                             posted_at=NOW, observation="obs", already=set())
-        self.assertEqual((len(o), o.best_bid_under.iloc[0]), (2, 0.50))
+        self.assertEqual((len(o), o.best_bid_under.iloc[0]), (4, 0.50))
 
     def test_post_appends_and_never_reposts_a_market(self):
         with tempfile.TemporaryDirectory(dir="tmp") as d:
@@ -65,7 +68,7 @@ class PaperMakerTest(unittest.TestCase):
             first = pm.post(root, pd.DataFrame(book()), [{"eventId": "e1", "startsTs": START}], **kw)
             again = pm.post(root, pd.DataFrame(book()), [{"eventId": "e1", "startsTs": START}], **kw)
             orders = pd.read_csv(root / "paper_maker/season=2026/slate_date=2026-11-23/orders.csv")
-        self.assertEqual((first["orders_posted"], again["orders_posted"], len(orders)), (2, 0, 2))
+        self.assertEqual((first["orders_posted"], again["orders_posted"], len(orders)), (4, 0, 4))
 
     def test_skip_filter_marks_unexplained_gaps_and_role_down_sog_overs_from_the_latest_watch(self):
         import json
@@ -110,6 +113,28 @@ class PaperMakerTest(unittest.TestCase):
         self.assertEqual((tot.loc["kept", "orders"], tot.loc["kept", "profit_usd"]), (1, 5.0))   # no watch run: neither set
         self.assertEqual((tot.loc["skipped", "orders"], tot.loc["skipped", "profit_usd"]), (1, -5.0))
 
+    def test_rows_without_a_margin_are_the_one_point_ledger_and_margins_are_never_pooled(self):
+        with tempfile.TemporaryDirectory(dir="tmp") as d:
+            root = Path(d).resolve()
+            base = dict(market_type="POINTS", strike=0.5, side="Over", status="WIN", filled_contracts=1000, stake_usd=5.0,
+                        watch_run="r", skip_reason="")
+            for day, rows in (("2026-11-30", [dict(base, profit_usd=1.0)]),
+                              ("2026-12-02", [dict(base, margin=0.01, profit_usd=2.0), dict(base, margin=0.02, profit_usd=7.0)])):
+                folder = root / f"paper_maker/season=2026/slate_date={day}"
+                folder.mkdir(parents=True)
+                pd.DataFrame([dict(r, slate_date=day) for r in rows]).to_csv(folder / "graded.csv", index=False)
+            out = pm.summary(root)
+            # an older orders.csv without the column gains it when a later capture appends
+            folder = root / "paper_maker/season=2026/slate_date=2026-11-23"
+            folder.mkdir(parents=True)
+            pd.DataFrame([dict(market_id="old", side="Over", maker_price=0.4)]).to_csv(folder / "orders.csv", index=False)
+            pm.post(root, pd.DataFrame(book()), [{"eventId": "e1", "startsTs": START}], slate_date="2026-11-23",
+                    season=2026, posted_at=NOW, observation="obs")
+            orders = pd.read_csv(folder / "orders.csv")
+        tot = out[out.line.eq("ALL") & out.orders_set.eq("all")].set_index("margin").profit_usd.to_dict()
+        self.assertEqual(tot, {0.01: 3.0, 0.02: 7.0})
+        self.assertEqual(orders.margin.tolist(), [0.01, 0.01, 0.01, 0.02, 0.02])
+
     def test_grade_fills_from_takers_on_the_other_side_and_settles(self):
         o = pm.build_orders(pd.DataFrame(book()), [{"eventId": "e1", "startsTs": START}], slate_date="2026-11-23",
                             posted_at=NOW, observation="obs", already=set())
@@ -118,7 +143,7 @@ class PaperMakerTest(unittest.TestCase):
                                "ts": [post_ms - H, post_ms + H, post_ms + H, START + H],
                                "price": [0.60, 0.535, 0.49, 0.90], "qty": [9.0, 4.0, 3.0, 50.0]})
         # Over bid 0.47 is hit by Under takers paying more than 0.53: only the 0.535 taker inside the window (400 contracts)
-        g = pm.grade_orders(o, trades, {"m1": {"m1-o": "WIN", "m1-u": "LOSS"}}).set_index("side")
+        g = pm.grade_orders(o[o.margin.eq(0.01)], trades, {"m1": {"m1-o": "WIN", "m1-u": "LOSS"}}).set_index("side")
         self.assertEqual(g.loc["Over", "filled_contracts"], 400)
         self.assertAlmostEqual(g.loc["Over", "profit_usd"], 4.0 - 400 * 0.47 / 100)
         self.assertEqual(g.loc["Under", "filled_contracts"], 0)   # Over taker at 0.49 equals 1 - 0.51: behind the queue
@@ -128,7 +153,7 @@ class PaperMakerTest(unittest.TestCase):
                             posted_at=NOW, observation="obs", already=set())
         post_ms = int(NOW.timestamp() * 1000)
         trades = pd.DataFrame({"outcome_id": ["m1-u"], "ts": [post_ms + H], "price": [0.535], "qty": [4.0]})
-        g = pm.grade_orders(o, trades, {"m1": {"m1-o": "0.371", "m1-u": "0.629"}}).set_index("side")
+        g = pm.grade_orders(o[o.margin.eq(0.01)], trades, {"m1": {"m1-o": "0.371", "m1-u": "0.629"}}).set_index("side")
         self.assertAlmostEqual(g.loc["Over", "return_usd"], 400 * 0.371 / 100)   # 400 contracts paid 0.371 each
         self.assertAlmostEqual(g.loc["Over", "profit_usd"], 400 * (0.371 - 0.47) / 100)
         self.assertEqual(g.loc["Under", "profit_usd"], 0.0)                       # unfilled: scored, no money

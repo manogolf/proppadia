@@ -444,7 +444,8 @@ operator 2026-11-26) anytime goals (PLAYER_GOALS 0.5) markets whose game starts 
 6 hours later (each market once per slate): fair = midpoint of the two sides' best bids in the
 captured book (a book row is a resting order to buy that outcome), ignoring any price level worth
 less than $1 to buy (operator 2026-11-23, from the 2026-11-23 14:30 capture on), skipped when either
-side has no bid or the gap exceeds 6 points; one order on each side at fair minus 1 point, rounded down to
+side has no bid or the gap exceeds 6 points; one order on each side at fair minus 1 point and, for markets
+first posted after 2026-12-01 12:30 PT (operator: "yes, add a 2 point margin"), a second at fair minus 2 points, rounded down to
 Novig's price grid, 1,000 contracts ($10 payout), resting until puck drop. When a run saves the
 slate's trade file, the ledger fills each order from the takers who bought the other side at a
 price above 1 minus ours (equal price is behind the queue) between posting and puck drop, and
@@ -453,7 +454,9 @@ settled it at: 1 for a win, 0 for a loss, and for a void (player did not play) N
 value, e.g. 0.371 (operator 2026-11-24; earlier, voids were left unscored). The season replay still
 drops voids. Output under `artifacts/operational/nhl/novig/paper_maker/`:
 `season=<s>/slate_date=<d>/orders.csv`, `graded.csv`, and `summary.csv` (season to date by line and
-side). Skip filter (operator 2026-11-25, "Add the filter"): every order is still posted to the
+side). Rows carry `margin` (0.01 or 0.02; rows without it are 0.01) and `summary.csv` reports each margin apart. The two are
+separate what-if ledgers on the same markets and the same takers can fill both: never add them. Compare them on the markets that
+have both. Skip filter (operator 2026-11-25, "Add the filter"): every order is still posted to the
 paper ledger; `skip_reason` marks the ones a live maker would not post, from the latest input watch
 run at or before posting (`watch_run`): `unexplained gap` (the player has a gap the watch could not
 explain, any lane: both sides of all his markets) and `role down Over` (SOG Over orders for a
