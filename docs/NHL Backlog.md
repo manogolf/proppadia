@@ -3641,6 +3641,19 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     research measurement, not a calibration layer: nothing is applied.
   - Reading: the model can be improved toward parity with data already held, not beyond the market on this evidence. Untested: teaching a SOG model the
     market's own rate (a less noisy target than one game's shots) on 2025-26 (odds_history from 2025-10-07), tested on 2026. Needs the operator's go-ahead.
+  - What the market uses, 2026-12-01 (operator: "what is the market seeing and using ... likely not last season's price and results?"). Scratch
+    `tmp/roi/{when,cand,cand2,cand3,res,res2}.py`; research role, read-only. 4,082 priced player-games, 34 slates.
+    - Not day-of news: the morning gap to V2 correlates 0.95 with 1 pm and 0.93 with the last price; V2 is behind the morning price by as much.
+    - Gap variance predictable (out of fold): V2 inputs 43%. Added to them: opponent/team shot volume +4.5 points, longer memory +2.9, game lines (81% of
+      games) +2.6, PP unit +1.8, recent role +1.1, teammates out (real lineup, an upper bound) +0.6, shot spread +0.5, books listing 0. All 51%. Projected line
+      and PP1 (Daily Faceoff, 7 slates, 930 rows) +2.0. The other half is unexplained, persists by player (0.27) and teammate (0.27), outcome weight 0.77 (0.17).
+    - Fit on 2024-25 and 2025-26 results only (no prices), scored on 2026, Poisson x1000 against V2: +memory (10/30/80-game decayed and career rates and minutes)
+      -2.9 (1.2), +opponent -1.3 (1.1), +recent role -1.3 (1.3), all three -4.4 (1.9) = 2.7 (2.1) behind the market against V2's 7.1. Controls: V2 recipe with the
+      same settings 0.0. Log loss vs market: 1.5 +1.6 (2.0) from +4.5, 2.5 +3.7 (2.2) from +6.8. October -, November +: 709 rows +1.8, 3,373 rows -5.7 against V2.
+    - Holdout 2026-01..04, all players (24,213 rows, fit before 2026): memory -1.74 (0.41), role -1.36 (0.46), opponent +0.43 (0.39), all -1.42 (0.50).
+      So memory and role hold in both windows; opponent does not, and the live size is probably flattered (blocks chosen after seeing the 2026 gap).
+    - Weight beyond the market for the new version: 1.5 0.31, 2.5 0.05 (no SE run). Price teaching is set aside; a results-only candidate (memory + role) is
+      the next step, to pre-register with its tests. Live inputs rebuilt from corrected logs, not the run's own files: parity still to check.
 
 ### P2.72 NHL player research is thinner than MLB and partly wrong (review 2026-12-01)
 
