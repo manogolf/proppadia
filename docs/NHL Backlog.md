@@ -3545,6 +3545,22 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     and -1.5 (3.5), V2 EV 0+ +1.3 (3.2) and +1.2 (4.6). The worst Under groups in 2026 are under-26 opponents (-7.0 (3.1) at 1.5, any side), not 29+. Last
     season 29+ -8.2 (2.3) any against -6.3 to -7.9 elsewhere: no separation.
   - Reading: no removal rule, no filter. A model pass-through is not built (the opponent block failed the holdout, P2.73). Closed as a removal candidate.
+  - 29 is not a tested threshold (operator 2026-12-01: "29 was an example used one day ... from observation not testing"). Without a cutoff (scratch `sa_slope.py`),
+    over hit minus V2 per extra opponent shot allowed: 2025-26 1.5 +0.46 (0.11) points all, +0.29 (0.22) priced; 2026 -0.03 (0.17) and -0.04 (0.28). Gaps at
+    28.5 / 29 / 29.5 / 30 / 31 (priced 1.5): 2025-26 +1.8 / +1.9 / +1.9 / +0.9 / +2.1 against 0.5-1.0 elsewhere; 2026 +1.5 / +1.7 / +1.4 / +1.8 / -2.5. Not a
+    step at 29: a slope last season, nothing this season. Any use of 29 is a label only.
+
+- Why projected lineups lose the starting-card gain, 2026-12-01 (operator "Yes, look into it"). Scratch `tmp/roi/{units,card,card2}.py`. MR (P2.74) plus one card part,
+  Poisson x1000 against MR: 2025-10..12 / 2026-01..04 / 2026 to the latest shift charts.
+  - Full card -1.84 (0.55) / -1.99 (0.59) / -2.84 (0.65). Most of it is the line or pair number, which is ranked by first-period 5v5 ice time, an in-game result:
+    unit from the whole game -5.09 / -4.58 / -4.77, first period -1.39 / -1.65 / -2.04, first 6:40 -0.20 / -0.78 / -1.18, first 3 minutes -0.07 / -0.76 / -0.02.
+    The gain grows with how much of the game is seen. The "starting card" was a partly in-game card, not the coach's card at puck drop.
+  - Strictly-prior substitutes: last game's unit and PP1 -0.38 (0.41) / -0.47 (0.39) / -0.77 (0.41), last-5 -0.17 / -0.38 / -0.83, PP1 in the first 60 PP seconds
+    -0.51 (0.44) / -0.76 (0.35) / -1.35 (0.50) (also in-game, smaller), linemates -0.36 / -0.38 / -0.80.
+  - Reading: the research gain was mostly not available before puck drop, so a projection could not earn it, and the arm trained on it (`SOG_CARD_TOT`, P2.44)
+    leaned on a card more informative than the one it gets live; that fits its being worse than V2. Alternative not excluded: the first 3 minutes rank is noisier,
+    so part of the growth is signal. Corrects P2.44's and P2.60's "the starting card is the largest SOG input" and the P2.75 upper bound. What is left pregame is
+    about 0.5 to 1. Proposed, not done: retire `SOG_CARD_TOT`; the 11-24 deployment, line-rate and totals tests that include the card carry the same flaw.
 
 ### P2.75 SOG bundle: memory and role + game lines + PP unit (pre-registered 2026-12-01)
 
