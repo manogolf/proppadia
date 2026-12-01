@@ -101,11 +101,19 @@ class WatchNotes(unittest.TestCase):
         self.assertEqual(self.note(down), "ROLE_MIXED")
         self.assertIsNone(self.note({}))
 
+    def test_lineup_status_comes_first_on_every_row(self):
+        watch = self.role("players")
+        for status, code in (("OUT", "LISTED_OUT"), ("DOUBTFUL", "MAY_NOT_PLAY")):
+            watch["news"] = {"lineup_out": [{"player_id": 10, "status": status}]}
+            self.assertEqual(self.note(watch), code)
+            self.assertEqual(self.note(watch, prop="shots_on_goal", line=1.5, model=.36), code)
+            self.assertIsNone(self.note(watch, player=11))
+
     def test_codes_match_the_migration_and_the_page(self):
         import re
         from pathlib import Path
         root = Path(site.__file__).resolve().parents[3]
-        sql = (root / "backend/nhl/sql/migrations/20261130_site_market_lines_watch_note.sql").read_text()
+        sql = (root / "backend/nhl/sql/migrations/20261130_site_market_lines_lineup_note.sql").read_text()
         page = (root / "frontend/src/shared/nhlMarketLines.js").read_text()
         source = Path(site.__file__).read_text()
         codes = set(re.findall(r"'([A-Z_]{6,})'", sql))

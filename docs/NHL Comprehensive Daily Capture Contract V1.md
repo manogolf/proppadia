@@ -1055,7 +1055,9 @@ Points (0.5/1.5/2.5) line of a game that has not started: the run's production
 P(Over) and model version, the market's median same-book no-vig P(Over) (the input
 watch's rule, `HOLD_CAP` included) and book count, and the best Over and Under price
 in the game's newest observation, and `watch_note`, the same run's input watch reason to be
-careful with the model's side (skip, unexplained gap, or role change; none otherwise). Each run replaces a game's rows per prop; the
+careful with the model's side (skip, unexplained gap, or role change; none otherwise). From 2026-12-01
+(P2.71) `LISTED_OUT` and `MAY_NOT_PLAY` come first and mark every row of a player in that run's
+`news.lineup_out`; they refresh only when a scheduled run publishes. Each run replaces a game's rows per prop; the
 table's row-level security refuses any write once `nhl.games.start_time_utc` has
 passed, so each game's last pregame rows stay (a refused game is listed in the lane
 output). No provider requests. Non-blocking: a failure is `FAILED_NONBLOCKING`, which

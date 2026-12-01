@@ -94,6 +94,9 @@ def load_watch(slate_date: str, run_id: str, *, operational: Path = OPERATIONAL)
 def watch_notes(rows: pd.DataFrame, watch: dict[str, Any]) -> list[str | None]:
     """The watch's reason to be careful with each row's model side; the strongest one only.
 
+    LISTED_OUT / MAY_NOT_PLAY: tonight's lineup sources list the player out, or scratched / day to day
+    (``input_watch.lineup_out``); these come first and apply to every row of the player.
+
     SKIP_ROLE_CHANGE: a Points 0.5 play the watch says to skip (``removal_candidates``, rule W included).
     UNEXPLAINED_GAP: the player has a "no input stands out" gap in this lane on the same side.
     ROLE_*: the watch lists a role change; ``role_read`` with this row's model and market says whether the
@@ -104,6 +107,7 @@ def watch_notes(rows: pd.DataFrame, watch: dict[str, Any]) -> list[str | None]:
     unexplained = {(LANES[lane][0], int(p["player_id"]), p["side"]) for lane, picks in lanes.items() if lane in LANES
                    for p in picks if str((p.get("reasons") or [""])[0]).startswith("no input stands out")}
     section = watch.get("role_changes") or {}
+    lineup = {int(p["player_id"]): p["status"] for p in (watch.get("news") or {}).get("lineup_out") or []}
     direction = {int(p["player_id"]): p["direction"]
                  for p in (section.get("players") or []) + (section.get("rookie_players") or [])}
     out: list[str | None] = []
@@ -111,7 +115,11 @@ def watch_notes(rows: pd.DataFrame, watch: dict[str, Any]) -> list[str | None]:
         side = "OVER" if r.model_p_over >= r.market_p_over else "UNDER"
         read = (input_watch.role_read(direction[r.player_id], r.model_p_over, r.market_p_over)
                 if r.player_id in direction else "")
-        if r.prop == "player_points" and r.line == 0.5 and (r.game_id, r.player_id, side) in skips:
+        if lineup.get(r.player_id) == "OUT":
+            out.append("LISTED_OUT")
+        elif lineup.get(r.player_id) == "DOUBTFUL":
+            out.append("MAY_NOT_PLAY")
+        elif r.prop == "player_points" and r.line == 0.5 and (r.game_id, r.player_id, side) in skips:
             out.append("SKIP_ROLE_CHANGE")
         elif (r.prop, r.player_id, side) in unexplained:
             out.append("UNEXPLAINED_GAP")

@@ -1,4 +1,4 @@
--- Prepared 2026-11-30; not applied. Operator runs it in the Supabase SQL editor.
+-- Prepared 2026-11-30; applied and verified 2026-12-01 by the operator in the Supabase SQL editor.
 -- P2.71: two more allowed values for nhl.site_market_lines.watch_note. Changes no row, grant or policy.
 BEGIN;
 

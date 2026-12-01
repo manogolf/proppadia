@@ -3,6 +3,8 @@
 // they are, so only these lines are shown, and a mark gives the input watch's reason.
 export const SITE_LINES = { shots_on_goal: [1.5, 2.5], player_points: [0.5] };
 export const WATCH_LABELS = {
+  LISTED_OUT: "Listed out tonight",
+  MAY_NOT_PLAY: "May not play: check his status",
   SKIP_ROLE_CHANGE: "Skip: model behind a role change",
   UNEXPLAINED_GAP: "Check news: unexplained gap",
   ROLE_MODEL_BEHIND: "Role change: model may be behind",

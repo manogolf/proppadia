@@ -3522,7 +3522,8 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
 
 ### P2.71 Site marks for players listed out or doubtful (found 2026-11-30)
 
-- Status: **CODED; WAITING FOR THE OPERATOR'S SQL.** Operator 2026-11-30: "Yes, add it", after the cost page mock-up showed the
+- Status: **SQL APPLIED AND VERIFIED 2026-12-01 (operator; four checks true, live check read back); PUBLISHER AND LABELS COMMITTED,
+  LABELS NEED THE OPERATOR'S PUSH.** Operator 2026-11-30: "Yes, add it", after the cost page mock-up showed the
   site listing players the watch had out. Of the 8 players priced on 11-30 who are not in the box scores (Stankoven,
   Cooley, Sergachev, But, Knuble, Niederreiter, Brazeau, Hayes; MTL-UTA was still live), none had a lineup mark.
 - Out list reliability, share who played anyway at the 11:30 run (scratch `tmp/shop/outlist.py`, box scores,
@@ -3531,9 +3532,8 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
 - Built: `input_watch.lineup_out` (NHL.com plus Daily Faceoff; watch key `news.lineup_out`), publisher codes
   `LISTED_OUT` and `MAY_NOT_PLAY` (first in priority, every row of the player), page labels. Both sources are
   needed: Cooley reached NHL.com after the 11:30 run, Daily Faceoff had him before it. Dry run on 11-30: 24 rows marked, exactly those 8 players.
-- The watch part is committed. The publisher, its tests and the page labels are held in `tmp/p271_site_marks.patch` until
-  `20261130_site_market_lines_lineup_note.sql` is applied: the scheduler runs this checkout, and the new codes fail the
-  table's check until then, which would stop that run's publish. Then apply, test, dry run, commit, operator pushes (frontend).
+- The publisher was held until `20261130_site_market_lines_lineup_note.sql` was applied, because the new codes fail the older
+  check. Switched on 2026-12-01 (945 tests passed; dry run on the 5:45 run marks 10 rows). First natural publish: 8:30.
 - Fixed with it: NHL.com's CBJ-PIT header lost its "at" on 11-30, so the whole game was skipped (Brazeau and Hayes).
 - Open: marks refresh only at the scheduled runs (last 11:30 PT); the late lineup watch does not publish. Depends on the P2.47 and P2.64
   trial captures continuing. Role detail on the site (what changed) is mocked up only (`tmp/shop/book_keeps.html`).
