@@ -3536,6 +3536,25 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     them the same way as Utah (boxscores for 469 games), if the operator
     wants.
 
+### P2.74 SOG candidate: longer memory and recent role, results only (pre-registered 2026-12-01)
+
+- Status: **PRE-REGISTERED, research only.** Operator 2026-12-01: SOG is the one focus; "Yes, build it". No price input, no calibration; nothing live or
+  shadowed without the operator's approval.
+- Searched first: decayed rates are not used anywhere in `backend/nhl` (only 5/10/20-game, season and prior-season windows in `sog_hgb_features`); recent-role
+  inputs were tested alone in P2.60 (holdout -1.45 x1000, live +0.21) and in P2.73. Reused: `sog_hgb_features.build`, `BASE_KW` (V2's exact recipe, not tuned).
+- Candidate = V2's 20 inputs + MEMORY (player SOG per 60 and minutes, exponentially decayed with half-lives 10, 30 and 80 games, across seasons) + ROLE
+  (last-game and last-3 minutes and PP minutes, 30-game decayed minutes and PP minutes, log last-game/30-game minutes, last-game minus 30-game PP minutes).
+  Career rate and games count are left out (history starts 2023-24, so they mean something different each season). Arms: V2, +MEMORY, +ROLE, +both (primary).
+- Windows. Already seen when the inputs were chosen: 2026-01..04 (accuracy) and 2026-10-25..11-30 (accuracy). Not seen: (a) 2025-10-07..12-31, fit on 2024-25
+  only; (b) 2026-10-01..10-24, fit on 2024-25 and 2025-26; every ROI result. From 2026-12-02 the prospective window is all new.
+- Reported: Poisson log loss x1000 against the V2 recipe (all players; and players priced by 2+ books), log loss against the no-vig market at 1.5 and 2.5, slate
+  clustered SE. ROI at the 1 pm price, best of all books and best of BetOnline/Novig/Kalshi/Pinnacle (2026-10-01..11-30), and last season's 7 pm ET
+  prices to 2026-03-08 (12 books, no exchanges or Pinnacle; BetOnline shown apart): EV 0+ and EV bands, side, month. ROI is taking, not making.
+- Reading fixed before running: the candidate earns a shadow proposal if (1) +both beats the V2 recipe by 2+ SE on (a) all players; (2) the priced-player
+  point estimate is negative in (a), (b) and live; (3) it is not behind V2 at 1.5 and 2.5 on two-sided lines; (4) EV 0+ ROI is not lower than V2's by more
+  than 1 SE on the paired plays, all books. ROI wins alone do not pass it and ROI losses alone do not fail it, except (4). MEMORY alone or ROLE alone are
+  reported, not chosen between on the same data.
+
 ### P2.73 Full-data ROI review: every line, every book, October and November (2026-12-01)
 
 - Operator 2026-12-01: "a repeat effort that finds roi improvement beyond removing wagers ... a full analysis of all lines from all books down
