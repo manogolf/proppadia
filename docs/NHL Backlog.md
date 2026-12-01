@@ -3536,6 +3536,28 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     them the same way as Utah (boxscores for 469 games), if the operator
     wants.
 
+### P2.73 Full-data ROI review: every line, every book, October and November (2026-12-01)
+
+- Operator 2026-12-01: "a repeat effort that finds roi improvement beyond removing wagers ... a full analysis of all lines from all books down
+  through the four books, not just station wagers"; then "maybe we need to invent a new one. November had a poor record." Research only,
+  scratch `tmp/roi/{odds,build,map,fresh,fresh2}.py`; nothing changed in models, filters or the site.
+- Data: 465 captures, 10-01..11-30 (59 slates), SOG, Points and Saves quotes of 28 books (Goals, Assists and mainlines not analyzed), joined to
+  official results. Snapshots: morning, 1 pm PT, last. Market = median no-vig of the other two-sided books (2+, hold 1.15 or less). Model = the published
+  probability that day. Best price across all books, and across BetOnline / Novig / Kalshi / Pinnacle. Thirds: to 10-25, 10-26..11-12, 11-13..11-30.
+  Slate-clustered SE. About 200 cuts were read, so 2 SE results are expected by chance.
+- ROI, 1 pm. Model EV 3%+: SOG 1.5/2.5 all books +2.8 / -1.8 / -2.6 (all -0.3, se 1.2); four -1.9 (1.4). Points 0.5 +0.4 / -6.4 / -1.7
+  (-2.4, 1.8); four -4.8 (1.9). Weakest: Points 0.5 Under, four -6.7 (2.1, 3,013). Every four-book Points line and side blind is negative.
+- Books: best of all books over best of four is worth 1-3 ROI points on blind bets (SOG 1.5 Over -3.4 vs -4.8, Points 0.5 Under -3.0 vs -4.2).
+- Rotation: SOG 1.5 blind Under +2.0 / +1.0 / -6.1, Over -6.0 / -4.5 / +0.8, so sides do turn. A line's last 3 to 16 slates did not predict its next
+  (correlation -0.07 to +0.12); backing the recent winner lost 0.5 to 1.9%. Player, team and opponent recent misses against the market: none
+  (correlation 0.00-0.03; a first team cut at +15% was a same-game leak, fixed).
+- Timing: morning, 1 pm and last differ little for SOG model plays; Points prices are about 1-1.4 ROI points better later, model plays are not.
+- Market against model: no blend weight helps Points 0.5; SOG best at w 0.25 (+2.3, se 1.7, all books).
+- Leads: (1) SOG prices at sportsbooks above the exchanges' and Pinnacle's fair: EV 2%+ +5.0 (2.2, 2,047; thirds +7.9 / +7.3 / -2.6), 4%+
+  +8.1 (2.9, 1,009; +10.1 / +13.5 / -2.6). Fading in the last third; BetOnline alone -5.1 (50). (2) SOG 2.5 Under above the market: +5.5
+  (3.0, 824), positive in all three thirds; mostly Hard Rock and Novig. (3) SOG with model and market both positive, all books +2.3 (1.9, 3,161).
+  (4) SOG model EV 3%+ where books disagree +3.6 (2.4), where they agree -6.5 (2.7). Leads were chosen after seeing results: prospective only.
+
 ### P2.72 NHL player research is thinner than MLB and partly wrong (review 2026-12-01)
 
 - Status: **PROFILE RESULTS FIXED IN CODE 2026-12-01 (operator "Yes, fix NHL"); NEEDS THE OPERATOR'S PUSH.** Reviewed the same day,
