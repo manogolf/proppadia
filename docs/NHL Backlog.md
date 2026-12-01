@@ -3622,8 +3622,8 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     +7.7 (5.5); 2f08 +0.9 (5.2) against +13.9 (7.5); HGB V1 PP-corrected +4.5 (4.3) against +0.1 (5.9). SOG 1.5 V2 +1.9 (3.4) against +3.1 (3.8); D10/D20
     blend 25/75 +6.3 (3.6) against +0.7 (4.3) (to 11-16). Saves -3.2 against +3.9. No Points model adds to making; the published ones lean the wrong way (within noise).
   - October goals and assists results had never been looked up. The 11-26 one-off study (P2.64) looked up 11-01..11-25 only; goals was then ADDED
-    to the daily set (nothing removed). Assists was never in it, by the 11-26 choice to keep it "on demand". Lookup running
-    2026-12-01 (10,159 markets); ASSISTS now looked up daily (`HISTORY_TYPES`).
+    to the daily set (nothing removed). Assists was never in it, by the 11-26 choice to keep it "on demand". Lookup DONE
+    2026-12-01 (10,074 of 10,159 saved, 85 not settled, 0 failed); ASSISTS now looked up daily (`HISTORY_TYPES`).
 
 - SOG model against the market, 2026-12-01 (operator chose SOG as the one focus; "you're attacking the price, market side assuming there is little chance
   of improving the model?"). Scratch `tmp/roi/{sm,gap,wf}.py`; read-only. Market = median no-vig of 2+ books at 1 pm PT. Parked until SOG is done: Points,
@@ -3654,6 +3654,10 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
       So memory and role hold in both windows; opponent does not, and the live size is probably flattered (blocks chosen after seeing the 2026 gap).
     - Weight beyond the market for the new version: 1.5 0.31, 2.5 0.05 (no SE run). Price teaching is set aside; a results-only candidate (memory + role) is
       the next step, to pre-register with its tests. Live inputs rebuilt from corrected logs, not the run's own files: parity still to check.
+
+  - Goals and assists on Novig from 10-01 (59 slates, replaces the 25-29 slate figures above). Taker ROI: goals 0.5 Over -1.3 (3.8; Oct -4.5, Nov +2.2),
+    Under +0.6 (1.4), both about 0.0; assists 0.5 Over +1.2 (3.9), Under +2.8 (4.8), both +2.1. Pooled makers: goals 0.0, assists -2.2. Replay, 1 point: goals
+    +1.0 (2.0; -1.4 / +3.0), assists +2.5 (3.1; +1.3 / +3.2); 2 points: goals +0.2 (3.0), assists +12.3 (5.5, 394 fills; +13.5 / +11.5). Nothing new started.
 
 ### P2.72 NHL player research is thinner than MLB and partly wrong (review 2026-12-01)
 
