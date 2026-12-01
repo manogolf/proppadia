@@ -246,7 +246,8 @@ retained (`docs/PROJECT_DOCTRINE.md`, `docs/CANONICAL_IDENTITY_DOCTRINE.md`).
   figure is documented. The plan refills to 100,000 at 00:00 UTC on the 1st
   (4 PM PT on the last day, 5 PM in daylight time) and nothing carries over; the Claude app scheduled
   task `oddsapi-month-end-credits` (added 2026-11-30; 9 AM on the 25th and on the last day of each
-  month) reports unspent credits and the backlog pulls that fit. It never spends.
+  month) lists options on the 25th and on the last day runs
+  only the pulls the operator decided (`docs/operations/oddsapi_month_end_plan.md`).
 - **Stale docs:** `docs/As Built Snapshot.md` and `docs/Project Map.md` date
   from Feb 2026; `frontend/README.md` is template boilerplate; the MLB Prod12
   runbook still calls `.venv/bin/python` instead of `./bin/python`.
