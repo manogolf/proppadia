@@ -3338,6 +3338,15 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     EV and PP minutes predicted from line number and PP unit (plus the
     last-10 mean) vs the last-10 mean alone, on each component's own target,
     then the reassembled SOG total vs V2.
+  - **3, minutes test, pre-registered 2026-12-01** (operator "yes, p2.52"; ROI is the test and removing losing plays counts). Read-only,
+    scratch `tmp/p252/`. Unit = the latest NHL.com capture before puck drop (pages re-parsed, previous-day articles left out); PP unit =
+    latest Daily Faceoff capture (11-22 on). Player needs 5+ games this season. Fit 11-06..11-15, test 11-16..11-30, once.
+    (a) EV minutes (TOI minus PP): OLS by position on the last-10 mean; + previous game; + projected unit. (b) PP minutes: the same, with
+    PP1/PP2 fitted on 2025-26 starting units (`starting_lines_2023_2026.pkl`) and tested on Daily Faceoff. MAE, date-clustered SE. The bar is
+    beating "last-10 + previous game". (c) SOG: V2 mean x (minutes with unit / minutes without), log loss at 1.5 and 2.5, all rows and
+    two-sided, against V2 and the market. (d) ROI, traded lines first (SOG 1.5, then Points 0.5 from 11-17): model-market gap of 5+ points,
+    $10 at the no-vig price, split by whether the minutes ratio is 5%+ against the model's side, 5%+ with it, or between; removal helps if the
+    against group loses and the rest improves. Reported by side. Not a rule until repeated on new slates.
   - Next after these: extend the PP prior grid past 120 minutes; put the
     tonight's-PP-minutes and own-prior pieces together with a learned
     correction on the assembled total (a removable piece) and compare with
@@ -5203,7 +5212,7 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
 
 - Status: **TRIAL RUNNING 2026-11-06 to 2026-12-31** (operator 2026-12-01: "keep collecting both through 12-31",
   Daily Faceoff included; resumed 12-01 17:25Z, so the 12-01 5:45 and 8:30 captures are missing; review at 12-31,
-  with "does it affect predictions" as the test). Earlier: to 11-30, extended from 11-13
+  with "does it improve predictions or ROI" as the test; removing losing plays counts, operator 2026-12-01). Earlier: to 11-30, extended from 11-13
   (operator, 2026-11-13: "extend it to the end of november and discuss again
   with months end"); the 11-13 review questions below move to the 11-30
   review. (Original approval, operator: "set up a
