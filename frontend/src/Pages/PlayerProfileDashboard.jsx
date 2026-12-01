@@ -542,7 +542,7 @@ export default function PlayerProfileDashboard() {
                     <span className="font-semibold text-slate-800">
                       {prop.game_date}
                     </span>
-                    : {getPropDisplayLabel(prop.prop_type)} → {prop.outcome || "pending"}
+                    : {getPropDisplayLabel(prop.prop_type)} → {prop.outcome === "void" ? "void (did not play)" : prop.outcome || "pending"}
                   </div>
                   <div className="text-sm text-slate-600">
                     {String(prop.over_under || "").toLowerCase() || "—"}{" "}
@@ -564,20 +564,22 @@ export default function PlayerProfileDashboard() {
       </section>
       <section className="mb-6" style={{ overflowAnchor: "none" }}>
         <div className="pp-card p-3">
-          <h2 className="text-xl font-semibold mb-2 text-slate-900">Training Summary</h2>
+          <h2 className="text-xl font-semibold mb-2 text-slate-900">
+            {profileSport === "nhl" ? "Games Predicted This Season" : "Training Summary"}
+          </h2>
           {profileDetailsLoading ? (
             <div className="text-sm text-slate-500">Loading training summary...</div>
           ) : effectiveProfileData.training_summary?.length > 0 ? (
             <ul className="space-y-1">
               {effectiveProfileData.training_summary.map((entry, i) => (
                 <li key={i} className="pp-chip px-2 py-1 text-sm">
-                  {getPropDisplayLabel(entry.prop_type)}: {entry.count} props
-                  used in training
+                  {getPropDisplayLabel(entry.prop_type)}: {entry.count}{" "}
+                  {profileSport === "nhl" ? "games" : "props used in training"}
                 </li>
               ))}
             </ul>
           ) : (
-            <p>No training data recorded.</p>
+            <p>{profileSport === "nhl" ? "No predictions this season." : "No training data recorded."}</p>
           )}
         </div>
       </section>

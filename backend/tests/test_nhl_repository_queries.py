@@ -4,6 +4,7 @@ from unittest.mock import patch
 from backend.domains.nhl.repository.queries import (
     fetch_games_today,
     fetch_market_lines,
+    fetch_player_profile,
     fetch_props_today,
     fetch_saves,
     fetch_sog,
@@ -73,6 +74,43 @@ class TestNhlRepositoryQueries(unittest.TestCase):
         self.assertEqual(fetch_market_lines("2026-11-30"),
                          {"ok": False, "error": "market lines unavailable (RuntimeError)"})
         self.assertFalse(fetch_market_lines("2026-99-99")["ok"])
+
+
+    @patch("backend.domains.nhl.repository.queries.pg_fetchone")
+    @patch("backend.domains.nhl.repository.queries.pg_fetchall")
+    def test_player_profile_queries(self, mock_fetchall, mock_fetchone):
+        mock_fetchone.return_value = {"player_id": 7}
+        mock_fetchall.return_value = []
+        fetch_player_profile(7)
+        calls = [call.args for call in mock_fetchall.call_args_list]
+        self.assertEqual(len(calls), 3)
+        for sql, params in calls:
+            self.assertEqual(sql.count("%s"), len(params))
+        recent, stats, games = (sql for sql, _ in calls)
+        self.assertIn("player_points", recent)
+        self.assertNotIn("'points'", recent)
+        self.assertIn("cv.model_version = p.model_version", recent)
+        self.assertIn("k.start_flag", recent)
+        self.assertIn("p.created_at < g.start_time_utc", recent)
+        self.assertIn("toi_minutes > 0", stats)
+        self.assertIn("COUNT(DISTINCT p.game_id)", games)
+
+    @patch("backend.domains.nhl.repository.queries.pg_fetchone")
+    @patch("backend.domains.nhl.repository.queries.pg_fetchall")
+    def test_player_profile_streak_skips_void_games_and_shows_twenty_rows(self, mock_fetchall, mock_fetchone):
+        mock_fetchone.return_value = {"player_id": 7}
+
+        def row(outcome):
+            return {"game_date": "2026-11-30", "prop_type": "goalie_saves", "result": None, "outcome": outcome,
+                    "over_under": "under", "prop_value": 22.5, "confidence_score": 0.6}
+
+        rows = [row(None), row("void"), row("win"), row("void")] + [row("win")] * 21 + [row("loss")]
+        mock_fetchall.side_effect = [rows, [], []]
+        out = fetch_player_profile(7)
+        self.assertEqual(out["streaks"],
+                         [{"prop_type": "goalie_saves", "streak_type": "win", "streak_count": 22}])
+        self.assertEqual(len(out["recent_props"]), 20)
+        self.assertEqual(out["recent_props"][0]["over_under"], "under")
 
 
 if __name__ == "__main__":

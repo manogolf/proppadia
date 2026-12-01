@@ -521,72 +521,98 @@ def fetch_player_profile(player_id: int) -> Dict[str, Any]:
         LIMIT 1
     """
 
+    # NHL Backlog P2.72: current model version only, the latest pregame run, the site's lines
+    # (frontend SITE_LINES), graded on the side the model favors. A player who did not play (or a
+    # goalie who did not start, the Saves grading rule) is void; a game with no logs yet is pending.
+    # Played games show Points only when the logs hold points (NULL in 2025-26 and 2026-27 regular season).
     recent_props_sql = f"""
-        WITH pred_base AS (
-          SELECT
+        WITH current_version AS (
+          SELECT v.prop, latest.model_version
+          FROM (VALUES ('shots_on_goal'), ('player_points'), ('goalie_saves')) AS v(prop)
+          CROSS JOIN LATERAL (
+            SELECT x.model_version
+            FROM nhl.predictions x
+            WHERE x.prop = v.prop
+            ORDER BY x.created_at DESC
+            LIMIT 1
+          ) latest
+        ),
+        pred AS (
+          SELECT DISTINCT ON (p.game_id, p.prop, ({_LINE_SQL}))
             p.player_id,
             p.game_id,
             g.game_date,
             p.prop AS prop_type,
             ({_LINE_SQL})::float8 AS prop_value,
-            p.p_over::float8 AS confidence_score,
-            ROW_NUMBER() OVER (
-              PARTITION BY p.player_id, p.game_id, p.prop
-              ORDER BY ABS(COALESCE(p.p_over, 0.5) - 0.5) ASC, p.line::float8 ASC
-            ) AS rn
+            p.p_over::float8 AS p_over
           FROM nhl.predictions p
+          JOIN current_version cv
+            ON cv.prop = p.prop
+           AND cv.model_version = p.model_version
           JOIN nhl.games g
             ON g.game_id = p.game_id
+          JOIN nhl.players pl
+            ON pl.player_id = p.player_id
           WHERE p.player_id = %s
-            AND p.prop IN ('shots_on_goal', 'goalie_saves', 'points')
             AND p.line IS NOT NULL
+            AND p.p_over IS NOT NULL
+            AND (g.start_time_utc IS NULL OR p.created_at < g.start_time_utc)
+            AND (p.prop <> 'shots_on_goal' OR p.line IN (1.5, 2.5))
+            AND (p.prop <> 'player_points' OR (p.line = 0.5 AND pl.position IS DISTINCT FROM 'G'))
+          ORDER BY p.game_id, p.prop, ({_LINE_SQL}), p.created_at DESC
         ),
         picked AS (
+          SELECT DISTINCT ON (game_id, prop_type) *
+          FROM pred
+          ORDER BY game_id, prop_type, ABS(p_over - 0.5), prop_value
+        ),
+        ranked AS (
+          SELECT picked.*,
+            ROW_NUMBER() OVER (PARTITION BY prop_type ORDER BY game_date DESC, game_id DESC) AS rn
+          FROM picked
+        ),
+        actual AS (
           SELECT
-            player_id,
-            game_id,
-            game_date,
-            prop_type,
-            prop_value,
-            confidence_score
-          FROM pred_base
-          WHERE rn = 1
+            r.*,
+            CASE WHEN r.p_over >= 0.5 THEN 'over' ELSE 'under' END AS side,
+            CASE
+              WHEN r.prop_type = 'shots_on_goal' AND s.toi_minutes > 0 THEN s.shots_on_goal::float8
+              WHEN r.prop_type = 'player_points' AND s.toi_minutes > 0 THEN s.points::float8
+              WHEN r.prop_type = 'goalie_saves' AND k.start_flag THEN k.saves::float8
+            END AS result,
+            CASE
+              WHEN r.prop_type = 'goalie_saves' THEN COALESCE(k.start_flag, FALSE)
+              ELSE COALESCE(s.toi_minutes > 0, FALSE)
+            END AS played,
+            EXISTS (SELECT 1 FROM nhl.skater_game_logs_raw any_log WHERE any_log.game_id = r.game_id)
+              AS game_logged,
+            EXISTS (SELECT 1 FROM nhl.skater_game_logs_raw any_log
+                    WHERE any_log.game_id = r.game_id AND any_log.points IS NOT NULL) AS points_logged
+          FROM ranked r
+          LEFT JOIN nhl.skater_game_logs_raw s
+            ON s.player_id = r.player_id
+           AND s.game_id = r.game_id
+          LEFT JOIN nhl.goalie_game_logs_raw k
+            ON k.player_id = r.player_id
+           AND k.game_id = r.game_id
+          WHERE r.rn <= 20
         )
         SELECT
-          pk.game_date,
-          pk.prop_type,
+          game_date,
+          prop_type,
+          result,
           CASE
-            WHEN pk.prop_type = 'shots_on_goal' THEN sgr.shots_on_goal::float8
-            WHEN pk.prop_type = 'goalie_saves' THEN ggr.saves::float8
-            ELSE NULL
-          END AS result,
-          CASE
-            WHEN pk.prop_type = 'shots_on_goal' AND sgr.shots_on_goal IS NOT NULL THEN
-              CASE
-                WHEN sgr.shots_on_goal::float8 > pk.prop_value THEN 'win'
-                WHEN sgr.shots_on_goal::float8 = pk.prop_value THEN 'push'
-                ELSE 'loss'
-              END
-            WHEN pk.prop_type = 'goalie_saves' AND ggr.saves IS NOT NULL THEN
-              CASE
-                WHEN ggr.saves::float8 > pk.prop_value THEN 'win'
-                WHEN ggr.saves::float8 = pk.prop_value THEN 'push'
-                ELSE 'loss'
-              END
-            ELSE NULL
+            WHEN result IS NOT NULL AND result = prop_value THEN 'push'
+            WHEN result IS NOT NULL AND (result > prop_value) = (side = 'over') THEN 'win'
+            WHEN result IS NOT NULL THEN 'loss'
+            WHEN game_logged AND NOT played THEN 'void'
           END AS outcome,
-          'over'::text AS over_under,
-          pk.prop_value,
-          pk.confidence_score
-        FROM picked pk
-        LEFT JOIN nhl.skater_game_logs_raw sgr
-          ON sgr.player_id = pk.player_id
-         AND sgr.game_id = pk.game_id
-        LEFT JOIN nhl.goalie_game_logs_raw ggr
-          ON ggr.player_id = pk.player_id
-         AND ggr.game_id = pk.game_id
-        ORDER BY pk.game_date DESC NULLS LAST, pk.prop_type ASC
-        LIMIT 20
+          side AS over_under,
+          prop_value,
+          GREATEST(p_over, 1 - p_over) AS confidence_score
+        FROM actual
+        WHERE prop_type <> 'player_points' OR points_logged OR NOT game_logged
+        ORDER BY game_date DESC NULLS LAST, prop_type ASC
     """
 
     stat_derived_sql = """
@@ -606,6 +632,7 @@ def fetch_player_profile(player_id: int) -> Dict[str, Any]:
             NULL::text AS outcome
           FROM nhl.goalie_game_logs_raw l
           WHERE l.player_id = %s
+            AND l.toi_minutes > 0
         )
         SELECT game_date, prop_type, result, outcome
         FROM actuals
@@ -613,15 +640,22 @@ def fetch_player_profile(player_id: int) -> Dict[str, Any]:
         LIMIT 20
     """
 
+    # Games with a stored prediction this season, not training rows (NHL Backlog P2.72).
     training_summary_sql = """
         SELECT
           p.prop AS prop_type,
-          COUNT(*)::int AS count
+          COUNT(DISTINCT p.game_id)::int AS count
         FROM nhl.predictions p
+        JOIN nhl.games g
+          ON g.game_id = p.game_id
+        JOIN nhl.players pl
+          ON pl.player_id = p.player_id
         WHERE p.player_id = %s
+          AND p.prop IN ('shots_on_goal', 'player_points', 'goalie_saves')
+          AND (p.prop <> 'player_points' OR pl.position IS DISTINCT FROM 'G')
+          AND g.season = (SELECT MAX(season) FROM nhl.games WHERE game_date <= CURRENT_DATE + 1)
         GROUP BY p.prop
         ORDER BY count DESC, p.prop ASC
-        LIMIT 20
     """
 
     try:
@@ -640,7 +674,7 @@ def fetch_player_profile(player_id: int) -> Dict[str, Any]:
     training_rows = run_or_empty(training_summary_sql, (player_id,))
 
     recent_props: list[dict[str, Any]] = []
-    for row in recent_rows[:14]:
+    for row in recent_rows:
         recent_props.append(
             {
                 "game_date": _isoish(row.get("game_date")),
@@ -699,7 +733,7 @@ def fetch_player_profile(player_id: int) -> Dict[str, Any]:
             "team_id": info.get("team_id"),
         },
         "streaks": streaks,
-        "recent_props": recent_props,
+        "recent_props": recent_props[:20],
         "stat_derived": stat_derived,
         "training_summary": training_rows,
         "season_stats": {},

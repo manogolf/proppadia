@@ -27,6 +27,9 @@ export const VALID_PROP_TYPES = [
 
 // ✅ Human-readable labels for prop types
 const DISPLAY_LABELS = {
+  shots_on_goal: "Shots on Goal",
+  player_points: "Points",
+  goalie_saves: "Saves",
   hits: "Hits",
   runs_scored: "Runs Scored",
   rbis: "RBIs",

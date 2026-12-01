@@ -3522,7 +3522,8 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
 
 ### P2.72 NHL player research is thinner than MLB and partly wrong (review 2026-12-01)
 
-- Status: **REVIEWED, NOTHING CHANGED.** Operator 2026-12-01: review before applying load-time fixes. `/nhl/players/:id` is public.
+- Status: **PROFILE RESULTS FIXED IN CODE 2026-12-01 (operator "Yes, fix NHL"); NEEDS THE OPERATOR'S PUSH.** Reviewed the same day,
+  before any load-time fix. `/nhl/players/:id` is public.
 - Missing against MLB: the "Today's Market" table (the API can already read `nhl.site_market_lines`); Points; the data
   freshness line; two-step loading; `last_prop_date` (empty for all 1,078 players, so "Recent only" and "Recent first" do nothing).
 - Wrong in `fetch_player_profile` (`backend/domains/nhl/repository/queries.py`):
@@ -3532,6 +3533,14 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   4. A player who did not play shows "pending" forever (Sandin, 14 of 14), against the void rule.
   5. Lines are chosen with no model-version filter; rows of retired and current versions can mix.
 - "Training Summary" counts stored predictions, not training rows (one count per line and version), for both the label and the number.
+- Fixed: current model version per prop, latest pregame run, the site's lines (SOG 1.5/2.5, Points 0.5); graded on the side the
+  model favors; not played or goalie not started is void and skipped by streaks (Saves uses the existing `start_flag` grading rule);
+  streaks read up to 20 games per prop; the count section reads "Games Predicted This Season". History starts with the current
+  version (SOG 11-15, Saves 11-01). Checked on Crosby, Hintz, Skinner, Sandin, McDavid; 945 NHL tests passed.
+- Open: **Points results.** `skater_game_logs_raw` goals/assists/points are NULL by design (Points outcomes live in the
+  reconciliation packages) and the API cannot read `skater_points_raw`, so Points show only for games not yet logged. Showing
+  Points history needs a decision on storing official goals and assists. Also open: the "Missing" list above except Points.
+- `backend/tests` has 9 failures and 8 collection errors, the same without this change (not investigated).
 - Also: `stat_derived` (the player's last 20 games, NHL actuals) is fetched but the page uses only its date.
 
 ### P2.71 Site marks for players listed out or doubtful (found 2026-11-30)
