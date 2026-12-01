@@ -3558,6 +3558,22 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   (3.0, 824), positive in all three thirds; mostly Hard Rock and Novig. (3) SOG with model and market both positive, all books +2.3 (1.9, 3,161).
   (4) SOG model EV 3%+ where books disagree +3.6 (2.4), where they agree -6.5 (2.7). Leads were chosen after seeing results: prospective only.
 
+- All EV levels, all books, old models (same day; operator: "why constrain to 3% ev ... look at everything, even the old models").
+  Scratch `tmp/roi/{models,evall,cap}.py`; last run by 1 pm PT per slate. SOG V1 and V2 rescored from stored features (trained to 2026-04-15, so
+  out of sample; 10-26 on, 34 slates). Hundreds of cuts; leads only.
+  - Points 0.5 by book, every side, no model: negative at every book (Kalshi closest, Over -1.7, Under -4.8; BetOnline -6.6 / -6.3). Points 1.5 and
+    2.5: nothing clearly positive (Hard Rock 1.5 Over +0.3, 413; Kalshi 1.5 Under -1.8, 4,742).
+  - EV band is not "more is better". Points 0.5 published (models mixed, 59 slates): EV 0-6 +2.3 (2.0, 2,376; thirds -0.8 / +0.4 / +5.6), EV 6+ -4.8
+    (1.9, 4,793; -3.2 / -8.5 / -4.3), EV -10 to 0 -2.1. Four books: +1.8 (2.3) / -6.5 (1.9) / -3.0. Overs carry 0-6 (all +4.7, 3.7; Unders +0.6).
+    At each book EV 0-6: BetRivers +2.3 (Overs only, 557), Kalshi +1.1 (2,032; Overs +6.5), Novig +0.4 (1,875; Overs +2.8), others negative.
+  - SOG 1.5 V2: EV -10 to 0 +4.3 (1.7, 1,931; +5.8 / +3.1), EV 0-6 -6.6 (2.0, 1,269; -6.6 / -6.7), EV 6+ -1.2 (2.2, 1,413). Four books
+    +0.6 (1.5) / -9.2 (2.4) / +0.7 (2.4). V1 is similar (+1.4 / -4.6 / -1.1). SOG 2.5 V2: -0.1 / -2.3 / -3.8.
+  - Old models: SOG formula 1.5 -1.2 / +1.6 / -3.1 and 2.5 +5.3 (3.6, 612) / -11.3 / -6.5; Phoenix 0.5 -10 to 0 +2.7 (3.0), 0-6 -9.2 (4.5), 6+ -1.4.
+    None is better than the current model in ROI. Points HGB older versions were not rescored (published days only).
+  - Running now: the formula and Phoenix are still written by every run; the other retired SOG shadows stopped 2026-11-16 (operator "Retire all twelve";
+    fixed blends, divergence, structural, K180, cold-start arms; the Points per-minute shadow the same day). The 11-29 fix was finding production
+    SOG without the retired blend, not restarting shadows.
+
 ### P2.72 NHL player research is thinner than MLB and partly wrong (review 2026-12-01)
 
 - Status: **PROFILE RESULTS FIXED IN CODE 2026-12-01 (operator "Yes, fix NHL"); NEEDS THE OPERATOR'S PUSH.** Reviewed the same day,
