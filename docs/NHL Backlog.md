@@ -3584,6 +3584,19 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   matchup ranks (P2.46, 11-16: road top line 1.010 holdout, 0.999 live against V2), situation suppression, line shot rates (P2.44, 11-24), starting card
   (P2.47). P2.73: opponent/team shot volume explained 4.5 points of the market gap but gave +0.43 (0.39) on the holdout. NOT tested: specific opposing line
   identity, and tonight's opponent roster strength after absences.
+- Logged SOG suggestions swept 2026-12-01 (operator: "have we looked at all logged suggestions for sog?"). No. Backlog searched by hand with keyword searches
+  (not every line read), plus `docs/nhl/model_improvement_log.md`.
+  - Not run: (1) bundling: P2.60 (11-16) said to revisit PP unit and game lines "if another SOG contributor turns up"; memory/role is one, so test V2 +
+    MEM_ROLE + game lines + PP unit, and + starting card, together; (2) count shape (P2.52 item 6, negative binomial) with the HGB mean at 2.5 and 3.5;
+    (3) learned correction on the component total and the PP grid past 120 minutes (P2.52); (4) linemate turn test (11-12) and bet-timing test;
+    (5) specific opposing line identity; opponent's depleted lineup (own-team absences and goalie starts were tested 11-24, no gain); (6) which venue
+    moves first; (7) top-down soft price as its own study (a P2.73 lead).
+  - Due or waiting: short-NHL-stint SOG recheck at month end (P2.33 follow-up); SOG Unders against high shots-against opponents (candidate not built);
+    on-net accuracy recheck later in the season (P2.44); role-down Overs as removal candidates (not chosen 11-24); team changers (P2.68, a lead).
+  - Improvement log OPEN for SOG (V2): IMP-041, 042, 047, 048, 052, 053, 054, 055: mostly 2.5 Over .50-.70 overconfident (-7.8 to -12.1 points, n 60-83) and
+    2.5 Under .40-.45 underconfident (+11.4). Weekly flags only; no test run on the V2 entries. Rule: 4+ weeks; they are at 1-2.
+  - Closed with no gain: situation split, tonight's PP minutes, shrinkage, minutes, listed flag, listed-band, road top line, role change, departure audit, line
+    rates, suppression, shot quality, goalie and own absences, team changer rule Part 1. Small or partial: game totals, PP unit, starting card (live worse).
 
 ### P2.73 Full-data ROI review: every line, every book, October and November (2026-12-01)
 
