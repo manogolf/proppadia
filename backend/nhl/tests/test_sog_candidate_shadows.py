@@ -100,9 +100,27 @@ class CardTests(unittest.TestCase):
             sh.DFO_ROOT = old
 
 
+class MemoryRoleLiveTests(unittest.TestCase):
+    """The live path joins the frozen earlier seasons to this season's logs and never sees the slate (P2.74)."""
+
+    def log(self, game, day, toi=10.0, sog=2, pid=1):
+        return dict(player_id=pid, game_id=game, game_date=day, toi_minutes=toi, pp_toi_minutes=1.0, shots_on_goal=sog)
+
+    def test_history_and_current_logs_are_joined_and_the_slate_day_is_excluded(self):
+        hist = pd.DataFrame([self.log(2025020001, "2026-04-01", sog=4)])
+        cur = pd.DataFrame([self.log(2026020001, "2026-10-05", toi=20.0, sog=1), self.log(2026010001, "2026-09-25", sog=9),
+                            self.log(2026020009, "2026-10-08", sog=9)])            # preseason and slate-day games ignored
+        t = pd.DataFrame({"game_id": [2026020009], "player_id": [1], "game_date": ["2026-10-08"]})
+        out = sh.target_inputs(t, hist, cur).iloc[0]
+        self.assertEqual((out.toi_last1, out.toi_last3), (20.0, 15.0))
+        self.assertTrue(out.sog60_hl10 > 0)
+        new = pd.DataFrame({"game_id": [2026020009], "player_id": [7], "game_date": ["2026-10-08"]})
+        self.assertTrue(sh.target_inputs(new, hist, cur)[sh.MEM_ROLE].isna().all(axis=None))   # no NHL history
+
+
 class ArmTests(unittest.TestCase):
     def test_frozen_arms_match_their_contracts(self):
-        self.assertEqual([a.name for a in sh.arms()], ["arm=SOG_CARD_TOT", "arm=SOG_PPU", "arm=SOG_TOT_PPU"])
+        self.assertEqual([a.name for a in sh.arms()], ["arm=SOG_CARD_TOT", "arm=SOG_MEM_ROLE", "arm=SOG_PPU", "arm=SOG_TOT_PPU"])
         for a in sh.arms():
             contract, _ = sh.load_arm(a)
             name = a.name.split("=", 1)[1]

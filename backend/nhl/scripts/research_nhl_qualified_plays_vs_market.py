@@ -58,14 +58,18 @@ def dec(american) -> np.ndarray:
     return np.where(a > 0, 1 + a / 100, 1 + 100 / -a)
 
 
-def quotes(market_time: str = "1pm") -> pd.DataFrame:
+def quotes(market_time: str = "1pm", sog_alternates: bool = False, first_day: str = "") -> pd.DataFrame:
+    """``sog_alternates`` also reads player_shots_on_goal_alternate; ``first_day`` skips earlier slate folders."""
     parts = []
     for f in glob.glob(str(OBS / "slate_date=*/observation=*/normalized_odds.jsonl")):
+        if re.search(r"slate_date=(\S{10})", f).group(1) < first_day:
+            continue
         t = pd.read_json(f, lines=True)
         if "market" not in t:
             continue
         # Kalshi quotes Points only as player_points_alternate (P2.50); same contract, same line key.
-        t["market"] = t.market.replace({"player_points_alternate": "player_points"})
+        t["market"] = t.market.replace({"player_points_alternate": "player_points",
+                                        **({"player_shots_on_goal_alternate": "player_shots_on_goal"} if sog_alternates else {})})
         t = t[t.market.isin(MARKETS.values()) & t.outcome.isin(["Over", "Under"])]
         if t.empty:
             continue

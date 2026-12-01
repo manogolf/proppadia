@@ -7,6 +7,11 @@ evaluation's cache); outcomes from the postgame reconciliation (participants). L
 2.5 / 3.5 for every arm and V2 on the same player-games, the paired difference (arm minus V2,
 negative = better), and on two-sided SOG lines the market's log loss beside them. Read-only.
 
+ROI (``roi.csv``, operator 2026-12-01: test EV from -10%): every side of SOG 1.5 and 2.5 at the 1 pm PT
+price, one unit, best of all books and best of BetOnline / Novig / Kalshi / Pinnacle, where 2+ other
+books quote both sides (hold 1.15 or less); by arm and EV band from -10%, each arm on its own slates with
+V2 on the same plays beside it. SE clustered by slate, before fees. ``--no-roi`` skips it.
+
     ./bin/python backend/nhl/scripts/grade_nhl_sog_candidate_shadows.py --start 2026-11-16 --end 2026-11-28
 """
 from __future__ import annotations
@@ -80,10 +85,57 @@ def market(days: list[str]) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=KEYS + ["line", "market_p_over"])
 
 
+EV_BANDS = [(-.10, 9, "-10%+"), (0, 9, "0%+"), (-.10, -.06, "-10..-6"), (-.06, -.03, "-6..-3"), (-.03, 0, "-3..0"),
+            (0, .03, "0..3"), (.03, .06, "3..6"), (.06, .12, "6..12"), (.12, 9, "12+")]
+
+
+def priced_sides(days: list[str], frame: pd.DataFrame) -> pd.DataFrame:
+    """One row per player, line, side and book set at the best 1 pm price, with the outcome."""
+    from backend.nhl.scripts import research_nhl_qualified_plays_vs_market as qv
+    q = qv.quotes("1pm", sog_alternates=True, first_day=min(days))
+    q = q[q.market.eq("player_shots_on_goal") & q.point.isin([1.5, 2.5]) & q.game_date.isin(days)].copy()
+    q["dec"] = qv.dec(q.price)
+    k = ["game_date", "who", "point"]
+    q = q[q.dec > 1].groupby(k + ["outcome", "bookmaker"], observed=True).dec.max().reset_index()
+    two = q.pivot_table(index=k + ["bookmaker"], columns="outcome", values="dec", observed=True).dropna().reset_index()
+    two = two[(1 / two.Over + 1 / two.Under).between(.97, 1.15)]
+    q = q.merge(two.groupby(k).size().rename("nb").reset_index(), on=k).merge(
+        two[k + ["bookmaker"]].assign(own=1), on=k + ["bookmaker"], how="left")
+    q = q[q.nb - q.own.fillna(0) >= 2]
+    f = frame[KEYS + ["slate_date", "official_sog"]].copy()
+    f["who"] = f.player_id.astype(int).map(qv.names()).map(qv.norm, na_action="ignore")
+    f = f[f.who.notna() & ~f.duplicated(["slate_date", "who"], keep=False)]
+    q = q.merge(f, left_on=["game_date", "who"], right_on=["slate_date", "who"])
+    q["won"] = np.where(q.outcome.eq("Over"), q.official_sog > q.point, q.official_sog < q.point)
+    sets = [("all books", q), ("four books", q[q.bookmaker.isin(qv.MY_BOOKS)])]
+    return pd.concat([x.sort_values("dec").drop_duplicates(KEYS + ["point", "outcome"], keep="last").assign(books=n) for n, x in sets])
+
+
+def roi_table(days: list[str], frame: pd.DataFrame, names: list[str]) -> pd.DataFrame:
+    s = priced_sides(days, frame).merge(frame[KEYS + names], on=KEYS)
+    s["pl"] = np.where(s.won, s.dec - 1, -1.0)
+    rows = []
+    for arm in names[1:]:
+        g = s[s[arm].notna()]
+        for model in ("V2", arm):
+            over = poisson.sf(g.point.astype(int), g[model])
+            ev = np.where(g.outcome.eq("Over"), over, 1 - over) * g.dec.to_numpy() - 1
+            for (books, line), idx in g.groupby(["books", "point"]).indices.items():
+                z, e = g.iloc[idx], ev[idx]
+                for lo, hi, label in EV_BANDS:
+                    x = z[(e >= lo) & (e < hi)]
+                    if len(x):
+                        m, c = x.pl.mean(), (x.pl - x.pl.mean()).groupby(x.slate_date).sum()
+                        rows.append({"arm": arm, "model": model, "books": books, "line": line, "ev": label, "n": len(x),
+                                     "slates": int(x.slate_date.nunique()), "won": x.won.mean(), "roi": m, "se": np.sqrt((c ** 2).sum()) / len(x)})
+    return pd.DataFrame(rows)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--start", required=True)
     ap.add_argument("--end", required=True)
+    ap.add_argument("--no-roi", action="store_true")
     args = ap.parse_args()
     days = pd.date_range(args.start, args.end).strftime("%Y-%m-%d").tolist()
     parts = [slate_rows(d) for d in days]
@@ -120,11 +172,16 @@ def main() -> int:
     out = OUT / f"{args.start}_{args.end}"
     out.mkdir(parents=True, exist_ok=True)
     t.round(5).to_csv(out / "grades.csv", index=False)
+    roi = pd.DataFrame() if args.no_roi else roi_table(sorted(frame.slate_date.unique()), frame, names)
+    if len(roi):
+        roi.round(5).to_csv(out / "roi.csv", index=False)
     summary = {"days": days, "slates_graded": int(frame.slate_date.nunique()), "player_games": int(len(frame)),
                "two_sided_rows": int(len(mk)), "arms": names[1:], "runs": sorted(frame.run_id.unique().tolist())}
     (out / "summary.json").write_text(json.dumps(summary, indent=1) + "\n")
     print("NHL_SOG_CANDIDATE_GRADES=" + json.dumps({k: v for k, v in summary.items() if k != "runs"}))
     print(t.round(4).to_string(index=False))
+    if len(roi):
+        print(roi[roi.ev.isin(["-10%+", "0%+"])].round(4).to_string(index=False))
     return 0
 
 

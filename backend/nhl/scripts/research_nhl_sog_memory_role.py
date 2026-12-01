@@ -27,31 +27,11 @@ from sklearn.ensemble import HistGradientBoostingRegressor
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 from backend.nhl.scripts import research_nhl_sog_hgb_count_model as research  # noqa: E402
+from backend.nhl.sog_memory_role import MEMORY, ROLE, add_inputs  # noqa: E402
 from backend.nhl.sog_hgb_features import BASE_KW, FEATURES, build, normalize_logs  # noqa: E402
 
 OUT = ROOT / "artifacts/analysis/nhl/sog_hgb_count_model/memory_role_2026-12-01"
-HALF_LIVES = (10, 30, 80)
-MEMORY = [f"{c}_hl{h}" for h in HALF_LIVES for c in ("sog60", "toi")]
-ROLE = ["toi_last1", "toi_last3", "toi_hl30_role", "pp_last1", "pp_last3", "pp_hl30", "toi_up", "pp_up"]
 ARMS = {"V2": FEATURES, "MEMORY": FEATURES + MEMORY, "ROLE": FEATURES + ROLE, "BOTH": FEATURES + MEMORY + ROLE}
-
-
-def add_inputs(frame: pd.DataFrame) -> pd.DataFrame:
-    """Strict-prior MEMORY and ROLE columns on ``sog_hgb_features.build``'s rows (one per clean player-game)."""
-    f = frame.sort_values(["player_id", "game_date", "game_id"]).reset_index(drop=True)
-    by = f.groupby("player_id", sort=False)
-    ew = lambda col, h: by[col].transform(lambda s: s.shift(1).ewm(halflife=h).mean())  # noqa: E731
-    f["pp_toi_minutes"] = f.pp_toi_minutes.fillna(0)
-    for h in HALF_LIVES:
-        f[f"toi_hl{h}"] = ew("toi_minutes", h)
-        f[f"sog60_hl{h}"] = ew("shots_on_goal", h) / f[f"toi_hl{h}"] * 60
-    for col, name in (("toi_minutes", "toi"), ("pp_toi_minutes", "pp")):
-        f[f"{name}_last1"] = by[col].shift(1)
-        f[f"{name}_last3"] = by[col].transform(lambda s: s.shift(1).rolling(3, min_periods=1).mean())
-    f["toi_hl30_role"], f["pp_hl30"] = f.toi_hl30, ew("pp_toi_minutes", 30)
-    f["toi_up"] = np.log(f.toi_last1 / f.toi_hl30)
-    f["pp_up"] = f.pp_last1 - f.pp_hl30
-    return f
 
 
 def main() -> int:

@@ -258,6 +258,13 @@ a run with no Daily Faceoff capture before it is not scored for this arm (`WAITI
 2026-11-23 (11-23 and 11-24 scored retrospectively the same day). The grader scores each arm on the slates it
 ran (`ARM_FIRST_SLATE`), against V2 on the same player-games. Training (actual starting lineup) and live
 (projection) differ by design; how much of the research gain survives is what the shadow measures.
+Fourth arm `SOG_MEM_ROLE` (2026-12-01, P2.74; operator "Yes, shadow it"; identity `fcbc2e25…`): V2 inputs + the player's longer
+shot and minutes memory (decayed, half-lives 10/30/80 games) and recent role (`backend/nhl/sog_memory_role.py`), from this run's
+skater logs and the 2023-24..2025-26 history frozen beside its contract (`skater_history_2023_2025.csv.gz`, ignored artifact,
+rebuilt by the freeze). Live parity (2026-11-30, 180 player-games): all 14 inputs equal. 11-16..12-01 runs were scored
+retrospectively on 2026-12-01; prospective from 2026-12-02. If the history or log columns are missing this arm alone is not scored
+(the grader needs every arm in a run, so such a run is then skipped by the grader for all arms: check `roi.csv` slates). The
+grader also writes `roi.csv` (SOG 1.5/2.5, 1 pm PT best price, all books and the four, EV bands from -10%; before fees).
 
 Points per-minute shadow (2026-11-06, P2.46; RETIRED 2026-11-16 by operator decision: frozen on pre-correction PP TOI and superseded; step 05 removed from the scheduled run, captures and grades kept). `backend/nhl/points_per_minute_shadow.py`
 scores every Points capture of the slate once (captures already scored are

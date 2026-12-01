@@ -3538,7 +3538,7 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
 
 ### P2.74 SOG candidate: longer memory and recent role, results only (pre-registered 2026-12-01)
 
-- Status: **RUN 2026-12-01: BOTH passes the four rules; a shadow needs the operator's approval.** Research only. Operator 2026-12-01: SOG is the one focus; "Yes, build it". No price input, no calibration; nothing live or
+- Status: **SHADOW RUNNING 2026-12-01 as `SOG_MEM_ROLE` (operator "Yes, shadow it"); review 2026-12-31.** Production unchanged. Operator 2026-12-01: SOG is the one focus; "Yes, build it". No price input, no calibration; nothing live or
   shadowed without the operator's approval.
 - Searched first: decayed rates are not used anywhere in `backend/nhl` (only 5/10/20-game, season and prior-season windows in `sog_hgb_features`); recent-role
   inputs were tested alone in P2.60 (holdout -1.45 x1000, live +0.21) and in P2.73. Reused: `sog_hgb_features.build`, `BASE_KW` (V2's exact recipe, not tuned).
@@ -3572,7 +3572,13 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   - Rules: (1) -2.19 (0.59), pass; (2) negative in all three, pass; (3) ahead of V2 pooled over 2026 at 1.5 and 2.5 and in 2025-10..12; level at 1.5 in
     10-01..24 and 0.4 behind at 2.5 in 2026-01..04 (a seen window): pass, not uniform; (4) paired +1.0 and +0.6, pass.
   - Reading: a real but small accuracy gain over V2 (about 1.5 x1000), worth a shadow; not a market-beating model. Not proposed for promotion.
-  - Parity still to do before a shadow: build MEMORY and ROLE from the daily run's own history (V2's inputs show the run path agrees from 11-15).
+  - Shadow 2026-12-01: fitted on V2's own frozen frame (90,598 rows, so it differs from V2 only by the added inputs), all 14 live inputs equal to the database
+    build on 11-30 (180 rows). 44 runs of 11-16..12-01 scored retrospectively (prospective from 12-02). Grades 11-16..11-30, 13 slates, vs V2 x1000: 1.5 -2.1 all,
+    -3.3 two-sided (market 0.6630, V2 0.6671, arm 0.6639); 2.5 -1.0 / -3.7. ROI by EV -10%+ (V2 / arm): 1.5 all books -0.5 (1.0) / +1.3 (0.8), four
+    -1.9 / -0.3; 2.5 all -5.1 (1.3) / -4.3 (1.0), four -4.9 / -4.7.
+  - EV from -10% (operator 2026-12-01: "from what I saw earlier test with ev should start at -10%"): the grader's `roi.csv` reports every band from -10%.
+    Full-data check with the new arm, BOTH at -10..0: SOG 1.5 -0.9 Over / -4.0 Under (2026, all books), 2.5 -8.1 / -1.2; last season 1.5 -0.8 / -9.1.
+    V2's earlier -10..0 gain at 1.5 is not there over all 10-01..11-30 (-10..-6 +1.6 (2.9), -6..-3 -0.4, -3..0 -2.6). Review at 12-31.
 - Lineups and matchups (operator 2026-12-01: "if a highly ranked lineup is facing a weaker one is that accounted for in another input?"). In V2 only through
   the opponent's shots allowed in its last 10 games (`opp_sa_10`) and home ice. It is not an input as tonight's lineup strength. Tested and no gain: last-change
   matchup ranks (P2.46, 11-16: road top line 1.010 holdout, 0.999 live against V2), situation suppression, line shot rates (P2.44, 11-24), starting card

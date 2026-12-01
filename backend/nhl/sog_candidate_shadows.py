@@ -13,6 +13,11 @@ Shadow arms beside production SOG (`NHL_SOG_COUNT_HGB_V2`): V2's own inputs and 
                    (the first slate whose runs follow a Daily Faceoff capture); a run with no capture
                    before it is left for a later run.
 
+- ``SOG_MEM_ROLE`` (operator 2026-12-01, "Yes, shadow it"; P2.74) the player's longer shot and minutes
+                   memory and recent role (`sog_memory_role`), from this run's skater logs and the frozen
+                   2023-24..2025-26 history beside its contract. A run that cannot build them leaves the
+                   other arms scored and this one unscored.
+
 Both inputs are built exactly as for the Points candidate shadows (`points_candidate_shadows`:
 PP unit from the capture's skater logs with the frozen previous-season tail; game lines from the
 latest non-CLOSING odds observation by 06:30 PT). For each daily run that has a Points capture
@@ -38,6 +43,7 @@ from scipy.stats import poisson
 
 from backend.nhl import points_candidate_shadows as pcs
 from backend.nhl.sog_hgb_features import FEATURES
+from backend.nhl.sog_memory_role import HISTORY_COLUMNS, MEM_ROLE, target_inputs
 
 ROOT = Path(__file__).resolve().parents[2]
 CONTRACT_ROOT = ROOT / "artifacts/analysis/nhl/sog_candidate_shadows_2026-11-20"
@@ -47,7 +53,9 @@ SCHEMA = "NHL_SOG_CANDIDATE_SHADOW_V1"
 KEYS = ["game_id", "player_id"]
 PPU, TOT = pcs.PPU, pcs.TOT
 CARD = ["pp1_start", "unit_no_start", "mate_sog60_start"]
-ARM_INPUTS = {"SOG_PPU": PPU, "SOG_TOT_PPU": TOT + PPU, "SOG_CARD_TOT": TOT + CARD}
+ARM_INPUTS = {"SOG_PPU": PPU, "SOG_TOT_PPU": TOT + PPU, "SOG_CARD_TOT": TOT + CARD,
+              "SOG_MEM_ROLE": MEM_ROLE}
+MEM_ROLE_HISTORY = CONTRACT_ROOT / "arm=SOG_MEM_ROLE" / "skater_history_2023_2025.csv.gz"
 ARM_FIRST_SLATE = {"SOG_CARD_TOT": "2026-11-23"}
 DFO_ROOT = ROOT / "artifacts/operational/nhl/projected_lineups/dailyfaceoff"
 SKATER_UNITS = ("F1", "F2", "F3", "F4", "D1", "D2", "D3")
@@ -143,6 +151,8 @@ def capture_inputs(run_dir: Path, capture_dir: Path, slate_date: str, now: pd.Ti
     dfo = dailyfaceoff_observation(slate_date, now)
     lineups = pd.read_csv(dfo / "lineups.csv") if dfo else None
     frame = frame.merge(card_inputs(frame, lineups), on=KEYS, how="left", validate="one_to_one")
+    if MEM_ROLE_HISTORY.is_file() and set(HISTORY_COLUMNS) <= set(logs.columns):
+        frame = frame.merge(target_inputs(frame, pd.read_csv(MEM_ROLE_HISTORY), logs), on=KEYS, how="left", validate="one_to_one")
     meta = {"odds_observation": str(obs.relative_to(ROOT)) if obs else None,
             "dailyfaceoff_observation": str(dfo.relative_to(ROOT)) if dfo else None,
             "games_with_lines": int(lines.game_id.nunique()), "games": int(games.game_id.nunique()),
@@ -193,13 +203,17 @@ def score_run(capture_dir: Path, slate_date: str, *, runs_root: Path = RUNS_ROOT
         contract, model = load_arm(arm_dir)
         missing = sorted(set(contract["feature_columns"]) - set(frame.columns))
         if missing:
+            if name == "SOG_MEM_ROLE":   # its history file or log columns are absent: never holds up the other arms
+                continue
             return {"status": "SKIPPED_INPUTS_MISSING", "missing": missing, "run_id": run_id}
         if set(CARD) & set(contract["feature_columns"]) and meta["dailyfaceoff_observation"] is None:
             continue   # no projected lineup before this run: the card arm waits for a run that has one
-        preds = score(frame, model, contract["feature_columns"]).merge(frame[KEYS + PPU + TOT + CARD], on=KEYS, how="left")
+        preds = score(frame, model, contract["feature_columns"]).merge(frame[KEYS + PPU + TOT + CARD + (MEM_ROLE if name == "SOG_MEM_ROLE" else [])], on=KEYS, how="left")
         out = output_dir(slate_date, run_id, name, output_root)
         out.mkdir(parents=True, exist_ok=False)
         preds.to_csv(out / "predictions.csv", index=False, float_format="%.10g")
+        if name == "SOG_MEM_ROLE":
+            meta = {**meta, "coverage": {**meta["coverage"], **{c: float(frame[c].notna().mean()) for c in MEM_ROLE}}}
         summary = {"schema_version": SCHEMA, "arm": name, "model_identity_sha256": contract["model_identity_sha256"],
                    "slate_date": slate_date, "run_id": run_id,
                    "v2_features": str((run_dir / "sog_hgb_features.csv").relative_to(ROOT)),
