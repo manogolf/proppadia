@@ -3540,8 +3540,8 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
 
 ### P2.70 Saves predictions are stored with the line times ten (defect, found 2026-11-30)
 
-- Status: **FIXED IN CODE 2026-11-30 (operator "Yes, fix Saves first"), API live the same day (`45370ef0`); first natural load with the fixed
-  loader is the 12-01 5:45 run.** The site's Saves list is empty because `/api/nhl/saves` reads lines 18.5
+- Status: **FIXED IN CODE 2026-11-30 (operator "Yes, fix Saves first"), API live the same day (`45370ef0`); first natural load verified 12-01
+  (5:45 run: 44 goalies at lines up to 30.5, no line of 100 or more; live `/saves` returned all 44).** The site's Saves list is empty because `/api/nhl/saves` reads lines 18.5
   to 23.5 and `nhl.predictions` holds 185 to 305 for `goalie_saves`.
 - Cause: `load_nhl_predictions_generic.parse_line_from_p_over_col` takes `float("18_5")`, and Python reads the
   underscore as a digit separator (185.0). Columns named `p_over_18_5` began in February 2026: 4,537 of
