@@ -247,7 +247,9 @@ slate 2026-11-16 (11-16..11-19 scored retrospectively from the runs' own files o
 `scripts/grade_nhl_sog_candidate_shadows.py --start --end` (last run before first puck drop; log loss vs V2 at
 1.5 / 2.5 / 3.5 and on two-sided lines beside the market). Arms are local (ignored artifacts); the freeze
 script rebuilds them deterministically. Production is unchanged; promotion follows route A.
-Third arm `SOG_CARD_TOT` (2026-11-24, P2.44; operator "Build candidate anyway"; identity `c57eed4e…`): V2
+Third arm `SOG_CARD_TOT` (RETIRED after slate 2026-12-01, operator "Yes, retire it": the training card's line number was ranked by
+first-period ice time, not known before puck drop, P2.74; not scored or required for grading after that, earlier slates stay graded,
+files kept) (2026-11-24, P2.44; operator "Build candidate anyway"; identity `c57eed4e…`): V2
 inputs + game lines + tonight's lineup card (`pp1_start`, `unit_no_start`, `mate_sog60_start`). Trained on
 the same V2 frame with the starting lineup from shift charts
 (`artifacts/analysis/nhl/sog_deployment_input_2026-11-24/starting_lines_2023_2026.pkl`, built by

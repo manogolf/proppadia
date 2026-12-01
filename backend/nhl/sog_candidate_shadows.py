@@ -11,7 +11,8 @@ Shadow arms beside production SOG (`NHL_SOG_COUNT_HGB_V2`): V2's own inputs and 
                    PP seconds); live from the latest Daily Faceoff capture before the run (PP1, line or
                    pair number, linemates' ``sog60_20`` from the run's V2 inputs). First slate 2026-11-23
                    (the first slate whose runs follow a Daily Faceoff capture); a run with no capture
-                   before it is left for a later run.
+                   before it is left for a later run. RETIRED after slate 2026-12-01: its line number was ranked
+                   by first-period ice time, which no projection can know (P2.74).
 
 - ``SOG_MEM_ROLE`` (operator 2026-12-01, "Yes, shadow it"; P2.74) the player's longer shot and minutes
                    memory and recent role (`sog_memory_role`), from this run's skater logs and the frozen
@@ -57,9 +58,15 @@ ARM_INPUTS = {"SOG_PPU": PPU, "SOG_TOT_PPU": TOT + PPU, "SOG_CARD_TOT": TOT + CA
               "SOG_MEM_ROLE": MEM_ROLE}
 MEM_ROLE_HISTORY = CONTRACT_ROOT / "arm=SOG_MEM_ROLE" / "skater_history_2023_2025.csv.gz"
 ARM_FIRST_SLATE = {"SOG_CARD_TOT": "2026-11-23"}
+ARM_LAST_SLATE = {"SOG_CARD_TOT": "2026-12-01"}   # retired (operator 2026-12-01, "Yes, retire it"); past slates stay graded
 DFO_ROOT = ROOT / "artifacts/operational/nhl/projected_lineups/dailyfaceoff"
 SKATER_UNITS = ("F1", "F2", "F3", "F4", "D1", "D2", "D3")
 LINES = (1.5, 2.5, 3.5)
+
+
+def runs_on(name: str, slate_date: str) -> bool:
+    """Whether the arm is scored on (and required for grading) this slate."""
+    return ARM_FIRST_SLATE.get(name, "") <= slate_date <= ARM_LAST_SLATE.get(name, "9999")
 
 
 def arms(contract_root: Path = CONTRACT_ROOT) -> list[Path]:
@@ -191,7 +198,7 @@ def score_run(capture_dir: Path, slate_date: str, *, runs_root: Path = RUNS_ROOT
     if not (run_dir / "sog_hgb_features.csv").is_file():
         return {"status": "SKIPPED_NO_V2_FEATURES", "run_id": run_id}
     todo = [a for a in arms(contract_root)
-            if slate_date >= ARM_FIRST_SLATE.get(a.name.split("=", 1)[1], "")
+            if runs_on(a.name.split("=", 1)[1], slate_date)
             and not (output_dir(slate_date, run_id, a.name.split("=", 1)[1], output_root) / "summary.json").is_file()]
     if not todo:
         return {"status": "EXISTS", "run_id": run_id}

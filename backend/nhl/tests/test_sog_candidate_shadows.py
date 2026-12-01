@@ -119,6 +119,12 @@ class MemoryRoleLiveTests(unittest.TestCase):
 
 
 class ArmTests(unittest.TestCase):
+    def test_a_retired_arm_runs_to_its_last_slate_and_the_others_continue(self):
+        self.assertFalse(sh.runs_on("SOG_CARD_TOT", "2026-11-22"))      # before its first slate
+        self.assertTrue(sh.runs_on("SOG_CARD_TOT", "2026-12-01"))
+        self.assertFalse(sh.runs_on("SOG_CARD_TOT", "2026-12-02"))
+        self.assertTrue(all(sh.runs_on(n, "2026-12-02") for n in ("SOG_PPU", "SOG_TOT_PPU", "SOG_MEM_ROLE")))
+
     def test_frozen_arms_match_their_contracts(self):
         self.assertEqual([a.name for a in sh.arms()], ["arm=SOG_CARD_TOT", "arm=SOG_MEM_ROLE", "arm=SOG_PPU", "arm=SOG_TOT_PPU"])
         for a in sh.arms():

@@ -3560,7 +3560,7 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   - Reading: the research gain was mostly not available before puck drop, so a projection could not earn it, and the arm trained on it (`SOG_CARD_TOT`, P2.44)
     leaned on a card more informative than the one it gets live; that fits its being worse than V2. Alternative not excluded: the first 3 minutes rank is noisier,
     so part of the growth is signal. Corrects P2.44's and P2.60's "the starting card is the largest SOG input" and the P2.75 upper bound. What is left pregame is
-    about 0.5 to 1. Proposed, not done: retire `SOG_CARD_TOT`; the 11-24 deployment, line-rate and totals tests that include the card carry the same flaw.
+    about 0.5 to 1. `SOG_CARD_TOT` RETIRED after slate 2026-12-01 (operator "Yes, retire it"; `ARM_LAST_SLATE`); the 11-24 deployment, line-rate and totals tests that include the card carry the same flaw.
 
 ### P2.75 SOG bundle: memory and role + game lines + PP unit (pre-registered 2026-12-01)
 

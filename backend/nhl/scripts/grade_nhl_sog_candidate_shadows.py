@@ -42,7 +42,7 @@ def log_loss(p: np.ndarray, y: np.ndarray) -> np.ndarray:
 
 def slate_rows(day: str) -> pd.DataFrame:
     stamp = lambda c: pd.Timestamp(re.search(r"captured_at=(\d{8}T\d{6})", str(c)).group(1), tz="UTC")  # noqa: E731
-    names = [n for n in (a.name.split("=", 1)[1] for a in shadow.arms()) if day >= shadow.ARM_FIRST_SLATE.get(n, "")]
+    names = [n for n in (a.name.split("=", 1)[1] for a in shadow.arms()) if shadow.runs_on(n, day)]
     caps = [c for c in shadow.runs_for(day)
             if all((shadow.output_dir(day, shadow.run_id_of(c), n) / "predictions.csv").is_file() for n in names)]
     if not caps:
