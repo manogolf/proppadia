@@ -3538,7 +3538,7 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
 
 ### P2.74 SOG candidate: longer memory and recent role, results only (pre-registered 2026-12-01)
 
-- Status: **PRE-REGISTERED, research only.** Operator 2026-12-01: SOG is the one focus; "Yes, build it". No price input, no calibration; nothing live or
+- Status: **RUN 2026-12-01: BOTH passes the four rules; a shadow needs the operator's approval.** Research only. Operator 2026-12-01: SOG is the one focus; "Yes, build it". No price input, no calibration; nothing live or
   shadowed without the operator's approval.
 - Searched first: decayed rates are not used anywhere in `backend/nhl` (only 5/10/20-game, season and prior-season windows in `sog_hgb_features`); recent-role
   inputs were tested alone in P2.60 (holdout -1.45 x1000, live +0.21) and in P2.73. Reused: `sog_hgb_features.build`, `BASE_KW` (V2's exact recipe, not tuned).
@@ -3554,6 +3554,30 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   point estimate is negative in (a), (b) and live; (3) it is not behind V2 at 1.5 and 2.5 on two-sided lines; (4) EV 0+ ROI is not lower than V2's by more
   than 1 SE on the paired plays, all books. ROI wins alone do not pass it and ROI losses alone do not fail it, except (4). MEMORY alone or ROLE alone are
   reported, not chosen between on the same data.
+- Results (`backend/nhl/scripts/research_nhl_sog_memory_role.py`, test beside it; scoring scratch `tmp/roi/{ev74,roi74,c74}.py`; rows
+  `artifacts/analysis/nhl/sog_hgb_count_model/memory_role_2026-12-01/predictions.pkl`, git-ignored). Arm BOTH, all against the same V2 recipe refit on the
+  same rows (the frozen V2 lacks 3,095 rows of 2024-25 Utah games restored after its freeze; live stored V2 inputs match the rebuilt ones from 11-15).
+  - Poisson x1000 vs V2, all players / priced by 2+ books: 2025-10..12 (unseen) -2.19 (0.59) / -2.58 (1.01); 2026-01..04 -1.55 (0.56) / -1.68 (1.10);
+    2026-10-01..24 (unseen) -1.50 (1.03) / -2.11 (1.79); 2026-10-25..11-30 -0.43 (0.85) / -0.90 (1.36). 2026 all: BOTH -0.86 (0.66), MEMORY -1.64 (0.56),
+    ROLE -0.78 (0.53). Smaller than the -4.4 of P2.73 (inputs chosen on that season); the two pieces do not add up in 2026.
+  - Log loss minus market x1000 (V2 / BOTH): 1.5 +2.7 / +1.5, +7.7 / +5.6, +6.8 / +6.8, +4.2 / +3.1; 2.5 +4.1 / +3.2, +3.1 / +3.5, +3.7 / +2.9, +6.9 / +5.4
+    (same four windows). Still behind the market. Given the market its weight is 0.42 (0.12) at 1.5 in 2025-10..12, -0.05 (0.16) in 2026-01..04, 0.21 (0.09) in
+    2026: something beyond the market at 1.5, not steadily; 2.5 about zero this season.
+  - ROI, taking, EV 0+ (V2 / BOTH): 2026 best of all books -0.2 (1.0) / +0.8 (1.0), paired +1.0 (1.0); four books -2.6 (1.1) / -1.7 (1.2); 2025-26 all books
+    -1.7 (1.2) / -1.1 (1.2), paired +0.6 (0.9); BetOnline -3.0 / -3.3, paired -0.3 (0.9). Plays V2 liked and BOTH dropped: -3.5 (2.9) and -6.5 (2.4), added +1.5
+    and -4.3. By side (2026, all books): Over -2.6 both, Under +2.3 (1.3) / +4.4 (1.3); 2025-26 the sides reverse (Over +0.6 / +1.3, Under -3.3 / -2.8), so do
+    not read a side from it.
+  - Best group: market soft price (EV 0+ to the other books' fair) and BOTH EV 0+: +3.6 (1.8, 2,999) in 2026, against +1.7 (1.4) with V2; four books +1.9
+    (2.2, 1,479) against -0.6; 2025-26 +4.4 (4.8, 714), same as V2. Model only, market not soft: -1.2, -3.0, -1.7.
+  - Rules: (1) -2.19 (0.59), pass; (2) negative in all three, pass; (3) ahead of V2 pooled over 2026 at 1.5 and 2.5 and in 2025-10..12; level at 1.5 in
+    10-01..24 and 0.4 behind at 2.5 in 2026-01..04 (a seen window): pass, not uniform; (4) paired +1.0 and +0.6, pass.
+  - Reading: a real but small accuracy gain over V2 (about 1.5 x1000), worth a shadow; not a market-beating model. Not proposed for promotion.
+  - Parity still to do before a shadow: build MEMORY and ROLE from the daily run's own history (V2's inputs show the run path agrees from 11-15).
+- Lineups and matchups (operator 2026-12-01: "if a highly ranked lineup is facing a weaker one is that accounted for in another input?"). In V2 only through
+  the opponent's shots allowed in its last 10 games (`opp_sa_10`) and home ice. It is not an input as tonight's lineup strength. Tested and no gain: last-change
+  matchup ranks (P2.46, 11-16: road top line 1.010 holdout, 0.999 live against V2), situation suppression, line shot rates (P2.44, 11-24), starting card
+  (P2.47). P2.73: opponent/team shot volume explained 4.5 points of the market gap but gave +0.43 (0.39) on the holdout. NOT tested: specific opposing line
+  identity, and tonight's opponent roster strength after absences.
 
 ### P2.73 Full-data ROI review: every line, every book, October and November (2026-12-01)
 
