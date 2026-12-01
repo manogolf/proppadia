@@ -2396,8 +2396,11 @@ consumers keep full verification. Open items:
 
 - Status: **DEFERRED, operator "Not now" 2026-12-01.** Live API, two timings each: `/api/mlb/players` 20.8 s and 13.3 s;
   MLB player profile 2.3 s and 1.4 s; NHL player profile 2.3 s and 2.4 s; NHL player list 0.5 s.
-- Likely cause (query read, not profiled): `player_repository.list_players` reads all of `mlb.model_training_props` and
-  `mlb.player_props` for each player's team and last date.
+- Likely cause (query read, not profiled): the list query in `backend/domains/mlb/repository/player_repository.py` (the
+  version with `player_ids_rows`) groups all of `mlb.model_training_props` twice and `mlb.player_props` once.
+- Operator 2026-12-01: review NHL against MLB player research before any load-time fix (NHL Backlog P2.72).
+- Found in that review: `COALESCE(prop_value, line)` looks like the actual stat, not the line, in Recent Props (whole numbers,
+  "under 0"); `season_stats` and `career_stats` are empty, so those page sections never show. Not confirmed in the tables.
 - History: no server-side rendering found. A `player_profiles_cache` table with a nightly job existed in 2025; its API
   was archived 2025-09-26 and the leftover scripts deleted in `a2f6ba85` (2026-02-21).
 - Proposed: cache the MLB list in the API for hours and profiles (both sports) for minutes, as

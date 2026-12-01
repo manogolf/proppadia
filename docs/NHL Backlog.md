@@ -3520,6 +3520,20 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     them the same way as Utah (boxscores for 469 games), if the operator
     wants.
 
+### P2.72 NHL player research is thinner than MLB and partly wrong (review 2026-12-01)
+
+- Status: **REVIEWED, NOTHING CHANGED.** Operator 2026-12-01: review before applying load-time fixes. `/nhl/players/:id` is public.
+- Missing against MLB: the "Today's Market" table (the API can already read `nhl.site_market_lines`); Points; the data
+  freshness line; two-step loading; `last_prop_date` (empty for all 1,078 players, so "Recent only" and "Recent first" do nothing).
+- Wrong in `fetch_player_profile` (`backend/domains/nhl/repository/queries.py`):
+  1. It asks for prop `points`; stored rows are `player_points` (Hintz has 435), so no Points ever show.
+  2. Every row is labelled and graded Over on the line nearest 50%, so a 40% Over shows as "over 2.5, 40% confident".
+  3. Backup-goalie games are graded as losses (Skinner: 6 of the last 20 games are 0:00 ice time, 0 saves).
+  4. A player who did not play shows "pending" forever (Sandin, 14 of 14), against the void rule.
+  5. Lines are chosen with no model-version filter; rows of retired and current versions can mix.
+- "Training Summary" counts stored predictions, not training rows (one count per line and version), for both the label and the number.
+- Also: `stat_derived` (the player's last 20 games, NHL actuals) is fetched but the page uses only its date.
+
 ### P2.71 Site marks for players listed out or doubtful (found 2026-11-30)
 
 - Status: **SQL APPLIED AND VERIFIED 2026-12-01 (operator; four checks true, live check read back); PUBLISHER AND LABELS COMMITTED,
