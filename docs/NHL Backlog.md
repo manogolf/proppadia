@@ -3585,6 +3585,23 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   - Old Points models: Phoenix runs in every daily run (12-01 8:30: 1,356 rows) and the frozen Phoenix control is graded nightly. The HGB versions
     before 2f08 (HGB V1 and OFFSET, 10-10..10-31; 8cda6061; c940ae2f) were replaced without a shadow. Running beside it: TOTALS_PPU_2S, TOTALS_PPU_3S, role.
 
+- Kalshi goals, assists and Points, shelved Points models, makers and takers, 2026-12-01 (operator: "Yes, pull Kalshi"; "run the shelved
+  points models and report there outcomes"; "why there are points markets"). Scratch `tmp/roi/{kpull,kpull2,kscore,shelved,takers}.py`.
+  - Kalshi (public API, about 1,430 requests; settled 0.5 markets 10-01..11-30; hourly bid/ask at 1 pm PT; taker buys Over at the ask, Under at 1 - bid; ROI
+    before fees, "fee" columns use an assumed 0.07 p (1-p)). Any side: goals -3.8 / -1.8 (Over / Under), assists and Points also negative.
+    Model EV 0+ from 11-01: goals -1.7 (2.4, 4,843), assists -3.8 (2.3, 2,721), Points -2.4 (2.7, 2,725); current model -1.1 / -4.5 / -2.3.
+    Novig's goals gain did not repeat. Assist level low again (model 32.1, market 34.2, hit 33.8); goals level (15.4 / 15.4 / 15.5).
+  - Shelved Points models rescored on the stored pregame features, Points 0.5, best price of all books, 11-01..11-30: log loss minus market x1000
+    (market better is positive) 2f08 +8.5 (1.9), 8cda +8.7, c940 +9.0, HGB V1 PP-corrected +11.6, HGB V2 direct repair +20.3, HGB V1 +18.3. None
+    beats the market. EV 0+ ROI: 2f08 -1.9 (2.2), 8cda -2.8, c940 -3.3, V1 PP-corrected -0.8 (1.8), V2 -4.7, V1 -6.1, role +4.0 (4.4, 8 slates). On the four books:
+    -2.9 / -3.6 / -5.0 / -1.9 / -6.4 / -7.6 / +3.1 (4.7). Every one above EV 6 loses except role (+1.6, 2.7). The 10-24 candidate r1 equals V1 PP-corrected.
+    Not scored: per-minute (features not stored after 11-16), relative and other research candidates.
+  - Phoenix is not usable as a probability: its 0.5 / 1.5 / 2.5 averages on 12-01 are .541 / .500 / .561 (a 2.5 above a 0.5 cannot be right). Cause not
+    investigated. Earlier Phoenix EV rows in this entry (and the frozen control, .555 / .527 / .514) mean nothing.
+  - Who earns on Novig (pregame taker trades, settled, 59 slates; P/L by trade, before fees and unit not verified, so ROI only): Points 0.5 takers -4.6
+    (2.1; each third -5.3 / -4.1 / -4.1), makers +4.7; SOG 1.5 takers -2.2 (1.5), makers +2.1; SOG 2.5 takers -2.0 (2.1); goals (29 slates) takers +1.1 (1.6),
+    makers -0.8; assists (25) takers -0.9 (3.3). Larger trades lost more on Points 0.5.
+
 ### P2.72 NHL player research is thinner than MLB and partly wrong (review 2026-12-01)
 
 - Status: **PROFILE RESULTS FIXED IN CODE 2026-12-01 (operator "Yes, fix NHL"); NEEDS THE OPERATOR'S PUSH.** Reviewed the same day,
