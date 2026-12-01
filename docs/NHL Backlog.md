@@ -3538,7 +3538,7 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
 
 ### P2.75 SOG bundle: memory and role + game lines + PP unit (pre-registered 2026-12-01)
 
-- Status: **PRE-REGISTERED, research only.** Operator 2026-12-01: "Yes, test bundle" (P2.60 left bundling for when another SOG contributor turned up).
+- Status: **RUN 2026-12-01: FAILED rule 1; no arm proposed.** Research only. Operator 2026-12-01: "Yes, test bundle" (P2.60 left bundling for when another SOG contributor turned up).
 - Reused: P2.74's inputs and windows, `points_candidate_shadows` PP unit and game lines (2023-24..2025-26 from the files the shadows were frozen on; 2026 from
   the capture code), `sog_hgb_features.BASE_KW` unchanged. Game lines are morning prices, so this arm does use a market input (team goals, total, win chance),
   not the SOG price.
@@ -3548,6 +3548,16 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
 - Reading fixed first: a fifth shadow arm is proposed only if MR+TOT+PPU (1) beats MR by 2+ SE on 2025-10..12, all players; (2) has a negative point estimate
   against MR in 2026-01..04 and in all of 2026 (all players, and priced by 2+ books); (3) is not behind MR on two-sided 1.5 and 2.5 over 2026; (4) its ROI at
   EV -10%+ and at 0%+, all books, is not below MR's by more than 1 SE (paired). The bundle is compared with MR, not with V2 (beating V2 is not new).
+- Results (`backend/nhl/scripts/research_nhl_sog_bundle.py`; scoring scratch `tmp/roi/{ev75,roi75}.py`). 2026 game totals held for 47% of rows (mostly from
+  11-01), win chance 76%. Poisson x1000, MR+TOT+PPU against MR, all / priced: 2025-10..12 -0.21 (0.46) / -0.28 (0.84); 2026-01..04 -0.56 (0.48) / -0.84
+  (1.05); 2026 all -0.54 (0.41) / -1.35 (0.73). Parts in 2026, all rows: TOT -0.97 (0.42), PPU -0.33 (0.41). Against V2 the bundle is -2.40 (0.65), -2.11
+  (0.67), -1.40 (0.69).
+- Rules: (1) FAIL, -0.21 (0.46) where 2+ SE was needed; (2) pass; (3) pass over 2026 (1.5 -1.10 (0.84), 2.5 -0.85 (0.80) against MR), though 2.5 is behind MR
+  in 2025-10..12 (+1.4) and 2026-01..04 (+0.2); (4) pass, paired EV -10%+ +0.4 (0.3) and 0%+ +0.2 (0.9), last season +0.2 and -0.2.
+- Upper bound, actual starting card on top: -2.69 (0.57) and -2.36 (0.71) against MR in 2025-26: still the largest input, and the one projections have not
+  delivered live (P2.60 card arm worse than V2).
+- Lead, not a rule (line 1.5 split out after the run): at 1.5 the bundle is nearer the market than MR in all four windows (-0.4, -1.1, -1.8, -0.7) and EV 0+
+  ROI is higher in all four sets (+0.9 (1.1), +1.0 (1.2), +1.0 (0.8), +1.2 (1.0)); at 2.5 it is mixed or worse (-0.9, -0.4, -1.8, -0.8).
 
 ### P2.74 SOG candidate: longer memory and recent role, results only (pre-registered 2026-12-01)
 
