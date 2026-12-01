@@ -3536,6 +3536,19 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     them the same way as Utah (boxscores for 469 games), if the operator
     wants.
 
+### P2.75 SOG bundle: memory and role + game lines + PP unit (pre-registered 2026-12-01)
+
+- Status: **PRE-REGISTERED, research only.** Operator 2026-12-01: "Yes, test bundle" (P2.60 left bundling for when another SOG contributor turned up).
+- Reused: P2.74's inputs and windows, `points_candidate_shadows` PP unit and game lines (2023-24..2025-26 from the files the shadows were frozen on; 2026 from
+  the capture code), `sog_hgb_features.BASE_KW` unchanged. Game lines are morning prices, so this arm does use a market input (team goals, total, win chance),
+  not the SOG price.
+- Arms against `MR` (P2.74 BOTH, the running shadow): MR+PPU, MR+TOT, MR+TOT+PPU (primary). Upper bound only, 2025-26: primary + the actual starting card.
+- Windows as P2.74: 2025-10..12 (fit 2024-25), 2026-01..04, 2026-10-01..24, 2026-10-25..11-30. All have been scored for MR, none for the bundle; 2026
+  game lines exist mostly from 11-01, missing before.
+- Reading fixed first: a fifth shadow arm is proposed only if MR+TOT+PPU (1) beats MR by 2+ SE on 2025-10..12, all players; (2) has a negative point estimate
+  against MR in 2026-01..04 and in all of 2026 (all players, and priced by 2+ books); (3) is not behind MR on two-sided 1.5 and 2.5 over 2026; (4) its ROI at
+  EV -10%+ and at 0%+, all books, is not below MR's by more than 1 SE (paired). The bundle is compared with MR, not with V2 (beating V2 is not new).
+
 ### P2.74 SOG candidate: longer memory and recent role, results only (pre-registered 2026-12-01)
 
 - Status: **SHADOW RUNNING 2026-12-01 as `SOG_MEM_ROLE` (operator "Yes, shadow it"); review 2026-12-31.** Production unchanged. Operator 2026-12-01: SOG is the one focus; "Yes, build it". No price input, no calibration; nothing live or
