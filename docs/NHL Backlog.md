@@ -3574,6 +3574,17 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     fixed blends, divergence, structural, K180, cold-start arms; the Points per-minute shadow the same day). The 11-29 fix was finding production
     SOG without the retired blend, not restarting shadows.
 
+- Goals and assists apart, 2026-12-01 (operator: "break out points into assists and goals and find if they are both unprofitable"; scratch
+  `tmp/roi/ga.py`). Novig only: 0.5 markets that traded, each side at its last taker price before puck drop, before fees; model halves from the
+  published goals + assists model at the latest Points capture by 21:00Z. Assists 11-01..11-25 (later days not looked up), goals and Points to 11-30.
+  - Every traded side: assists Over -2.8 (2.6, 1,770), Under -2.4 (2.5, 1,611); goals Over -2.5 (3.2, 4,680), Under -0.7 (1.0, 2,766); Points Over -4.1
+    (2.3), Under -0.4 (2.6).
+  - Model EV 0+: goals +3.3 (3.4, 2,738; Over +5.7, Under +1.0; 11-01..13 +7.4, 11-14..30 +0.2), assists -2.0 (4.0, 1,247), Points -0.3 (2.8,
+    1,795). With the current model rescored: goals +1.6 (4.2), assists -2.1 (3.4), Points -0.8 (2.9). Nothing clears 2 SE except goals Under EV 0-6
+    published (+2.7, 1.3, 1,023), which is +1.1 (1.3) with the current model. Assist level is still low: model 36.5, market 39.3, hit 39.6.
+  - Old Points models: Phoenix runs in every daily run (12-01 8:30: 1,356 rows) and the frozen Phoenix control is graded nightly. The HGB versions
+    before 2f08 (HGB V1 and OFFSET, 10-10..10-31; 8cda6061; c940ae2f) were replaced without a shadow. Running beside it: TOTALS_PPU_2S, TOTALS_PPU_3S, role.
+
 ### P2.72 NHL player research is thinner than MLB and partly wrong (review 2026-12-01)
 
 - Status: **PROFILE RESULTS FIXED IN CODE 2026-12-01 (operator "Yes, fix NHL"); NEEDS THE OPERATOR'S PUSH.** Reviewed the same day,
