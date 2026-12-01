@@ -2200,6 +2200,11 @@ consumers keep full verification. Open items:
   - Resume on or after the 2026-12-01 reset (2025-06-22..07-31, about 500 games, about 5,000
     credits; choose the floor for NHL's month; 404 games are asked again at no credit cost):
     `./bin/python backend/mlb/scripts/acquire_mlb_oddsapi_historical_player_props.py --start 2025-06-22 --end 2025-07-31 --markets pitcher_outs --snapshot close --credit-floor 30000 --out-root backend/mlb/data/external/oddsapi_historical/player_props_pitcher_outs`
+  - DONE 2026-11-30 after the reset (operator: "on the mlb side we can gather oddsapi data since utc already passed into the
+    next month"); no resume needed. 2025-06-22..07-31: 494 event calls, 4,720 credits, 489 games saved, 472 with outs lines (468
+    with 2+ books), 5 HTTP 404. 2024-03-28..07-31: 1,652 calls, 15,570 credits, 1,639 saved, 1,557 with lines (1,532 with 2+
+    books), 13 HTTP 404. Only All-Star-break days had no calls. Balance 99,942 -> 79,487. Same root
+    (`player_props_pitcher_outs/`).
   - Month-end alert (operator 2026-11-30): scheduled task `oddsapi-month-end-credits` lists pull options on
     the 25th; the operator decides; the last day runs only what was decided (`docs/operations/oddsapi_month_end_plan.md`).
     It replaces one-off tasks like the one above.
@@ -2214,7 +2219,8 @@ consumers keep full verification. Open items:
   - Still to backfill before the outs build (backfill before build): 2025 Mar 27-Jul outs
     lines (about 1,500 games, about 15,000 credits; the 30 Nov task covers roughly the
     first 850 games) and 2024 Mar 28-Jul 31 (about 1,600 games, about 16,000 credits), so
-    about 22,000-23,000 credits after the 1 December reset.
+    about 22,000-23,000 credits after the 1 December reset. **Done 2026-11-30** (entry above); nothing
+    is left to backfill for the outs build, and 79,487 credits remain for December before NHL's use.
   - Build note: `market_rows` reads backfill files for 2026 only; the outs build must also
     read the 2024-25 outs backfill (closing) alongside the midday local history.
 - Hits allowed, first walk-forward build, 2026-11-21 (operator: "Start hits allowed").
