@@ -5201,7 +5201,9 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
 
 ### P2.47 NHL.com projected lineups: trial collection
 
-- Status: **TRIAL RUNNING 2026-11-06 to 2026-11-30**, extended from 11-13
+- Status: **TRIAL RUNNING 2026-11-06 to 2026-12-31** (operator 2026-12-01: "keep collecting both through 12-31",
+  Daily Faceoff included; resumed 12-01 17:25Z, so the 12-01 5:45 and 8:30 captures are missing; review at 12-31,
+  with "does it affect predictions" as the test). Earlier: to 11-30, extended from 11-13
   (operator, 2026-11-13: "extend it to the end of november and discuss again
   with months end"); the 11-13 review questions below move to the 11-30
   review. (Original approval, operator: "set up a
@@ -5299,7 +5301,7 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   grade plays on players with a line move or a tag (and their linemates)
   against the market, as the removal candidates are graded.
 
-- **Month-end review, 2026-12-01 (measured; keep / drop decision pending).** Collection stopped by itself: `TRIAL_END` 2026-11-30 made the
+- **Month-end review, 2026-12-01 (measured; operator: keep both to 12-31).** Collection stopped by itself: `TRIAL_END` 2026-11-30 made the
   12-01 5:45 and 8:30 runs skip, so the watch and the out marks had Daily Faceoff only. Scratch `tmp/p247/` (pages re-parsed).
   - Teams with a lineup by run: 5:45 27%, 8:30 24%, 11:30 85%, 14:30 99%. Unmatched names 52 of 13,023 (0.4%). 25 early captures
     read the previous day's article (24 of them at 5:45 and 8:30). Units unchanged from 11:30 to 14:30: 99.9% (2,503).

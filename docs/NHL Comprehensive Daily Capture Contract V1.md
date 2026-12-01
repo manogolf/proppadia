@@ -198,7 +198,7 @@ Scheduled daily runs (operator-approved 2026-11-03, NHL Backlog P2.33):
   `NHL_POSTGAME_RECONCILIATION_ALREADY_RUNNING`. The roster refresh
   (`refresh_players_and_roster_today.py`) connects with TCP keepalives, so a
   dropped database connection fails in about 1.5 minutes instead of hanging.
-- Step 00, `00_projected_lineups_trial` (2026-11-06 to 2026-11-30, NHL
+- Step 00, `00_projected_lineups_trial` (2026-11-06 to 2026-12-31, NHL
   Backlog P2.47; operator-approved trial): runs
   `backend/nhl/scripts/collect_nhl_projected_lineups.py --slate-date <d>`
   first, before the daily run, so that run's input watch reads this run's
@@ -287,7 +287,7 @@ median no-vig P(Over) on two-sided lines; log loss overall and on role-change
 players; output under `tmp/`). Production is unchanged; any promotion goes
 through the promotion rules and operator approval.
 
-NHL.com projected lineups trial (2026-11-06 to 2026-11-30, extended from
+NHL.com projected lineups trial (2026-11-06 to 2026-12-31, extended 2026-12-01 from 11-30 and before that from
 2026-11-13 by the operator; P2.47). Source: the NHL.com
 article "Projected lineups, starting goalies for today"
 (`https://www.nhl.com/news/nhl-lineup-projections-2026-27-season`), written

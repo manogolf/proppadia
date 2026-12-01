@@ -42,7 +42,7 @@ URL = "https://www.nhl.com/news/nhl-lineup-projections-2026-27-season"
 OUT = ROOT / "artifacts/operational/nhl/projected_lineups"
 NAMES = ROOT / "backend/nhl/exports/daily/names"
 SCHEMA = "NHL_PROJECTED_LINEUPS_TRIAL_V1"
-TRIAL_END = "2026-11-30"  # extended from 2026-11-13 (operator, 2026-11-13)
+TRIAL_END = "2026-12-31"  # extended from 2026-11-30 (operator, 2026-12-01)
 ATTEMPTS = 3
 HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; proppadia-lineup-trial)"}
 # NHL.com headers use upper-case nicknames ("BLUE JACKETS (7-7-0) at SABRES (7-5-3)").
