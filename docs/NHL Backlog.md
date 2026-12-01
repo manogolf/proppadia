@@ -3347,6 +3347,13 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     two-sided, against V2 and the market. (d) ROI, traded lines first (SOG 1.5, then Points 0.5 from 11-17): model-market gap of 5+ points,
     $10 at the no-vig price, split by whether the minutes ratio is 5%+ against the model's side, 5%+ with it, or between; removal helps if the
     against group loses and the rest improves. Reported by side. Not a rule until repeated on new slates.
+    **Result 2026-12-01** (scratch `tmp/p252/minutes.py`, run once; 13 test slates, PP part 8). (a) EV minutes MAE: last-10 1.834,
+    + previous game 1.807, + projected unit 1.786 (-0.021, se 0.004: real, 1%). (b) PP minutes: 0.765 / 0.760 / 0.766 (+0.005, se 0.005:
+    no gain); where the unit differs from recent use, -0.085 (se 0.030, 283). (c) SOG worse or level: 1.5 all +0.25 x1000 (se 0.40, 3,316),
+    two-sided +0.35 (0.49, 1,539); 2.5 two-sided +1.67 (0.95, 1,168). V2 0.6683 vs market 0.6629 at 1.5 two-sided. (d) ROI at the no-vig price,
+    5+ point gaps. SOG 1.5: against 12-10, +14.3% (se 10.3); rest 341-253, +2.9%; all 353-263, +3.3% (4.4). Points 0.5: against 20-20, -3.0%
+    (12.0); rest 376-308, -1.7%; all 396-328, -1.8% (3.0). SOG 2.5: against 15-2, +39%; all 210-168, -3.3%. Removal finds no losers. The 5%
+    threshold was rarely met (28 of 616 SOG 1.5 plays; the ratio's SD is 2.5%), so the removal test is weak; thresholds were not moved after.
   - Next after these: extend the PP prior grid past 120 minutes; put the
     tonight's-PP-minutes and own-prior pieces together with a learned
     correction on the assembled total (a removable piece) and compare with
