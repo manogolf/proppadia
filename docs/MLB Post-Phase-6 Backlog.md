@@ -2200,6 +2200,8 @@ consumers keep full verification. Open items:
   - Resume on or after the 2026-12-01 reset (2025-06-22..07-31, about 500 games, about 5,000
     credits; choose the floor for NHL's month; 404 games are asked again at no credit cost):
     `./bin/python backend/mlb/scripts/acquire_mlb_oddsapi_historical_player_props.py --start 2025-06-22 --end 2025-07-31 --markets pitcher_outs --snapshot close --credit-floor 30000 --out-root backend/mlb/data/external/oddsapi_historical/player_props_pitcher_outs`
+  - Month-end alert (operator 2026-11-30): scheduled task `oddsapi-month-end-credits` (PROJECT_BRIEF "Provider cost")
+    reports unspent credits on the 25th and on the last day of every month; it replaces one-off tasks like the one above.
 - Pitcher outs, data before the build, 2026-11-21 (operator: "move to next in the plan").
   - Target: `backend/mlb/scripts/research_mlb_pitcher_outs_target.py` counts starter outs per
     half-inning from `outs_when_up` (outs on the bases count). Against box scores (Retrosheet
