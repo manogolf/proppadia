@@ -3536,6 +3536,16 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     them the same way as Utah (boxscores for 469 games), if the operator
     wants.
 
+- SOG against teams that allow many shots, month-end recheck 2026-12-01 (operator "Yes, recheck it"; the 11-20 finding was V2 +6.2 [0.1, 12.2] at 1.5, 33
+  games). Scratch `tmp/roi/leaky.py`; opponent raw season-to-date shots against, 5+ games, bands as before; over hit minus V2, 29+ minus under 27.5, game-clustered.
+  - 1.5, all players: 2025-26 +2.3 (0.5); 2026 10-01..11-20 -0.4 (1.1); 11-21..30 (new slates) +5.5 (2.1), all 2026 +0.8 (1.0). Priced: +1.4 (1.1), +0.2 (1.7),
+    +6.5 (3.2), all 2026 +1.5 (1.5). 2.5: 2025-26 +1.7 (0.4), 2026 +0.9 (0.8). So V2 is a little low on Overs against 29+ teams (about 1 to 2 points), not 6;
+    the 6-point finding was a small, late sample, and the last ten slates repeat it at 34 games. The shadow (MR) does not change it (+1.0 at 1.5 in 2026).
+  - Market and ROI: the market is not fooled. Against 29+ teams (2026, best of all books) Under won minus market +0.1 (1.5) and +0.3 (2.5); Under any -2.9 (3.2)
+    and -1.5 (3.5), V2 EV 0+ +1.3 (3.2) and +1.2 (4.6). The worst Under groups in 2026 are under-26 opponents (-7.0 (3.1) at 1.5, any side), not 29+. Last
+    season 29+ -8.2 (2.3) any against -6.3 to -7.9 elsewhere: no separation.
+  - Reading: no removal rule, no filter. A model pass-through is not built (the opponent block failed the holdout, P2.73). Closed as a removal candidate.
+
 ### P2.75 SOG bundle: memory and role + game lines + PP unit (pre-registered 2026-12-01)
 
 - Status: **RUN 2026-12-01: FAILED rule 1; no arm proposed.** Research only. Operator 2026-12-01: "Yes, test bundle" (P2.60 left bundling for when another SOG contributor turned up).
