@@ -5299,6 +5299,23 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   grade plays on players with a line move or a tag (and their linemates)
   against the market, as the removal candidates are graded.
 
+- **Month-end review, 2026-12-01 (measured; keep / drop decision pending).** Collection stopped by itself: `TRIAL_END` 2026-11-30 made the
+  12-01 5:45 and 8:30 runs skip, so the watch and the out marks had Daily Faceoff only. Scratch `tmp/p247/` (pages re-parsed).
+  - Teams with a lineup by run: 5:45 27%, 8:30 24%, 11:30 85%, 14:30 99%. Unmatched names 52 of 13,023 (0.4%). 25 early captures
+    read the previous day's article (24 of them at 5:45 and 8:30). Units unchanged from 11:30 to 14:30: 99.9% (2,503).
+  - First goalie listed started: 5:45 42% (19), 8:30 80% (78), 11:30 92% (289), 14:30 90% (151).
+  - Against the starting lineup (shift charts, 315 team-games), last capture vs the previous game: linemates together 82.5% vs 71.4%
+    (+11.1, se 1.2), right unit 50.7 vs 41.3, dressed 97.8 vs 94.5. Daily Faceoff (11-22 on, 124): linemates 81.2 vs NHL.com 79.1.
+  - Projected role against the market, SOG 1.5: F1 +4.9 (se 2.4, 464), F3 -6.3 (3.8, 298); Points 0.5: D2 -9.0 (4.7), D3 -9.8 (4.2).
+    Thirteen-plus cuts, about 2 se at most; leads, not findings. Below 57% the 11-06..11-11 pattern (bottom units beat the market) did not repeat:
+    V2 bottom -3.3 (2.9), top +3.3 (2.0).
+  - Line moves (11-21 on): up SOG +3.8 (5.1, 105), down -6.3 (4.8, 91); Points up +3.4, down -8.5 (7.0): direction as expected, not
+    beyond noise. Status-report tags: nothing. The linemate turn test and the bet-timing test were not run.
+  - Out marks, players with a two-sided line (11-22 on, players still priced at the day's last run, so early rates overstate "played"):
+    listed OUT and played: 5:45 9 of 13, 8:30 7 of 8 (10 listed by Daily Faceoff alone, 7 played), 11:30 2 of 14, 14:30 2 of 22. DOUBTFUL: 8:30 9 of 14, 11:30 2 of 16, 14:30 2 of 12.
+    The 2% and 16% in P2.71 are for all listed players and do not carry to priced ones. With NHL.com the 14:30 OUT list catches
+    22 priced players against 8 from Daily Faceoff alone.
+
 ### P2.46 Points: tests to close the role-change gap with the market
 
 - Status: **IN PROGRESS — tests 1-3 run 2026-11-06** (operator 2026-11-06:
