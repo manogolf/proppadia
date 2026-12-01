@@ -5316,6 +5316,13 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     The 2% and 16% in P2.71 are for all listed players and do not carry to priced ones. With NHL.com the 14:30 OUT list catches
     22 priced players against 8 from Daily Faceoff alone.
 
+- Use case, 2026-12-01 (operator: worthwhile "if that data is used for something that affects predictions"). No production model reads
+  either lineup source. NHL.com feeds no model arm; it feeds the input watch and the out marks. Daily Faceoff feeds one shadow,
+  `SOG_CARD_TOT`, which is worse than V2 live (11-23..11-30, 7 slates; retrospective 11-23 and 11-24 included): SOG 1.5 all rows +2.7 x1000 (se 1.4,
+  2,082), two-sided +3.5 (1.9, 889); 2.5 two-sided +7.5 (1.8, 656); against the same inputs without the card (`SOG_TOT_PPU`) two-sided
+  +4.9 (1.75). Its 5+ point differences won 53.8% priced at 56.9% (340); V2 56.6% at 55.3% (348). The past-season gain
+  (about -3 with the actual starting card) has not carried to projected lineups. Cause not tested. Points has no lineup arm yet.
+
 ### P2.46 Points: tests to close the role-change gap with the market
 
 - Status: **IN PROGRESS — tests 1-3 run 2026-11-06** (operator 2026-11-06:
