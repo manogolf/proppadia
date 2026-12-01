@@ -3625,6 +3625,23 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     to the daily set (nothing removed). Assists was never in it, by the 11-26 choice to keep it "on demand". Lookup running
     2026-12-01 (10,159 markets); ASSISTS now looked up daily (`HISTORY_TYPES`).
 
+- SOG model against the market, 2026-12-01 (operator chose SOG as the one focus; "you're attacking the price, market side assuming there is little chance
+  of improving the model?"). Scratch `tmp/roi/{sm,gap,wf}.py`; read-only. Market = median no-vig of 2+ books at 1 pm PT. Parked until SOG is done: Points,
+  Saves, making (the two-margin ledger keeps collecting).
+  - Log loss minus market x1000 (positive = worse), rescored V2, 34 slates 10-25..11-30: 1.5 +4.5 (1.9), 2.5 +6.8 (2.4); V1 +5.1 / +7.9; formula +35.6 / +40.3;
+    blends +15.7 to +22.3 (their own slates, to 11-16). SOG_PPU +2.6 (3.0) and SOG_TOT_PPU +2.4 (3.4) at 1.5 on 13 slates. This replaces the 11-16 line
+    "V2 already beats the market on SOG" (two-sided 0.5963 vs 0.6002), which does not hold over November.
+  - Given the market, V2 adds nothing yet: logit weight on V2 +0.10 (0.15) at 1.5, -0.16 (0.19) at 2.5 (market about 1.1 and 1.3).
+  - The gap (log market-implied rate / V2 rate; 4,082 player-games, sd 10%): 42% of its variance is predictable from V2's own 20 inputs (out of fold by slate),
+    50% with the player's earlier gaps and his teammates' gaps. The market is right on both parts (outcome weight 0.87 (0.17) and 0.88 (0.14); 1 = fully
+    right). V2 is low on listed players with little PP time (act/V2 1.036), under 16 minutes (1.045), low shot rates (1.03), no last season (1.06, 142 rows)
+    and at home (1.019; away 0.991), and high on high-rate shooters (0.983). Mostly the same direction as P2.60's listed-player patterns.
+  - Walk-forward correction learned from earlier slates' market gap (26 slates, 3,223 player-games), Poisson x1000: V2 is +8.1 (2.1) behind the market;
+    V2's inputs -2.4 (1.1) against V2, with the player's earlier gaps -3.1 (1.4): about 38% of the deficit. Learned from results instead -1.0 (1.5). A
+    research measurement, not a calibration layer: nothing is applied.
+  - Reading: the model can be improved toward parity with data already held, not beyond the market on this evidence. Untested: teaching a SOG model the
+    market's own rate (a less noisy target than one game's shots) on 2025-26 (odds_history from 2025-10-07), tested on 2026. Needs the operator's go-ahead.
+
 ### P2.72 NHL player research is thinner than MLB and partly wrong (review 2026-12-01)
 
 - Status: **PROFILE RESULTS FIXED IN CODE 2026-12-01 (operator "Yes, fix NHL"); NEEDS THE OPERATOR'S PUSH.** Reviewed the same day,
