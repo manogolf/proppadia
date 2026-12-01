@@ -76,10 +76,11 @@ def v2_inputs(run_dir: Path) -> pd.DataFrame:
     return f
 
 
-def dailyfaceoff_observation(slate_date: str, now: pd.Timestamp | None = None) -> Path | None:
+def dailyfaceoff_observation(slate_date: str, now: pd.Timestamp | None = None,
+                             root: Path | None = None) -> Path | None:
     """The latest Daily Faceoff capture of the slate taken at or before ``now`` (any time if None)."""
     caps = []
-    for d in sorted((DFO_ROOT / f"season={pcs.season_of(slate_date)}" / f"slate_date={slate_date}").glob("observation=*")):
+    for d in sorted(((root or DFO_ROOT) / f"season={pcs.season_of(slate_date)}" / f"slate_date={slate_date}").glob("observation=*")):
         stamp = pd.Timestamp(d.name.split("=", 1)[1][:15], tz="UTC")
         if (d / "lineups.csv").is_file() and (now is None or stamp <= now):
             caps.append(d)

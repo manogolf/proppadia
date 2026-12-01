@@ -570,6 +570,30 @@ if __name__ == "__main__":
     unittest.main()
 
 
+class LineupOutTests(unittest.TestCase):
+    def test_sources_and_lineup_precedence(self):
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        rows = [{"team_code": "UTA", "unit": u, "name": n, "note": None} for u, n in
+                (("F1", "Clayton Keller"), ("INJURED", "Logan Cooley"), ("SCRATCHED", "Daniil But"))]
+        names = pd.DataFrame([{"player_id": i, "full_name": n, "last_name": n.split()[-1], "team_code": "UTA", "game_id": 1}
+                              for i, n in ((1, "Clayton Keller"), (2, "Logan Cooley"), (3, "Daniil But"))])
+        with tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parents[3] / "tmp") as d:
+            cap = Path(d) / "dailyfaceoff/season=2026/slate_date=2026-11-30/observation=20261130T193007Z"
+            cap.mkdir(parents=True)
+            pd.DataFrame([dict(team_code="UTA", unit=u, name=n, injury_status=s, player_id=p) for u, n, s, p in
+                          (("INJURED", "Clayton Keller", "out", 1), ("INJURED", "Logan Cooley", "dtd", 2),
+                           ("INJURED", "Daniil But", "ir", 3), ("INJURED", "Nick Schmaltz", "dtd", 4),
+                           ("INJURED", "No Id", "out", None), ("F1", "Dylan Guenther", None, 5))]).to_csv(cap / "lineups.csv", index=False)
+            with patch.object(watch, "projected_lineups", return_value={"UTA": {"rows": rows, "observation": "o"}}), \
+                    patch.object(watch, "season_positions", return_value={}):
+                out = {r["player_id"]: (r["status"], r["source"]) for r in
+                       watch.lineup_out("2026-11-30", names, lineup_root=Path(d))}
+        # NHL.com's line wins over Daily Faceoff; the stronger status wins otherwise.
+        self.assertEqual(out, {2: ("OUT", "NHL.com"), 3: ("OUT", "Daily Faceoff"), 4: ("DOUBTFUL", "Daily Faceoff")})
+
+
 class LineupNewsTests(unittest.TestCase):
     """Line changes vs the previous game's projected lineup and the late-run grading exclusion."""
 

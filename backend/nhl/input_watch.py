@@ -1398,6 +1398,41 @@ def line_changes(slate_date: str, names: pd.DataFrame | None, lineup_root: Path 
     return sorted(out, key=lambda r: (order[r["change"]], r["team"], r["to"], r["name"]))
 
 
+def lineup_out(slate_date: str, names: pd.DataFrame | None, lineup_root: Path = LINEUP_ROOT) -> list[dict[str, Any]]:
+    """Tonight's players listed out or doubtful (site marks, NHL Backlog P2.71).
+
+    OUT: NHL.com lists him injured, or Daily Faceoff injured reserve or out. DOUBTFUL: NHL.com lists
+    him scratched, or Daily Faceoff day to day. A player NHL.com has on a line or pair tonight is not
+    listed from Daily Faceoff. Share who played anyway at the 11:30 run, 11-06..11-30: NHL.com
+    injured 2%, scratched 16%; Daily Faceoff injured reserve or out 2%, day to day 18%."""
+    from backend.nhl.sog_candidate_shadows import dailyfaceoff_observation
+
+    positions = season_positions(ROOT / "artifacts/operational/nhl", slate_date)
+    out: dict[int, dict[str, Any]] = {}
+    playing: set[int] = set()
+    for team, now in projected_lineups(slate_date, lineup_root).items():
+        for r in _keyed(now["rows"], names, positions).values():
+            pid = r["player_id"]
+            if pid is None:
+                continue
+            if LINE_UNIT.match(r["unit"]):
+                playing.add(pid)
+            elif r["unit"] in ("INJURED", "SCRATCHED"):
+                out[pid] = {"player_id": pid, "name": r["name"], "team": team, "source": "NHL.com", "listed": r["unit"].lower(),
+                            "status": "OUT" if r["unit"] == "INJURED" else "DOUBTFUL", "observation": now["observation"]}
+    capture = dailyfaceoff_observation(slate_date, root=Path(lineup_root) / "dailyfaceoff")
+    if capture is not None and (capture / "lineups.csv").stat().st_size > 1:
+        frame = pd.read_csv(capture / "lineups.csv")
+        frame = frame[frame.unit.eq("INJURED") & frame.player_id.notna()]
+        for r in frame.itertuples(index=False):
+            pid, status = int(r.player_id), {"ir": "OUT", "out": "OUT", "dtd": "DOUBTFUL"}.get(str(r.injury_status))
+            if status is None or pid in playing or (pid in out and (out[pid]["status"] == "OUT" or status == "DOUBTFUL")):
+                continue
+            out[pid] = {"player_id": pid, "name": r.name, "team": r.team_code, "source": "Daily Faceoff",
+                        "listed": str(r.injury_status), "status": status, "observation": capture.name.split("=", 1)[1]}
+    return sorted(out.values(), key=lambda r: (r["team"], r["name"]))
+
+
 def news_section(*, slate_date: str, names: pd.DataFrame | None, points: pd.DataFrame | None,
                  sog: pd.DataFrame | None, market: dict[tuple[str, int], float],
                  lineup_root: Path = LINEUP_ROOT) -> dict[str, Any]:
@@ -1424,6 +1459,7 @@ def news_section(*, slate_date: str, names: pd.DataFrame | None, points: pd.Data
             sentence["players"] = [{**p, **prices(p["player_id"])} for p in sentence["players"]]
         games.append({"away": away, "home": home, "observation": report["observation"], "sentences": sentences})
     return {"status": "COMPLETE", "line_changes": changes, "games": games,
+            "lineup_out": lineup_out(slate_date, names, lineup_root),
             "games_with_status_report": len(games)}
 
 

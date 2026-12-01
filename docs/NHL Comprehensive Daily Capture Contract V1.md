@@ -356,7 +356,9 @@ Lineup-watch additions (operator 2026-11-21, chose all four; P2.47 trial, watch-
   hot-streak grading (games may have started).
 The watch adds JSON key `news` (`line_changes`, `games` with tagged `sentences`) and a report
 section "Lineup news"; Highlights list line moves for players with a market tonight (largest
-move first) and the status tags (players with a market first).
+move first) and the status tags (players with a market first). The JSON key `news.lineup_out` (2026-11-30, P2.71)
+lists players out (NHL.com injured; Daily Faceoff injured reserve or out) or doubtful (NHL.com scratched; Daily
+Faceoff day to day), unless NHL.com has them on a line or pair.
 
 Daily Faceoff line-combinations trial (operator 2026-11-22: "add daily faceoff trial"; slates
 2026-11-22 to 2026-12-31; P2.64; collection only). Why: the NHL.com article has no power-play
