@@ -3613,6 +3613,9 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     11-22..11-30. Margin 1 point: Points 0.5 +1.3 (3.0; Oct -1.9, Nov +3.6), SOG 1.5 +2.0 (1.8), SOG 2.5 +2.4 (1.8), Saves +1.5 (3.1).
     Margin 2 points (fewer fills): Points +9.5 (5.0; +5.9 / +12.5), SOG 1.5 +6.4 (2.9; +3.7 / +9.6), SOG 2.5 +6.7 (3.0; +8.9 / +3.7), Saves +1.1 (4.8).
     Margin 2 was read after seeing margin 1; a prospective test is needed. The ledger runs margin 1 only.
+    Pooled, four lines: 1 point +1.9 (1.2; +1.2 / +2.6), 2 points +6.5 (1.9; +5.1 / +7.9), 3 points +8.2 (2.5). Ledger orders regraded from their captured
+    books (`mk6.py`, 11-22..11-30, with goals): 1 point +0.9 (2.0; matches the ledger's $65.44), 2 points +2.1 (3.5), 3 points -1.8 (5.5).
+    Points +1.3 / +9.9 (6.7) / +4.6. The live books agree in direction at 2 points but are too few to confirm it.
   - Our models as a filter on making (side whose model probability is above the price), margin 1: Points production EV 0+ -1.2 (3.7) against EV below 0
     +7.7 (5.5); 2f08 +0.9 (5.2) against +13.9 (7.5); HGB V1 PP-corrected +4.5 (4.3) against +0.1 (5.9). SOG 1.5 V2 +1.9 (3.4) against +3.1 (3.8); D10/D20
     blend 25/75 +6.3 (3.6) against +0.7 (4.3) (to 11-16). Saves -3.2 against +3.9. No Points model adds to making; the published ones lean the wrong way (within noise).
