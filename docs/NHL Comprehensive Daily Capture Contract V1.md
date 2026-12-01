@@ -434,6 +434,8 @@ then looks up each traded NHL market of the modelled types once (`GET /v3/histor
 player and line, strike, event, each outcome's settled status) into
 `artifacts/operational/nhl/novig/market_history/markets.csv`, each event once
 (`GET /v3/history/events/{id}`) into `events.csv`, failures into `lookup_failures.csv`.
+The collector keeps this current daily for `HISTORY_TYPES`: the modelled types and, from 2026-12-01,
+ASSISTS (assists has no order books and no paper lane).
 
 Novig paper-maker ledger (operator 2026-11-22: "build that"; P2.65; paper only, no order is
 sent and no money moves). After each Novig capture, `backend/nhl/novig_paper_maker.py` posts paper

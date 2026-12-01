@@ -3601,6 +3601,23 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   - Who earns on Novig (pregame taker trades, settled, 59 slates; P/L by trade, before fees and unit not verified, so ROI only): Points 0.5 takers -4.6
     (2.1; each third -5.3 / -4.1 / -4.1), makers +4.7; SOG 1.5 takers -2.2 (1.5), makers +2.1; SOG 2.5 takers -2.0 (2.1); goals (29 slates) takers +1.1 (1.6),
     makers -0.8; assists (25) takers -0.9 (3.3). Larger trades lost more on Points 0.5.
+  - OFFSET+defense: EV 0+ -4.1 (2.4), four books -4.8; log loss +10.7. (Left out above.)
+
+- Novig makers by side and from 10-01, 2026-12-01 (operator: "both sides can't win. which side of points has been winning ... use all since 10-01").
+  Scratch `tmp/roi/{sides,mk,mk2,mk3,mk4,mk5}.py`. All pregame straight NHL trades by everyone on Novig (not our wagers) that settled WIN/LOSS, 59 slates.
+  - Points 0.5, October / November / both ROI: Over taken +3.7 / -8.8 / -2.9 (2.7); Under taken -15.2 / -2.6 / -8.0 (4.0); Over made +17.3 / +3.0 / +9.3 (4.7);
+    Under made -3.7 / +8.7 / +2.8 (2.7). Each trade has one winner; the side that loses in taking is not fixed (Under October, Over November).
+    The pooled maker +4.7 is every maker together, so it is not what a newcomer gets.
+  - The eight slates were the live ledger only (order books kept since 11-22; Novig keeps no past books). The replay runs from 10-01 off the trade files
+    (post 3 h out, Novig no-vig from last taker prices, 1 point margin, $10 payout, filled only by takers who paid more) and is close to the ledger on
+    11-22..11-30. Margin 1 point: Points 0.5 +1.3 (3.0; Oct -1.9, Nov +3.6), SOG 1.5 +2.0 (1.8), SOG 2.5 +2.4 (1.8), Saves +1.5 (3.1).
+    Margin 2 points (fewer fills): Points +9.5 (5.0; +5.9 / +12.5), SOG 1.5 +6.4 (2.9; +3.7 / +9.6), SOG 2.5 +6.7 (3.0; +8.9 / +3.7), Saves +1.1 (4.8).
+    Margin 2 was read after seeing margin 1; a prospective test is needed. The ledger runs margin 1 only.
+  - Our models as a filter on making (side whose model probability is above the price), margin 1: Points production EV 0+ -1.2 (3.7) against EV below 0
+    +7.7 (5.5); 2f08 +0.9 (5.2) against +13.9 (7.5); HGB V1 PP-corrected +4.5 (4.3) against +0.1 (5.9). SOG 1.5 V2 +1.9 (3.4) against +3.1 (3.8); D10/D20
+    blend 25/75 +6.3 (3.6) against +0.7 (4.3) (to 11-16). Saves -3.2 against +3.9. No Points model adds to making; the published ones lean the wrong way (within noise).
+  - October goals and assists results had never been looked up (assists stopped 11-26; only PLAYER_GOALS was added daily on 11-27). Lookup running
+    2026-12-01 (10,159 markets); ASSISTS now looked up daily (`HISTORY_TYPES`).
 
 ### P2.72 NHL player research is thinner than MLB and partly wrong (review 2026-12-01)
 

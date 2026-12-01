@@ -19,7 +19,7 @@ Public data only, no API key:
   fetched, at most ``TRADES_MAX_DAYS`` per run. Days before the first market-list capture cannot
   be mapped to players without an API key (history endpoint), so they are not fetched.
 - Market history (operator 2026-11-26): with trades on, each run looks up, with the read-only key,
-  every ``BOOK_TYPES`` market traded on the last ``HISTORY_DAYS`` trade days (to yesterday) that is
+  every ``HISTORY_TYPES`` market (``BOOK_TYPES`` and, from 2026-12-01, ASSISTS) traded on the last ``HISTORY_DAYS`` trade days (to yesterday) that is
   not yet saved and not in the current open-market list (``backfill_nhl_novig_history.update_history``:
   player, line, event and settled result into ``market_history/``; only SETTLED markets are saved,
   others are retried). About 700 lookups after a full slate, a few minutes.
@@ -67,6 +67,7 @@ ATTEMPTS = 3
 PAUSE_SECONDS = 0.25
 BOOK_DEPTH = 20
 BOOK_TYPES = {"SHOTS_ON_GOAL", "POINTS", "SAVES", "MONEY", "TOTAL", "SPREAD", "PLAYER_GOALS"}
+HISTORY_TYPES = BOOK_TYPES | {"ASSISTS"}   # results looked up daily; assists has no books or paper lane (2026-12-01)
 BOOK_STRIKES = {"PLAYER_GOALS": {0.5}}   # anytime goal only (operator 2026-11-26: paper maker lane)
 HEADERS = {"User-Agent": "proppadia-research/1.0"}
 ET = ZoneInfo("America/New_York")
@@ -224,7 +225,7 @@ def main() -> int:
             from backend.nhl.scripts import backfill_nhl_novig_history as history
             today = datetime.now(ET).date()
             summary["market_history"] = history.update_history(
-                args.output_root, BOOK_TYPES, (today - timedelta(days=HISTORY_DAYS)).isoformat(),
+                args.output_root, HISTORY_TYPES, (today - timedelta(days=HISTORY_DAYS)).isoformat(),
                 (today - timedelta(days=1)).isoformat(), skip={str(m.get("marketId")) for m in markets})
         except Exception as exc:  # noqa: BLE001  research history never blocks the capture
             summary["market_history_error"] = f"{type(exc).__name__}: {str(exc)[:160]}"
