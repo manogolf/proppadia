@@ -59,7 +59,8 @@ LABELS = ("scratched:", "injured:", "suspended:")
 WEEKDAYS = {"MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"}
 # Neutral-site games read "vs." ("HURRICANES (14-3-2) vs. KRAKEN (9-6-1)") and the joiner's case
 # varies ("JETS (8-8-3) AT STARS (10-5-2)"), both 2026-11-12.
-GAME = re.compile(r"^(?P<away>[A-Z .'\-]+?) \((?:[\d-]+)\) (?i:at|vs\.?) (?P<home>[A-Z .'\-]+?) \((?:[\d-]+)\)$")
+# A header can lose its "at" ("BLUE JACKETS (9-14-1) PENGUINS (9-15-2)", 2026-11-30); both names must be teams.
+GAME = re.compile(r"^(?P<away>[A-Z .'\-]+?) \((?:[\d-]+)\) (?:(?i:at|vs\.?) )?(?P<home>[A-Z .'\-]+?) \((?:[\d-]+)\)$")
 # Names on a line or pair are joined by " -- ", but spacing slips ("Jeremy Lauzon--  Rasmus
 # Andersson") and an en or em dash sometimes stands in ("Berkly Catton – Mackie Samoskevich"),
 # both 2026-11-13. A single hyphen inside a name ("Ukko-Pekka") is not a separator.

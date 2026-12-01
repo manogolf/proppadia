@@ -99,6 +99,10 @@ class ParseTests(unittest.TestCase):
         today = pd.DataFrame(lineups.parse(page.replace("<p>THURSDAY</p>", "")))
         self.assertEqual(today[today.team_code.eq("CAR")].home.unique().tolist(), ["SEA"])
 
+    def test_header_without_at_still_opens_its_game(self):
+        rows = lineups.parse(PAGE.replace("(7-7-0) at SABRES", "(7-7-0) SABRES"))
+        self.assertEqual({(r["away"], r["home"]) for r in rows if r["day"] == "TODAY"}, {("CBJ", "BUF")})
+
     def test_teams_after_an_unread_day_header_are_dropped_not_misfiled(self):
         page = """<html><body><main>
 <p>PREDATORS (9-4-5) at DUCKS (10-7-1)</p>
