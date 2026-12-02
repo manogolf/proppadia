@@ -3766,6 +3766,10 @@ scratch `tmp/roi/station{,2,3}.py`.
     2.5, EV 0 to +10; SOG Under 3.5, EV 0 to +10 (small). Test only: SOG Under 1.5 at EV -20 to -10 (won both months in the every-line
     data; needs a search the model calls negative). Don't play: Points, moneyline, SOG Over 1.5 away from Novig, SOG Under 1.5 at EV
     0 to +20, SOG Over 2.5. Evidence: station plays and the every-line 10-point bands (`tmp/roi/ev10_bands.csv`), both months each.
+  - Revised 2026-12-02 (operator: remove the both-months screen, which was the analyst's, not an operator rule): SOG bands with ROI above 0
+    over October and November together and 60+ plays, every line, 1 pm best price. All books: Over 1.5 EV -20..0 and +30..+40; Under 1.5
+    EV -20..-10 and +20..+50; Over 2.5 EV -30..-20; Under 2.5 EV 0..+10 and +20..+30; Over 3.5 EV 0..+10; Under 3.5 EV -10..+10. Four books
+    adds Under 1.5 +10..+20, Over 2.5 +10..+20, Over 3.5 -30..-20, Under 3.5 -20..-10. SOG Over 1.5 at Novig EV 0..+20 stays (station plays).
 
 ### P2.76 Short-NHL-stint SOG 2.5 paper rules (pre-registered 2026-12-01, first slate 2026-12-02)
 
