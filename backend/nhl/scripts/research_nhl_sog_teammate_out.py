@@ -27,40 +27,12 @@ from backend.nhl.scripts import research_nhl_sog_pbp_inputs as pbp  # noqa: E402
 from backend.nhl.sog_hgb_features import BASE_KW, FEATURES  # noqa: E402
 from backend.nhl.sog_lineup_inputs import LINEUP  # noqa: E402
 from backend.nhl.sog_memory_role import MEMORY, ROLE  # noqa: E402
+from backend.nhl.sog_teammate_out import OUT_INPUTS, teammate_out  # noqa: E402
 
 OUT = ROOT / "artifacts/analysis/nhl/sog_hgb_count_model/teammate_out_2026-12-02"
 KEYS = ["game_id", "player_id"]
-OUT_INPUTS = ["out_top3", "out_sog", "out_share"]
 MR_LINEUP = FEATURES + MEMORY + ROLE + LINEUP
 ARMS = {"V2": FEATURES, "OUT": FEATURES + OUT_INPUTS, "MR_LINEUP": MR_LINEUP, "MR_LINEUP_OUT": MR_LINEUP + OUT_INPUTS}
-
-
-def teammate_out(logs: pd.DataFrame) -> pd.DataFrame:
-    """Per team-game: the three inputs, plus each player's own rank by the same rating (for the descriptive)."""
-    g = logs[logs.game_type.eq("02") & logs.toi_minutes.gt(0)].copy()
-    g["team_id"] = np.where(g.is_home.astype(bool), g.home_team_id, g.away_team_id).astype(int)
-    g = g.sort_values(["player_id", "game_date", "game_id"]).drop_duplicates(KEYS)
-    g["sog"] = g.shots_on_goal.fillna(0.0)
-    g["rate_before"] = g.groupby("player_id").sog.transform(lambda v: v.shift(1).rolling(10, min_periods=3).mean())
-    g["rate_after"] = g.groupby("player_id").sog.transform(lambda v: v.rolling(10, min_periods=3).mean())
-    tg = g[["game_id", "team_id", "game_date", "season"]].drop_duplicates().sort_values(["team_id", "game_date", "game_id"])
-    tg["prev_game"] = tg.groupby(["team_id", "season"]).game_id.shift(1)   # no carry across seasons (roster turnover)
-    roster = g.groupby(["game_id", "team_id"]).player_id.apply(set).to_dict()
-    after = g.set_index(KEYS).rate_after   # a previous-game player's rating as of that game (his last 10 through it)
-    rows = []
-    for r in tg.dropna(subset=["prev_game"]).itertuples(index=False):
-        prev_gid = int(r.prev_game)
-        now, prev = roster.get((r.game_id, r.team_id), set()), roster.get((prev_gid, r.team_id), set())
-        rates = {p: after.get((prev_gid, p), np.nan) for p in prev}
-        ranked = [p for p, v in sorted(rates.items(), key=lambda kv: -np.nan_to_num(kv[1], nan=-1)) if not np.isnan(v)]
-        out = prev - now
-        total = float(np.nansum(list(rates.values())))
-        out_sog = float(np.nansum([rates[p] for p in out]))
-        rows.append((r.game_id, r.team_id, sum(p in out for p in ranked[:3]), out_sog, out_sog / total if total > 0 else np.nan))
-    t = pd.DataFrame(rows, columns=["game_id", "team_id", "out_top3", "out_sog", "out_share"])
-    own = g[KEYS + ["team_id", "rate_before"]].copy()
-    own["own_rank"] = own.groupby(["game_id", "team_id"]).rate_before.rank(ascending=False, method="first")
-    return own.merge(t, on=["game_id", "team_id"], how="left")[KEYS + OUT_INPUTS + ["own_rank"]]
 
 
 def main() -> int:

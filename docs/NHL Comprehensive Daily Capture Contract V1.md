@@ -278,6 +278,13 @@ against per 60). Each run rebuilds the inputs from the database (research login,
 run's meta and never holds up other arms. Live parity (2026-11-30, 180 player-games): stability, ice-time rank and attempt share
 equal; linemate rate and presence 93% equal; opponent defence differs (mean 0.9 attempts per 60, about a third of one SD) because
 live uses tonight's candidate list and training who dressed. First slate 2026-12-02.
+Sixth arm `SOG_MR_LINEUP_OUT` (2026-12-02, P2.89; operator "Yes, shadow it"; identity `785e0e0f…`): `SOG_MR_LINEUP`'s inputs + top
+teammate out (`backend/nhl/sog_teammate_out.py`: players in the team's previous game this season who are missing tonight, rated by
+SOG per game over their last 10 games; `out_top3`, `out_sog`, `out_share`). Training uses who actually sat; live counts a
+previous-game player as missing when he is not in the run's candidate rows or is on the input watch's lineup-out list (NHL.com
+injured or scratched, Daily Faceoff out), so a late scratch both sources miss is not seen. A failure is recorded in the run's meta
+(`teammate_out`) and never holds up other arms. Live parity (2026-11-30, 180 player-games): out_top3 equal; out_sog and out_share 90% equal (the live
+path sees only listed absences). First slate 2026-12-02.
 
 Points per-minute shadow (2026-11-06, P2.46; RETIRED 2026-11-16 by operator decision: frozen on pre-correction PP TOI and superseded; step 05 removed from the scheduled run, captures and grades kept). `backend/nhl/points_per_minute_shadow.py`
 scores every Points capture of the slate once (captures already scored are

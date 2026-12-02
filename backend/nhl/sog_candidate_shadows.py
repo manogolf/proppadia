@@ -23,6 +23,9 @@ Shadow arms beside production SOG (`NHL_SOG_COUNT_HGB_V2`): V2's own inputs and 
                    from the database (research login, read-only), the play-by-play store (missing finished
                    games fetched from the public NHL feed) and shift charts. First slate 2026-12-02. A run
                    that cannot build them leaves the other arms scored and this one unscored.
+- ``SOG_MR_LINEUP_OUT`` (operator 2026-12-02, "Yes, shadow it"; P2.89) ``SOG_MR_LINEUP`` plus top teammate
+                   out (`sog_teammate_out`: the team's previous-game players missing tonight, from the run's
+                   candidate rows and the input watch's lineup-out list). First slate 2026-12-02.
 
 Both inputs are built exactly as for the Points candidate shadows (`points_candidate_shadows`:
 PP unit from the capture's skater logs with the frozen previous-season tail; game lines from the
@@ -50,6 +53,7 @@ from scipy.stats import poisson
 from backend.nhl import points_candidate_shadows as pcs
 from backend.nhl.sog_hgb_features import FEATURES
 from backend.nhl import sog_lineup_inputs as lineup
+from backend.nhl import sog_teammate_out as tout
 from backend.nhl.sog_memory_role import HISTORY_COLUMNS, MEM_ROLE, target_inputs
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -61,9 +65,10 @@ KEYS = ["game_id", "player_id"]
 PPU, TOT = pcs.PPU, pcs.TOT
 CARD = ["pp1_start", "unit_no_start", "mate_sog60_start"]
 ARM_INPUTS = {"SOG_PPU": PPU, "SOG_TOT_PPU": TOT + PPU, "SOG_CARD_TOT": TOT + CARD,
-              "SOG_MEM_ROLE": MEM_ROLE, "SOG_MR_LINEUP": MEM_ROLE + lineup.LINEUP}
+              "SOG_MEM_ROLE": MEM_ROLE, "SOG_MR_LINEUP": MEM_ROLE + lineup.LINEUP,
+              "SOG_MR_LINEUP_OUT": MEM_ROLE + lineup.LINEUP + tout.OUT_INPUTS}
 MEM_ROLE_HISTORY = CONTRACT_ROOT / "arm=SOG_MEM_ROLE" / "skater_history_2023_2025.csv.gz"
-ARM_FIRST_SLATE = {"SOG_CARD_TOT": "2026-11-23", "SOG_MR_LINEUP": "2026-12-02"}
+ARM_FIRST_SLATE = {"SOG_CARD_TOT": "2026-11-23", "SOG_MR_LINEUP": "2026-12-02", "SOG_MR_LINEUP_OUT": "2026-12-02"}
 ARM_LAST_SLATE = {"SOG_CARD_TOT": "2026-12-01"}   # retired (operator 2026-12-01, "Yes, retire it"); past slates stay graded
 DFO_ROOT = ROOT / "artifacts/operational/nhl/projected_lineups/dailyfaceoff"
 SKATER_UNITS = ("F1", "F2", "F3", "F4", "D1", "D2", "D3")
@@ -211,32 +216,43 @@ def score_run(capture_dir: Path, slate_date: str, *, runs_root: Path = RUNS_ROOT
     stamp = pd.Timestamp(re.search(r"captured_at=(\d{8}T\d{6})", str(capture_dir)).group(1), tz="UTC")
     frame, meta = capture_inputs(run_dir, capture_dir, slate_date, now=stamp + pd.Timedelta(minutes=10))
     scored = []
-    if any(a.name.endswith("=SOG_MR_LINEUP") for a in todo):
+    lineup_arms = ("SOG_MR_LINEUP", "SOG_MR_LINEUP_OUT")
+    if any(a.name.split("=", 1)[1] in lineup_arms for a in todo):
         try:
             li, lmeta = lineup.target_inputs(frame, slate_date)
             frame = frame.merge(li, on=KEYS, how="left", validate="one_to_one")
             meta = {**meta, "lineup": lmeta}
         except Exception as exc:   # never holds up the other arms
             meta = {**meta, "lineup": {"error": f"{type(exc).__name__}: {exc}"[:300]}}
+    if any(a.name.endswith("=SOG_MR_LINEUP_OUT") for a in todo):
+        try:
+            oi, ometa = tout.live_inputs(frame, slate_date)
+            frame = frame.merge(oi, on=KEYS, how="left", validate="one_to_one")
+            meta = {**meta, "teammate_out": ometa}
+        except Exception as exc:   # never holds up the other arms
+            meta = {**meta, "teammate_out": {"error": f"{type(exc).__name__}: {exc}"[:300]}}
     for arm_dir in todo:
         name = arm_dir.name.split("=", 1)[1]
         contract, model = load_arm(arm_dir)
         missing = sorted(set(contract["feature_columns"]) - set(frame.columns))
         if missing:
-            if name in ("SOG_MEM_ROLE", "SOG_MR_LINEUP"):   # inputs unavailable: never holds up the other arms
+            if name in ("SOG_MEM_ROLE", *lineup_arms):   # inputs unavailable: never holds up the other arms
                 continue
             return {"status": "SKIPPED_INPUTS_MISSING", "missing": missing, "run_id": run_id}
         if set(CARD) & set(contract["feature_columns"]) and meta["dailyfaceoff_observation"] is None:
             continue   # no projected lineup before this run: the card arm waits for a run that has one
-        preds = score(frame, model, contract["feature_columns"]).merge(frame[KEYS + PPU + TOT + CARD + (MEM_ROLE if name in ("SOG_MEM_ROLE", "SOG_MR_LINEUP") else [])
-                                                         + (lineup.LINEUP if name == "SOG_MR_LINEUP" else [])], on=KEYS, how="left")
+        preds = score(frame, model, contract["feature_columns"]).merge(frame[KEYS + PPU + TOT + CARD + (MEM_ROLE if name in ("SOG_MEM_ROLE", *lineup_arms) else [])
+                                                         + (lineup.LINEUP if name in lineup_arms else [])
+                                                         + (tout.OUT_INPUTS if name == "SOG_MR_LINEUP_OUT" else [])], on=KEYS, how="left")
         out = output_dir(slate_date, run_id, name, output_root)
         out.mkdir(parents=True, exist_ok=False)
         preds.to_csv(out / "predictions.csv", index=False, float_format="%.10g")
-        if name in ("SOG_MEM_ROLE", "SOG_MR_LINEUP"):
+        if name in ("SOG_MEM_ROLE", *lineup_arms):
             meta = {**meta, "coverage": {**meta["coverage"], **{c: float(frame[c].notna().mean()) for c in MEM_ROLE}}}
-        if name == "SOG_MR_LINEUP":
+        if name in lineup_arms:
             meta = {**meta, "coverage": {**meta["coverage"], **{c: float(frame[c].notna().mean()) for c in lineup.LINEUP}}}
+        if name == "SOG_MR_LINEUP_OUT":
+            meta = {**meta, "coverage": {**meta["coverage"], **{c: float(frame[c].notna().mean()) for c in tout.OUT_INPUTS}}}
         summary = {"schema_version": SCHEMA, "arm": name, "model_identity_sha256": contract["model_identity_sha256"],
                    "slate_date": slate_date, "run_id": run_id,
                    "v2_features": str((run_dir / "sog_hgb_features.csv").relative_to(ROOT)),

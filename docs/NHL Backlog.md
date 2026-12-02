@@ -3597,7 +3597,9 @@ input. Script `backend/nhl/scripts/research_nhl_sog_teammate_out.py`.
   all books Oct / Nov: V2 +1.2 / -0.1, MR_LINEUP +2.1 / +1.3, MR_LINEUP_OUT +2.0 / +2.4; four books V2 -2.3 / -1.8, MR_LINEUP +0.2 / -1.8,
   MR_LINEUP_OUT 0.0 / -0.4. Teammates of a missing top-3 shooter, actual / V2 by own rank: 1-3 1.021, 4-6 1.041, 7-12 1.022, 13+ 1.074
   (+0.07 a game, SE 0.03), against 1.01-1.02 with nobody out: the depth players pick up the missing shots. Live use needs tonight's
-  absences (the watch's lineup-out list); training used who actually sat. Not shadowed without operator approval.
+  absences (the watch's lineup-out list); training used who actually sat.
+- SHADOW RUNNING (operator 2026-12-02, "Yes, shadow it"): arm `SOG_MR_LINEUP_OUT` in the SOG candidate shadows from slate 2026-12-02
+  (contract "SOG candidate shadows"); live inputs `backend/nhl/sog_teammate_out.py`. Review with the other SOG shadows on 2026-12-31.
 
 ### P2.88 SOG: rink (home scorer) effect (research only, pre-registered 2026-12-02)
 
