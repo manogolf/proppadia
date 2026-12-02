@@ -3574,6 +3574,18 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     SOG 2.5 Under for players with 1-50 last-season games from 12-02; (b) removal rule for their 2.5 Overs, tested on the same new slates. Review 12-31.
   - Operator 2026-12-01 "Yes, track it": both rules pre-registered as P2.76.
 
+### P2.79 SOG: shrink V2 toward the market before EV (research only, pre-registered 2026-12-01)
+
+Operator 2026-12-01 "Yes, test it" (after P2.78: the station-play gap comes from picking V2's biggest disagreements with the price).
+Research only; nothing live changes without operator approval.
+
+- Probability: p = w * V2 + (1 - w) * market, per side, market = median no-vig of the other two-sided books (2+, hold 1.15 or less).
+  Weights 0, 0.25, 0.5, 0.75, 1 (1 = V2 alone). EV = p * best price - 1.
+- Weight chosen on 2025-26 only: V2 out-of-sample (P2.74 rebuild) with last season's 7 pm odds, lowest log loss per line (1.5, 2.5, 3.5);
+  that season's EV 0+ ROI is shown beside it. Applied unchanged to 2026-10-01..11-30 at the best 1 pm price, all books and the four.
+- Report: EV 0+ and 10-point EV bands (-40 to +60) by line, side and month for the chosen weight beside V2 alone. SE by slate.
+- Success (stated before running): EV 0+ ROI with the chosen weight above V2 alone in both October and November, all books.
+
 ### P2.78 Calibration test, SOG V2 and Points (research only, pre-registered 2026-12-01)
 
 Operator 2026-12-01: "we should test calibration"; "it's okay to be against the model"; Points stay in. Research only: no model, search,
