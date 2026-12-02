@@ -3588,6 +3588,14 @@ no price input. Script `backend/nhl/scripts/research_nhl_sog_vs_opponent.py`.
 - Success (stated before running): H2H beats V2 on Poisson log loss by more than 2 SE in both 2025-26 windows and is not worse on 2026;
   MR_LINEUP_H2H read the same way against MR_LINEUP. Then log loss against the market and ROI at the best 1 pm price (EV 0+) in October and
   November 2026, all books and the four, beside V2 and MR_LINEUP.
+- Result 2026-12-02: FAILED; no measurable gain. Output `artifacts/analysis/nhl/sog_hgb_count_model/vs_opponent_2026-12-02/predictions.pkl`,
+  grading `tmp/roi/h2h_grade.py`. 91-94% of player-games have at least one earlier game against the opponent (median 4-6).
+  Poisson log loss minus V2 x1000 (2025-10..12 / 2026-01..04 / 2026-10..11-30): H2H -0.69 (0.37) / +0.13 (0.36) / -0.20 (0.35);
+  MR_LINEUP_H2H minus MR_LINEUP -0.11 (0.37) / -0.14 (0.38) / -0.51 (0.42). Against the market: 1.5 V2 +4.5, H2H +4.3, MR_LINEUP +3.5,
+  MR_LINEUP_H2H +3.0; 2.5 +5.3 / +4.8 / +4.0 / +4.0. EV 0+ ROI all books Oct / Nov: V2 +1.2 / -0.1, H2H +0.3 / -0.0, MR_LINEUP +2.1 / +1.3,
+  MR_LINEUP_H2H +1.8 / +0.9; four books V2 -2.3 / -1.8, H2H -1.7 / -1.5, MR_LINEUP +0.2 / -1.8, MR_LINEUP_H2H +0.8 / -1.6.
+  Reading: a player's past shots against a team say little beyond his own rate and the opponent's recent shots allowed (already in V2);
+  with 4-6 games per pair the history is mostly noise. Not shadowed.
 
 ### P2.83 SOG: weekly refit (research only, pre-registered 2026-12-02)
 
