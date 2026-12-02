@@ -39,7 +39,7 @@ DETAIL = ["ev_sog60", "pp_sog60", "missed60", "blocked60", "ixg60", "hd60", "on_
 ONICE = ["cf60", "ca60", "oz_share"]
 ARMS = {"V2": FEATURES, "DETAIL": FEATURES + DETAIL, "ONICE": FEATURES + ONICE, "BOTH": FEATURES + DETAIL + ONICE}
 HALF_LIFE = 10
-LAST_2026_PBP = "2026-11-15"
+LAST_2026_PBP = "2026-11-30"  # play-by-play fetched to 11-30 on 2026-12-01 (P2.82)
 
 
 def parse(p: dict) -> tuple[list, list]:

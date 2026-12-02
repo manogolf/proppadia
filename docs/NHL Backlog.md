@@ -3597,6 +3597,19 @@ play-by-play as P2.81; 2026-27 scored to 11-15 (play-by-play end).
   Reading: the first lineup/matchup inputs with a clear gain on last season (about 3-4 SE in each window, larger than P2.81). This season,
   7 weeks, the gain is not there for LINEUP alone. The 2026 test can be doubled to 11-30 by fetching about 200 games of play-by-play
   (shift charts already stored to 11-30); a live shadow would need daily play-by-play and shift charts. Neither started.
+- Extended to 11-30, 2026-12-01 (operator "Yes, fetch them"): 105 games of 2026-27 play-by-play fetched from the public NHL feed
+  (`points_onice_xg_2026-11-16/pbp_2026`, manifest `pbp_2026_fill_to_1130_manifest.json`, 0 failures); `LAST_2026_PBP` set to 11-30.
+  2026-10..11-30 (15,610 rows): LINEUP -0.41 (0.67), MR_LINEUP -0.79 (0.83). By month LINEUP: 2025-10..2026-03 -1.4 to -3.7 every month,
+  2026-04 +1.13, 2026-10 +0.43, 2026-11 -1.47 (as last season). Lines carried from a player's previous game are stale at the start of a
+  season and late in it, which fits October's and April's weaker results. Against the market: 1.5 V2 +4.5, LINEUP +4.7, MR_LINEUP +3.5;
+  2.5 +5.3 / +5.2 / +4.0. EV 0+ ROI all books Oct V2 +1.2, LINEUP +1.1, MR_LINEUP +2.1; Nov -0.1 / +0.3 / +1.3; four books Oct -2.3 / -1.4
+  / +0.2, Nov -1.8 / -0.7 / -1.8. LINEUP met the pre-registered accuracy bar (both 2025-26 windows past 2 SE; 2026 not worse).
+  MR_LINEUP is the best SOG candidate so far against the market and on all-books ROI in both months. No shadow yet: live use needs
+  play-by-play each day (shift charts are already stored daily in `nhl.shiftcharts_shifts`).
+- November 2026 check (operator: "maybe the problem is November 2026"). V2 actual / predicted Nov 1.003 (Oct 1.013; 2025-26 months
+  0.99-1.06). League skater SOG per 60 in October falls each season: 6.27, 5.94, 5.71, 5.52; November 2026 5.52 is in line. V2's log loss
+  behind the market by month, 2025-26: Oct 3.4, Nov 4.0, Dec 2.8, Jan 4.6, Feb 6.0, Mar 9.5; 2026-27: Oct 3.5, Nov 5.4. November is not an
+  anomaly in shots; the market's lead over V2 grows as a season goes on, last season too.
 
 ### P2.81 SOG: inputs beyond shot totals from play-by-play (research only, pre-registered 2026-12-01)
 
