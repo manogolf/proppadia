@@ -3589,6 +3589,15 @@ input. Script `backend/nhl/scripts/research_nhl_sog_teammate_out.py`.
 - Success (stated before running): OUT beats V2 on Poisson log loss by more than 2 SE in both 2025-26 windows and is not worse on
   2026; then log loss against the market and EV 0+ ROI at the best 1 pm price, October and November 2026, all books and the four.
   A consistent direction short of 2 SE is reported as a lean (operator guidance 2026-12-02).
+- Result 2026-12-02: FAILED the bar for OUT alone; LEAN for adding it to MR_LINEUP. Output
+  `artifacts/analysis/nhl/sog_hgb_count_model/teammate_out_2026-12-02/predictions.pkl`, grading `tmp/roi/out_grade.py`. A top-3 shooter
+  is missing for 5-7% of player-games. Poisson log loss x1000 (2025-10..12 / 2026-01..04 / 2026-10..11-30): OUT minus V2 +0.17 (0.35) /
+  +0.02 (0.35) / -0.65 (0.29); MR_LINEUP_OUT minus MR_LINEUP -0.30 (0.37) / -0.37 (0.30) / -0.65 (0.25), better in all three windows.
+  Against the market: 1.5 V2 +4.5, MR_LINEUP +3.5, MR_LINEUP_OUT +2.9 (closest of any SOG candidate); 2.5 +5.3 / +4.0 / +3.5. EV 0+ ROI
+  all books Oct / Nov: V2 +1.2 / -0.1, MR_LINEUP +2.1 / +1.3, MR_LINEUP_OUT +2.0 / +2.4; four books V2 -2.3 / -1.8, MR_LINEUP +0.2 / -1.8,
+  MR_LINEUP_OUT 0.0 / -0.4. Teammates of a missing top-3 shooter, actual / V2 by own rank: 1-3 1.021, 4-6 1.041, 7-12 1.022, 13+ 1.074
+  (+0.07 a game, SE 0.03), against 1.01-1.02 with nobody out: the depth players pick up the missing shots. Live use needs tonight's
+  absences (the watch's lineup-out list); training used who actually sat. Not shadowed without operator approval.
 
 ### P2.88 SOG: rink (home scorer) effect (research only, pre-registered 2026-12-02)
 
