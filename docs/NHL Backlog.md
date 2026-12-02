@@ -3593,6 +3593,14 @@ model) found nothing; memory and role were never tried on Points. Script `backen
   windows and is not worse in 2026; then log loss against the market on Points 0.5 two-sided lines and EV 0+ ROI at the best 1 pm
   price, October and November 2026, all books and the four. A consistent direction short of 2 SE is reported as a lean (operator
   guidance 2026-12-02). Nothing changes in models, shadows or searches without the operator.
+- Result 2026-12-02: just short of the bar in 2025-26, clearly better in 2026: a strong LEAN. Rows 2023 47,221 / 2024 46,217 / 2025 47,023 /
+  2026 15,659; input coverage 94-100%. Output `artifacts/analysis/nhl/points_mem_role_lineup_2026-12-02/predictions.pkl`, grading
+  `tmp/roi/pts_mrl_grade.py`. Poisson log loss of points, PROD_MRL minus PROD x1000 (SE by slate): 2025-10..12 -1.20 (0.63), 2026-01..04
+  -0.96 (0.52), 2026-10..11-30 -2.35 (0.69): better in all three, 1.9 / 1.8 / 3.4 SE. Against the market (log loss minus market x1000,
+  10-10..11-30): 0.5 PROD +7.8, PROD_MRL +5.8 (closes about a quarter of the gap); 1.5 +4.2 / +3.1; 2.5 +6.1 / +6.8 (n 1,379). EV 0+ ROI
+  still negative but better: all books Oct -4.1 / -3.0, Nov -3.8 / -1.9; four books Oct -5.0 / -4.1, Nov -4.7 / -3.8; by line 0.5
+  -3.9 / -2.3, 1.5 -3.1 / -1.6. Reading: the SOG memory/role/lineup gain carries to Points and is largest this season, but Points still
+  loses at EV 0+, so it stays off the search list. Next candidate (operator's call): a Points shadow with these inputs.
 
 ### P2.95 SOG: players whose disagreements with the market keep losing (research only, pre-registered 2026-12-02)
 
