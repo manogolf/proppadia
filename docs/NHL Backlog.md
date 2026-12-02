@@ -3608,6 +3608,11 @@ scratch `tmp/roi/station{,2,3}.py`.
     October) and the short-stint 2.5 Over skip (2 station plays; stays as the P2.76 paper rule). With R1-R3 the record turns positive in both
     months at about 10 plays a slate instead of 23. The rules were found in this same data, so the operator's next slates are the test;
     the operator applies them in the station searches.
+  - Search list as proposed 2026-12-01 (operator: "what are the rules you are suggesting?"; Points already dropped by the operator).
+    EV = the station's EV column at the price taken. Play: SOG Over 1.5 at Novig, EV 0 to +20; SOG Under 1.5, EV +20 and up; SOG Under
+    2.5, EV 0 to +10; SOG Under 3.5, EV 0 to +10 (small). Test only: SOG Under 1.5 at EV -20 to -10 (won both months in the every-line
+    data; needs a search the model calls negative). Don't play: Points, moneyline, SOG Over 1.5 away from Novig, SOG Under 1.5 at EV
+    0 to +20, SOG Over 2.5. Evidence: station plays and the every-line 10-point bands (`tmp/roi/ev10_bands.csv`), both months each.
 
 ### P2.76 Short-NHL-stint SOG 2.5 paper rules (pre-registered 2026-12-01, first slate 2026-12-02)
 
