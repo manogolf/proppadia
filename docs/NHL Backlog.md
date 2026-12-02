@@ -3574,6 +3574,22 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     SOG 2.5 Under for players with 1-50 last-season games from 12-02; (b) removal rule for their 2.5 Overs, tested on the same new slates. Review 12-31.
   - Operator 2026-12-01 "Yes, track it": both rules pre-registered as P2.76.
 
+### P2.83 SOG: weekly refit (research only, pre-registered 2026-12-02)
+
+Operator 2026-12-02: "why not update/retrain the model every week?" V2 is trained to 2026-04-15 and has seen no 2026-27 game;
+the market's lead over V2 grows through a season (P2.82 November check). Results only, no price input. Script
+`backend/nhl/scripts/research_nhl_sog_weekly_refit.py`.
+
+- Each test week (Monday to Sunday) is predicted by V2's recipe and settings refit on every 2024-25-onward game before that Monday,
+  so this season's games enter training as it goes. Arms: WEEKLY_V2 (V2's 20 inputs), WEEKLY_MR_LINEUP (+ P2.74 memory and role +
+  P2.82 lineup). Comparators: the same recipes fit once per window (P2.82 predictions: 2025-10..12 fit 2024-25, 2026-01..04 fit
+  before 2026, 2026-10.. fit 2024-25 and 2025-26).
+- Test weeks: 2025-26 regular season and 2026-27 to 11-30.
+- Success (stated before running): WEEKLY_V2 beats static V2 on Poisson log loss by more than 2 SE (by slate) over 2025-26 and is not
+  worse on 2026-27; then log loss against the market by month, and ROI at the best 1 pm price from its own EV (EV 0+ and 10-point
+  bands) in October and November 2026, all books and the four, static beside it. WEEKLY_MR_LINEUP is read the same way against
+  static MR_LINEUP.
+
 ### P2.82 SOG: lineup inputs, linemates, role and matchup from shift charts (research only, pre-registered 2026-12-01)
 
 Operator 2026-12-01: "the game is about matchups and which set of players are driving tonight and which are today's passengers ...
