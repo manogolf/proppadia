@@ -3574,6 +3574,21 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     SOG 2.5 Under for players with 1-50 last-season games from 12-02; (b) removal rule for their 2.5 Overs, tested on the same new slates. Review 12-31.
   - Operator 2026-12-01 "Yes, track it": both rules pre-registered as P2.76.
 
+### P2.82 SOG: lineup inputs, linemates, role and matchup from shift charts (research only, pre-registered 2026-12-01)
+
+Operator 2026-12-01: "the game is about matchups and which set of players are driving tonight and which are today's passengers ...
+run the lineup test." Results only, no price input. Script `backend/nhl/scripts/research_nhl_sog_lineup_inputs.py`. Shift charts and
+play-by-play as P2.81; 2026-27 scored to 11-15 (play-by-play end).
+
+- From his previous game's shifts (known before tonight): his two most-shared teammates (linemates), their SOG per 60 as of tonight
+  (`sog60_10`), how many of them dress tonight (tonight's lineup, known at warmups), linemate stability (overlap with the game before),
+  his ice-time rank among his team's forwards or defence.
+- Driver or passenger: his share of his on-ice team attempts (individual attempts / on-ice attempts for), decayed half-life 10.
+- Matchup: tonight's opponent defence, ranked by recent minutes: on-ice attempts against per 60 of the top pair and of the rest.
+- Arms on V2's recipe and settings: V2; LINEUP (+ these inputs); MR_LINEUP (+ P2.74 memory and role + these). Windows as P2.74.
+- Success (stated before running): LINEUP beats V2 on Poisson log loss by more than 2 SE in both 2025-26 windows and is not worse on
+  2026; then ROI at the best 1 pm price from its own EV, by line, side and month (to 11-15), V2 beside it.
+
 ### P2.81 SOG: inputs beyond shot totals from play-by-play (research only, pre-registered 2026-12-01)
 
 Operator 2026-12-01: "let's move to more than raw shots total and see what makes a difference." Results only, no price input.
