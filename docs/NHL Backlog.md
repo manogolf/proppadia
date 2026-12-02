@@ -3574,6 +3574,21 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     SOG 2.5 Under for players with 1-50 last-season games from 12-02; (b) removal rule for their 2.5 Overs, tested on the same new slates. Review 12-31.
   - Operator 2026-12-01 "Yes, track it": both rules pre-registered as P2.76.
 
+### P2.84 SOG: player against tonight's opponent, past seasons (research only, pre-registered 2026-12-02)
+
+Operator 2026-12-02: "Yes, if not already done, test player versus opponent history." October's winning station month came from the
+operator's own lookups, including each player's past results against that team. Not tested before (no backlog entry). Results only,
+no price input. Script `backend/nhl/scripts/research_nhl_sog_vs_opponent.py`.
+
+- From every earlier game the player played against tonight's opponent, 2023-24 onward, regular season and playoffs (strict prior by date):
+  games (`h2h_games`), SOG per 60 against them (`h2h_sog60`), and the ratio of his shots against them to what his own overall rate
+  to that date would give in those minutes, shrunk with 5 shots each side (`h2h_ratio`).
+- Arms on V2's recipe and settings: V2; H2H (+ these); MR_LINEUP (P2.82); MR_LINEUP_H2H. Windows as P2.82 (2025-10..12, 2026-01..04,
+  2026-10..11-30).
+- Success (stated before running): H2H beats V2 on Poisson log loss by more than 2 SE in both 2025-26 windows and is not worse on 2026;
+  MR_LINEUP_H2H read the same way against MR_LINEUP. Then log loss against the market and ROI at the best 1 pm price (EV 0+) in October and
+  November 2026, all books and the four, beside V2 and MR_LINEUP.
+
 ### P2.83 SOG: weekly refit (research only, pre-registered 2026-12-02)
 
 Operator 2026-12-02: "why not update/retrain the model every week?" V2 is trained to 2026-04-15 and has seen no 2026-27 game;
