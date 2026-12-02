@@ -3574,6 +3574,22 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     SOG 2.5 Under for players with 1-50 last-season games from 12-02; (b) removal rule for their 2.5 Overs, tested on the same new slates. Review 12-31.
   - Operator 2026-12-01 "Yes, track it": both rules pre-registered as P2.76.
 
+### P2.81 SOG: inputs beyond shot totals from play-by-play (research only, pre-registered 2026-12-01)
+
+Operator 2026-12-01: "let's move to more than raw shots total and see what makes a difference." Results only, no price input.
+Data: stored official play-by-play (2023-24 to 2025-26, 2026-27 to game 330, about 11-15) and shift charts (files and
+`nhl.shiftcharts_shifts`, research login). Script `backend/nhl/scripts/research_nhl_sog_pbp_inputs.py`.
+
+- Per player-game: even-strength and PP shots on goal, missed and blocked attempts, individual xG of unblocked attempts (the P2.46
+  model: logistic on 2023-24 distance, angle, type, strength, rebound), attempts within 25 ft; on the ice: his team's and the
+  opponent's attempts (CF, CA) and offensive / defensive zone faceoffs.
+- Inputs (strict prior, games with data, decayed by games, half-life 10): per 60 of TOI each count; on-target rate
+  SOG / attempts and offensive-zone faceoff share, both shrunk to the league.
+- Arms on V2's recipe and settings: V2; DETAIL (+ individual inputs); ONICE (+ on-ice inputs); BOTH. Windows as P2.74:
+  2025-10..12 (fit 2024-25), 2026-01..04 (fit before 2026), 2026-10-01..11-15 (fit both seasons).
+- Success (stated before running): an arm beats V2 on Poisson log loss by more than 2 SE in both 2025-26 windows and is not worse
+  on 2026; then ROI at the best 1 pm price from its own EV, 10-point bands, by line, side and month (to 11-15), V2 beside it.
+
 ### P2.80 SOG: per-player correction of V2 from each player's own results (research only, pre-registered 2026-12-01)
 
 Operator 2026-12-01: "write and run the per player correction and find what becomes of it" (P2.74 found half the market's gap over V2
