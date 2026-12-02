@@ -3592,6 +3592,10 @@ Scratch `tmp/roi/toward.py`; definitions unchanged from P2.86.
   80 toward 3+ plays (October's count) or at the 2026-12-31 review, whichever comes first. Readouts before then are reported, not
   judged. Per the operator's 2026-12-02 guidance a consistent direction short of 2 SE is reported as a lean. Nothing changes in
   searches without the operator.
+- Status 2026-12-02: RUNNING (forward). Check passed: the rerun reproduces P2.86 exactly (all books Oct +18.5 (9.5) n82, Nov +6.0
+  (7.6) n155; rest +0.9 n3,112 and -2.7 n3,957). First forward readout, 12-01 only (not judged): all books toward 3+ +6.2 n5, rest
+  +9.3 n156; four books +30.2 n4, +15.1 n128. About 3 toward 3+ plays a slate (2.5% of EV 0+), so 80 plays takes about 27 slates;
+  the 2026-12-31 review will likely come first. Rerun `./bin/python tmp/roi/toward.py <last graded slate>`.
 
 ### P2.89 SOG: top teammate out (research only, pre-registered 2026-12-02)
 
