@@ -3574,6 +3574,20 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     SOG 2.5 Under for players with 1-50 last-season games from 12-02; (b) removal rule for their 2.5 Overs, tested on the same new slates. Review 12-31.
   - Operator 2026-12-01 "Yes, track it": both rules pre-registered as P2.76.
 
+### P2.80 SOG: per-player correction of V2 from each player's own results (research only, pre-registered 2026-12-01)
+
+Operator 2026-12-01: "write and run the per player correction and find what becomes of it" (P2.74 found half the market's gap over V2
+unexplained and persistent by player). Results only, no market price in the model. Nothing live changes without operator approval.
+
+- Correction: lambda' = V2 * (A + k) / (E + k), where A = the player's decayed sum of actual shots and E = the decayed sum of V2's
+  out-of-sample predictions over his earlier games (decay by games, half-life h), k = shrinkage in shots. Only games before the target game.
+  The stream runs through 2025-26 into 2026-27 (P2.74 rebuild: V2 out of sample in every window).
+- Tuning on 2025-26 only (both windows): h in {10, 20, 40, 80, none}, k in {5, 10, 20, 40, 80}; lowest Poisson deviance.
+- Test, unchanged, on 2026-10-01..11-30: Poisson log loss x1000 against V2 (slate-clustered SE); log loss against the market on two-sided
+  1.5 / 2.5 lines; ROI at the best 1 pm price from the corrected model's own EV in 10-point bands -40..+60 by line, side and month, all
+  books and the four, V2 beside it; the short-stint group (1-50 NHL games in 2025-26) actual / predicted.
+- Success (stated before running): better than V2 on 2026 log loss by more than 2 SE, and EV 0+ ROI above V2's in both months, all books.
+
 ### P2.79 SOG: shrink V2 toward the market before EV (research only, pre-registered 2026-12-01)
 
 Operator 2026-12-01 "Yes, test it" (after P2.78: the station-play gap comes from picking V2's biggest disagreements with the price).
