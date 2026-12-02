@@ -3588,6 +3588,12 @@ during the day lose, and does skipping them lift ROI? Scratch `tmp/roi/move.py`;
   by line and side.
 - Success (stated before running): plays the market moved against by 1+ point lose more than the rest in both months (all books), and
   EV 0+ ROI without them is above EV 0+ ROI with them in both months. Nothing changes in searches without the operator.
+- Result 2026-12-02: FAILED; the signal reversed between months. Lines `tmp/roi/move_lines.pkl` (11,000 SOG lines with a two-sided market
+  at the first capture and at 1 pm), grading `tmp/roi/move_grade.py`; every EV 0+ play had both. EV 0+, all books, moved against 1+ vs
+  the rest: October -2.6 (5.1) 282 vs +1.8 (2.1) 2,912; November +5.3 (3.5) 666 vs -3.8 (1.5) 3,446. Four books: October -6.3 vs -1.0,
+  November +5.1 vs -5.6. By line and side the direction flips as often as it holds. Not tested before and not a pre-registered
+  rule: moved toward our side 3+ points won in both months (all books +18.5 (9.5) 82, +6.0 (7.6) 155; four +11.6, +1.3), under 2 SE
+  pooled; a lead to watch, not a rule. Reading: the market's moves during the day do not sort our SOG plays into losers to skip.
 
 ### P2.85 Input watch: Daily Faceoff lines vs last game (2026-12-02)
 
