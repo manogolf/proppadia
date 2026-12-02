@@ -3574,6 +3574,23 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     SOG 2.5 Under for players with 1-50 last-season games from 12-02; (b) removal rule for their 2.5 Overs, tested on the same new slates. Review 12-31.
   - Operator 2026-12-01 "Yes, track it": both rules pre-registered as P2.76.
 
+### P2.91 Grade Daily Faceoff even-strength line moves against SOG outcomes (research only, pre-registered 2026-12-02)
+
+Operator 2026-12-02: "Test the even strength line moves next." Companion to P2.87 (PP moves only); same captures, reference rule
+and outcomes. Scratch `tmp/roi/linemove.py`. Slates 11-23..12-01 (captures from 11-22; 12-02 not yet played).
+
+- Line per player: forwards F1-F4, defence pairs D1-D3, from the slate's newest Daily Faceoff capture before 1 pm PT, against the newest
+  capture of the team's previous slate (P2.85 rule); only teams whose page carries a report; only players dressing tonight per the
+  report. Groups, forwards and defence apart: moved up (a higher line or pair), moved down, new (not on the reference lines: returning,
+  recalled or a healthy scratch back), unchanged by line.
+- Per group: player-games, actual even-strength-proxy ice time (total TOI minus PP TOI) against the player's previous game (did the
+  move happen), actual SOG, V2's expected SOG (production, last run of the slate), actual / expected with SE by slate; Over 1.5 where
+  priced: actual rate vs model vs market (1 pm median no-vig, two-sided).
+- Reading fixed first: a line move is information worth acting on if the moved-up group's actual / expected is above the unchanged
+  groups' and the moved-down group's is below, with SE; and the market did not already price it (market P(Over) no closer to the
+  actual rate than the model's). A consistent direction short of 2 SE is reported as a lean (operator guidance 2026-12-02). The watch
+  is unchanged without the operator.
+
 ### P2.90 SOG: market moved 3+ points toward our side before the bet (forward test, pre-registered 2026-12-02)
 
 Operator 2026-12-02: "Pre-register and run the price move toward test." The lead came out of P2.86 (Oct-Nov 2026, not
