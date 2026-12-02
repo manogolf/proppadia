@@ -3588,6 +3588,15 @@ effect in hockey data). Not tested before (no backlog entry). Results only, no p
 - Success (stated before running): RINK beats V2 on Poisson log loss by more than 2 SE in both 2025-26 windows and is not worse on
   2026; then log loss against the market and EV 0+ ROI at the best 1 pm price, October and November 2026, all books and the four.
   Per the operator's 2026-12-02 guidance, a consistent direction short of 2 SE is reported as a lean.
+- Result 2026-12-02: FAILED; no rink effect worth using. Output `artifacts/analysis/nhl/sog_hgb_count_model/rink_2026-12-02/predictions.pkl`,
+  grading `tmp/roi/rink_grade.py`. Rink factor spread small (2025-26 games sd 0.024, p10-p90 0.973-1.032) and barely persistent: arena
+  home/away total SOG ratio correlates 0.27 (2023-24 to 2024-25) and 0.16 (to 2025-26), about what noise alone gives at 41 games a side.
+  Poisson log loss minus V2 x1000 (2025-10..12 / 2026-01..04 / 2026-10..11-30): RINK -0.12 (0.34) / -0.51 (0.30) / +0.02 (0.30);
+  MR_LINEUP_RINK minus MR_LINEUP -0.72 (0.39) / +0.24 (0.31) / -0.44 (0.34). Against the market 1.5: V2 +4.5, RINK +4.9; 2.5 +5.3 / +5.1.
+  EV 0+ ROI all books Oct / Nov: V2 +1.2 / -0.1, RINK +1.2 / -1.1; MR_LINEUP +2.1 / +1.3, MR_LINEUP_RINK +2.0 / +1.2. No lean either way.
+  Side check (not pre-registered; operator: "soft ice" in warm-climate arenas): FLA, TBL, CAR, DAL, NSH, ANA, LAK, SJS, VGK, ARI/UTA vs
+  the rest, 2023-24..2026-27: home/away SOG ratio 0.99-1.01 in both groups every season; share of attempts on goal within 0.5 point;
+  by month no warm-arena drift in October, March or April. Soft ice does not change shot counts.
 
 ### P2.87 Grade Daily Faceoff power-play moves against SOG outcomes (research only, pre-registered 2026-12-02)
 
