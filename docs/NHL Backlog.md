@@ -3574,6 +3574,34 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     SOG 2.5 Under for players with 1-50 last-season games from 12-02; (b) removal rule for their 2.5 Overs, tested on the same new slates. Review 12-31.
   - Operator 2026-12-01 "Yes, track it": both rules pre-registered as P2.76.
 
+### P2.95 SOG: players whose disagreements with the market keep losing (research only, pre-registered 2026-12-02)
+
+Operator 2026-12-02: "And then number two." A skip layer: if our EV plays on a player keep losing, skip his next one (what the
+October research did by hand). Not the P2.73 check (a player's recent results against the market, no link to our side). Scratch
+`tmp/roi/player_skip.py`; data as P2.73 (`tmp/roi/toward_p.pkl`, 10-01..12-01).
+
+- Plays: every SOG line and side at the best 1 pm price where 2+ other books quote both sides, published model, EV 0+; all books
+  (primary) and the four.
+- Player record, strictly before the play's slate: his earlier EV 0+ plays this season (any SOG line), count and ROI.
+- Rule fixed before running: skip a play when the player has 5+ earlier plays and their ROI is below 0. Also reported, not judged:
+  the correlation of earlier ROI with the play's result, and 10+ earlier plays.
+- Success (stated before running): skipped plays lose more than kept plays in November (October has little history), with October
+  not reversed where it has 5+ earlier plays, all books; and kept-play ROI above all-play
+  ROI. A consistent direction short of 2 SE is reported as a lean (operator guidance 2026-12-02). Nothing changes in searches without
+  the operator.
+
+### P2.94 SOG: when to bet, morning vs 1 pm vs last price (rerun, research only, pre-registered 2026-12-02)
+
+Operator 2026-12-02: "we've done this before and determined it really didn't matter, but let's do it again anyway." Earlier: P2.73
+(12-01, "morning, 1 pm and last differ little for SOG model plays"); moneyline P2.7 (morning better). Rerun with the season through
+12-01 and the P2.90 framing. Scratch `tmp/roi/timing.py`; data `tmp/roi/toward_p.pkl`.
+
+- (a) Primary: plays chosen at 1 pm (EV 0+, best 1 pm price, 2+ other two-sided books), each priced at the best morning, 1 pm and
+  last pregame price, on the plays that have all three; ROI with SE by slate, by month, line and side, all books and the four.
+- (b) Each snapshot's own EV 0+ plays (model against that snapshot's price), ROI and play count.
+- Reading fixed first: a timing is better if its ROI on (a) beats 1 pm's by 2+ SE pooled and is not reversed in either month;
+  otherwise timing does not matter for SOG. The move toward / against our side (P2.86/P2.90) is not re-judged here.
+
 ### P2.93 SOG: referee crew (research only, pre-registered 2026-12-02)
 
 Operator 2026-12-02: "Test referee crews next." Penalty calls drive power-play time, which drives shots. Not tested before (no
