@@ -3574,6 +3574,20 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     SOG 2.5 Under for players with 1-50 last-season games from 12-02; (b) removal rule for their 2.5 Overs, tested on the same new slates. Review 12-31.
   - Operator 2026-12-01 "Yes, track it": both rules pre-registered as P2.76.
 
+### P2.87 Grade Daily Faceoff power-play moves against SOG outcomes (research only, pre-registered 2026-12-02)
+
+Operator 2026-12-02: "check pp1 player movement" (after the P2.85 watch section was read as "avoid" on an untested signal).
+Scratch `tmp/roi/ppmove.py`. Slates 11-23..12-01 (Daily Faceoff captures from 11-22; the first slate has no previous slate).
+
+- PP unit per player: the slate's newest Daily Faceoff capture before 1 pm PT, against the newest capture of the team's previous slate
+  (P2.85 rule); only teams whose page carries a report. Groups: moved up to PP1, moved down from PP1, other moves (none/PP2), unchanged
+  PP1, unchanged PP2, unchanged none.
+- Per group: player-games, actual PP minutes then (did the move happen), actual SOG, V2's expected SOG (production, last run of
+  the slate), actual / expected; P(Over 1.5) model vs market (1 pm median no-vig, two-sided) vs actual Over rate.
+- Reading fixed first: a move is information worth acting on if the moved-up group's actual / expected is above the unchanged
+  groups' and the moved-down group's is below, with SE; and whether the market already priced it (market P(Over) closer to the
+  actual rate than the model's).
+
 ### P2.86 SOG skip signal: market movement against our side before the bet (research only, pre-registered 2026-12-02)
 
 Operator 2026-12-02: "Pre-register and run it" (first skip-layer signal; October's winning month came from skipping model results
