@@ -3601,6 +3601,13 @@ Operator 2026-12-02: "we've done this before and determined it really didn't mat
 - (b) Each snapshot's own EV 0+ plays (model against that snapshot's price), ROI and play count.
 - Reading fixed first: a timing is better if its ROI on (a) beats 1 pm's by 2+ SE pooled and is not reversed in either month;
   otherwise timing does not matter for SOG. The move toward / against our side (P2.86/P2.90) is not re-judged here.
+- Result 2026-12-02: timing does not matter for SOG, as found before; the last pregame price is slightly the worst. (a) 3,968 plays
+  with all three prices, 35 slates (the morning snapshot exists on 35 of 53), all books: morning -0.9, 1 pm -0.2, last -0.7 (SE 1.7);
+  paired morning minus 1 pm -0.7 (0.1), last minus 1 pm -0.5 (0.1), same sign in Oct and Nov; four books -0.9 and -0.4. This favours
+  1 pm by construction (plays chosen on the 1 pm price), so it is not read as a 1 pm advantage. (b) each snapshot's own EV 0+ plays on
+  the same 35 slates, all books: morning +1.0 (1.5) n3,919, 1 pm +0.2 (1.4) n5,067, last -1.2 (1.4) n5,393; Oct +8.2 / +6.3 / +6.0, Nov
+  -1.5 / -2.3 / -4.2. Four books -1.7 / -1.1 / -2.7. No timing beats 1 pm by 2 SE; last is lowest in both months. Scratch
+  `tmp/roi/timing.py`.
 
 ### P2.93 SOG: referee crew (research only, pre-registered 2026-12-02)
 
