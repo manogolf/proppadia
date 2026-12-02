@@ -3574,6 +3574,20 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     SOG 2.5 Under for players with 1-50 last-season games from 12-02; (b) removal rule for their 2.5 Overs, tested on the same new slates. Review 12-31.
   - Operator 2026-12-01 "Yes, track it": both rules pre-registered as P2.76.
 
+### P2.77 Station record skip review: which entered plays lose (2026-12-01)
+
+Operator 2026-12-01: "I'm waiting for the analysis of data to identify the losers. filters in use are not working." The station saves
+entered plays only, so this grades the operator's own settled pregame NHL plays 2026-09-21..11-30 (base history to 11-16 plus the
+saved dailies). Figures are the operator's record and stay in the git-ignored `artifacts/analysis/nhl/8rain_bets/skip_review_2026-12-01.md`;
+scratch `tmp/roi/station{,2,3}.py`.
+
+- Finding: the season's loss is Points and moneyline, in both months; SOG made money. SOG Under 1.5 is the best line, not one to avoid
+  (the -13% SOG 1.5 Under figure quoted earlier was the Novig paper-maker ledger, not station plays). SOG Over 1.5 made money at
+  Novig and lost elsewhere. BetOnline, Pinnacle and BookMaker lost; Novig made a little.
+- The station fair (our uploaded model) put the win chance about 8 points above what the bets won; the price taken was close.
+  That is why edge filters don't sort winners: edge size, EV band and timing show no steady pattern.
+- Open: the operator chooses skips. Many cuts were read, so any skip is tracked on new slates from its start date.
+
 ### P2.76 Short-NHL-stint SOG 2.5 paper rules (pre-registered 2026-12-01, first slate 2026-12-02)
 
 Operator 2026-12-01 "Yes, track it" (lead from the P2.74 short-stint recheck). Paper only: nothing is posted, staked or
