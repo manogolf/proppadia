@@ -3572,6 +3572,27 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     best Under players +3.5 (2026) and +11.5 (2025-26). 22 and 15 players, so a few names carry much of it. SOG 1.5: Over -2.9 / -6.8, Under +1.6 / -0.2: nothing. 51+ games: none.
   - Reading: the best-supported price-side SOG lead found in this review, found after about 40 cuts, so prospective only. Proposed, not applied: (a) paper-track
     SOG 2.5 Under for players with 1-50 last-season games from 12-02; (b) removal rule for their 2.5 Overs, tested on the same new slates. Review 12-31.
+  - Operator 2026-12-01 "Yes, track it": both rules pre-registered as P2.76.
+
+### P2.76 Short-NHL-stint SOG 2.5 paper rules (pre-registered 2026-12-01, first slate 2026-12-02)
+
+Operator 2026-12-01 "Yes, track it" (lead from the P2.74 short-stint recheck). Paper only: nothing is posted, staked or
+changed on the site or in station searches.
+
+- Group: skaters with 1-50 regular-season NHL games in 2025-26, counted from the frozen MEM_ROLE history
+  (`arm=SOG_MEM_ROLE/skater_history_2023_2025.csv.gz`; matches the recheck's counts for all 929 players). 0 and 51+ are reported beside them.
+- Price and plays: SOG 2.5 at the best 1 pm PT price where 2+ other books quote both sides (hold 1.15 or less), the grader's
+  `priced_sides`; one unit; before fees. Universe: player-games the SOG shadow grader scores (V2 run before first puck drop, participants).
+  Primary: all books. Secondary: BetOnline / Novig / Kalshi / Pinnacle.
+- Rule A (back): every 2.5 Under for the group. Rule B (skip): drop every 2.5 Over for the group; its blind ROI is what the skip avoids.
+- No EV filter, no model, no threshold or group change during the trial. Only slates from 2026-12-02 count (`period=counted`);
+  10-01..12-01 were used to find the rule and are `seen`.
+- Report: `stint.csv` from `grade_nhl_sog_candidate_shadows.py --start 2026-12-02 --end <day>` (n, players, slates, win rate,
+  average implied price, ROI, SE by slate and by player). Check-in 12-31 (about 120 Under plays at the seen rate of about 4 a slate:
+  too few to decide). Decision when 250 counted Under plays exist: keep rule A if its ROI is above 0 and rule B if the group's
+  Over ROI is below 0 and below the 51+ Over; otherwise drop. Report the player count and ROI without the three best players
+  beside it. No early stop for good results.
+- Plumbing check on seen slates 11-16..11-30 (not counted): 1-50 Over 67 plays -26.0%, Under 47 plays +5.4%; 51+ Over -9.3%, Under +0.7%.
 
 ### P2.75 SOG bundle: memory and role + game lines + PP unit (pre-registered 2026-12-01)
 

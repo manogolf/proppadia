@@ -12,6 +12,11 @@ price, one unit, best of all books and best of BetOnline / Novig / Kalshi / Pinn
 books quote both sides (hold 1.15 or less); by arm and EV band from -10%, each arm on its own slates with
 V2 on the same plays beside it. SE clustered by slate, before fees. ``--no-roi`` skips it.
 
+Short-stint paper rules (``stint.csv``, NHL Backlog P2.76, pre-registered 2026-12-01): SOG 2.5 at the same
+best 1 pm price for skaters with 1-50 regular-season NHL games in 2025-26 (from the frozen MEM_ROLE
+history), with 0 and 51+ beside them. Rule A backs every 2.5 Under; rule B skips every 2.5 Over (its blind
+ROI is what the skip avoids). Only slates from 2026-12-02 count; earlier slates are listed as ``seen``.
+
     ./bin/python backend/nhl/scripts/grade_nhl_sog_candidate_shadows.py --start 2026-11-16 --end 2026-11-28
 """
 from __future__ import annotations
@@ -131,6 +136,32 @@ def roi_table(days: list[str], frame: pd.DataFrame, names: list[str]) -> pd.Data
     return pd.DataFrame(rows)
 
 
+STINT_FIRST_SLATE = "2026-12-02"  # P2.76: slates before this were used to find the rule
+STINT_SEASON = 2025  # prior season 2025-26, regular-season games in the frozen history
+
+
+def prior_games() -> pd.Series:
+    h = pd.read_csv(shadow.MEM_ROLE_HISTORY, usecols=["player_id", "game_id"])
+    return h[h.game_id // 1_000_000 == STINT_SEASON].groupby("player_id").game_id.nunique().rename("prior_games")
+
+
+def stint_table(sides: pd.DataFrame, prior: pd.Series) -> pd.DataFrame:
+    s = sides[sides.point.eq(2.5)].merge(prior, left_on="player_id", right_index=True, how="left")
+    g = s.prior_games.fillna(0)
+    s = s.assign(group=np.select([g.eq(0), g.le(50)], ["0", "1-50"], "51+"),
+                 period=np.where(s.slate_date >= STINT_FIRST_SLATE, "counted", "seen"),
+                 pl=np.where(s.won, s.dec - 1, -1.0))
+    rows = []
+    for (period, books, group, side), x in s.groupby(["period", "books", "group", "outcome"]):
+        m = x.pl.mean()
+        se = {c: np.sqrt(((x.pl - m).groupby(x[c]).sum() ** 2).sum()) / len(x) for c in ("slate_date", "player_id")}
+        rule = {("1-50", "Under"): "A back", ("1-50", "Over"): "B skip"}.get((group, side), "")
+        rows.append({"period": period, "books": books, "prior_games": group, "side": side, "rule": rule, "n": len(x),
+                     "players": int(x.player_id.nunique()), "slates": int(x.slate_date.nunique()), "won": x.won.mean(),
+                     "price_p": (1 / x.dec).mean(), "roi": m, "se_slate": se["slate_date"], "se_player": se["player_id"]})
+    return pd.DataFrame(rows)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--start", required=True)
@@ -175,6 +206,9 @@ def main() -> int:
     roi = pd.DataFrame() if args.no_roi else roi_table(sorted(frame.slate_date.unique()), frame, names)
     if len(roi):
         roi.round(5).to_csv(out / "roi.csv", index=False)
+    stint = pd.DataFrame() if args.no_roi else stint_table(priced_sides(sorted(frame.slate_date.unique()), frame), prior_games())
+    if len(stint):
+        stint.round(5).to_csv(out / "stint.csv", index=False)
     summary = {"days": days, "slates_graded": int(frame.slate_date.nunique()), "player_games": int(len(frame)),
                "two_sided_rows": int(len(mk)), "arms": names[1:], "runs": sorted(frame.run_id.unique().tolist())}
     (out / "summary.json").write_text(json.dumps(summary, indent=1) + "\n")
@@ -182,6 +216,8 @@ def main() -> int:
     print(t.round(4).to_string(index=False))
     if len(roi):
         print(roi[roi.ev.isin(["-10%+", "0%+"])].round(4).to_string(index=False))
+    if len(stint):
+        print(stint.round(4).to_string(index=False))
     return 0
 
 
