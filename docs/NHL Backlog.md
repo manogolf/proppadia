@@ -3585,6 +3585,11 @@ Research only; nothing live changes without operator approval.
   that season's EV 0+ ROI is shown beside it. Applied unchanged to 2026-10-01..11-30 at the best 1 pm price, all books and the four.
 - Report: EV 0+ and 10-point EV bands (-40 to +60) by line, side and month for the chosen weight beside V2 alone. SE by slate.
 - Success (stated before running): EV 0+ ROI with the chosen weight above V2 alone in both October and November, all books.
+- Result 2026-12-01: PASSED on all books. Scratch `tmp/roi/shrink.py`, bands `tmp/roi/shrink_bands.txt`. 2025-26 chose w 0.25 on every line
+  (log loss). EV 0+ ROI, V2 alone vs shrunk: all books Oct +1.2 (1.8) vs +2.8 (1.9), Nov -0.1 (1.4) vs +2.5 (1.5); four books Oct -2.3 vs -1.3,
+  Nov -1.8 vs +0.7. Shrunk EV 0+ by line, all books Oct / Nov: Under 1.5 +7.1 / +0.4 (843 / 823), Under 2.5 +14.8 / +3.0 (405 / 473),
+  Over 1.5 -1.8 / +0.1, Over 2.5 -1.0 / -2.5; 3.5 small. At the four books the Unders fade (Under 1.5 -0.6 / -10.6, Under 2.5 +6.4 / -4.3).
+  Shrinking packs most plays into EV -10..+10; above +10 the counts are small. Not applied: the station fair is still V2 alone.
 
 ### P2.78 Calibration test, SOG V2 and Points (research only, pre-registered 2026-12-01)
 
