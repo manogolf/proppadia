@@ -3599,6 +3599,8 @@ the market's lead over V2 grows through a season (P2.82 November check). Results
   WEEKLY_MR_LINEUP -0.4 / +0.8. Reading: V2's inputs are already rolling rates, so refitting V2 alone adds little and did not help ROI;
   refitting the richer arm helped this season (about 2 SE), most in November. Nothing live changes; a weekly-refit shadow of
   MR_LINEUP needs operator approval.
+- Decision 2026-12-02: NO WEEKLY REFIT. Operator: "no reason to retrain weekly if nothing positive results from it." No weekly-refit
+  shadow; V2 and the SOG_MR_LINEUP shadow stay as frozen.
 
 ### P2.82 SOG: lineup inputs, linemates, role and matchup from shift charts (research only, pre-registered 2026-12-01)
 
