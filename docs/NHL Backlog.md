@@ -3590,6 +3590,10 @@ Research only; nothing live changes without operator approval.
   Nov -1.8 vs +0.7. Shrunk EV 0+ by line, all books Oct / Nov: Under 1.5 +7.1 / +0.4 (843 / 823), Under 2.5 +14.8 / +3.0 (405 / 473),
   Over 1.5 -1.8 / +0.1, Over 2.5 -1.0 / -2.5; 3.5 small. At the four books the Unders fade (Under 1.5 -0.6 / -10.6, Under 2.5 +6.4 / -4.3).
   Shrinking packs most plays into EV -10..+10; above +10 the counts are small. Not applied: the station fair is still V2 alone.
+- Decision 2026-12-01: NOT ADOPTED. Operator: "using the model for 25% and the market for 75% then derive fair value. that's not that different
+  than using 100% market." No shadow and no upload change. For the record, market alone (w 0) at EV 0+, all books: Oct -0.4, Nov +2.3; so the
+  shrunk gain over market alone was about +3 in October and +0.2 in November. The station's mixing weights are not an option (the station
+  prices only from our upload).
 
 ### P2.78 Calibration test, SOG V2 and Points (research only, pre-registered 2026-12-01)
 
