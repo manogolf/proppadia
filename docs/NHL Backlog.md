@@ -3589,6 +3589,14 @@ October research did by hand). Not the P2.73 check (a player's recent results ag
   not reversed where it has 5+ earlier plays, all books; and kept-play ROI above all-play
   ROI. A consistent direction short of 2 SE is reported as a lean (operator guidance 2026-12-02). Nothing changes in searches without
   the operator.
+- Result 2026-12-02: LEAN (direction met everywhere, under 2 SE), with a caution: no sliding scale. Scratch `tmp/roi/player_skip.py`.
+  EV 0+, skip = 5+ earlier plays with ROI below 0. All books: Nov skip -3.6 (2.0) n2,000 vs keep -1.2 (2.4) n2,112 (all -2.3); Oct,
+  players with 5+ earlier, skip +0.1 (3.3) n766 vs keep +0.6 (3.8) n748, not reversed; Dec 12-01 skip +0.3 n74 vs keep +16.7 n87. Four
+  books: Nov skip -6.6 (2.1) vs keep -0.9 (2.2); Oct with history -0.1 vs +2.7. 10+ earlier: Nov all books -4.5 vs -0.7. Caution: the
+  earlier ROI does not predict the next result as a number (correlation -0.006 Oct, -0.003 Nov, 5+ earlier), and Nov by earlier-ROI band
+  is not ordered (-40% or worse +3.8, -40..-20 -2.0, -20..0 -6.7, 0..20 +2.8, 20..40 -3.1, 40%+ -7.3), so the split at 0 is not a
+  graded "keeps losing" effect. By line and side the skip group is lower in 5 of 6 (3.5 Over the exception, n97). Reading: a lean to
+  watch forward through December (counted from 2026-12-01); nothing changes in searches without the operator.
 
 ### P2.94 SOG: when to bet, morning vs 1 pm vs last price (rerun, research only, pre-registered 2026-12-02)
 
