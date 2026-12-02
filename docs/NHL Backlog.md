@@ -3587,6 +3587,11 @@ unexplained and persistent by player). Results only, no market price in the mode
   1.5 / 2.5 lines; ROI at the best 1 pm price from the corrected model's own EV in 10-point bands -40..+60 by line, side and month, all
   books and the four, V2 beside it; the short-stint group (1-50 NHL games in 2025-26) actual / predicted.
 - Success (stated before running): better than V2 on 2026 log loss by more than 2 SE, and EV 0+ ROI above V2's in both months, all books.
+- Result 2026-12-01: FAILED. Scratch `tmp/roi/ppc.py`, `tmp/roi/ppc.pkl`. Every setting was worse than V2 on 2025-26 (best h 10, k 80:
+  +0.8 deviance x1000; weaker shrinkage much worse). 2026: Poisson log loss +2.42 (0.29) worse than V2 (Oct +2.65, Nov +2.18). Against the
+  market: 1.5 +6.0 vs V2 +4.5, 2.5 +8.8 vs +5.3. EV 0+ ROI all books Oct -1.7 vs V2 +1.2, Nov -0.5 vs -0.1; four books worse in both.
+  Short-stint group unchanged (actual / predicted 0.861 vs 0.862). Reading: a player's own past misses against V2 do not carry into his
+  next games; V2 already holds what his results say. The market's persistent per-player edge comes from something other than his results.
 
 ### P2.79 SOG: shrink V2 toward the market before EV (research only, pre-registered 2026-12-01)
 
