@@ -3597,6 +3597,10 @@ scratch `tmp/roi/station{,2,3}.py`.
     The operator's own station plays the same way: EV bands -3.0 vs +3.3, odds bands -3.8 vs -4.0.
   - Reading: a band's past ROI barely carries into the next month (1-2 points at most, still losing). Band tables describe the past;
     they do not by themselves pick next month's winners. Any band rule is tracked on new slates only.
+  - 10-point EV bands from -40 to +60 by line, side and month (operator: "somewhere in this heap exists profit"). Scratch `tmp/roi/ev10b.py`,
+    table `tmp/roi/ev10_bands.csv`. Of 117 cells with 30+ plays in each month, 9 (all books) were positive in both: Points 0.5 Over EV 0..10
+    (+1.0 / +3.2, 448 / 893), SOG 2.5 Under EV 0..10 (+13.6 / +1.3, 222 / 509), SOG 1.5 Under EV +20..+30 (+4.3 / +16.8, 136 / 53),
+    SOG 3.5 Under EV 0..10, Points 1.5 Over EV +10..+20 (SE about 20-26), SOG 2.5 Over EV -30..-20, and smaller ones. None clears 2 SE in both months.
 
 ### P2.76 Short-NHL-stint SOG 2.5 paper rules (pre-registered 2026-12-01, first slate 2026-12-02)
 
