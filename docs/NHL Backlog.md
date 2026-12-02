@@ -3574,6 +3574,26 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     SOG 2.5 Under for players with 1-50 last-season games from 12-02; (b) removal rule for their 2.5 Overs, tested on the same new slates. Review 12-31.
   - Operator 2026-12-01 "Yes, track it": both rules pre-registered as P2.76.
 
+### P2.96 Points: memory, role and lineup inputs (research only, pre-registered 2026-12-02)
+
+Operator 2026-12-02: "Memory, role, lineup" (first Points test after SOG closed; the SOG versions, P2.74 and P2.82, gave SOG its
+largest gain). Points trails the market by about 7 x1000 at 0.5 (11-16..12-01: market 0.6494, production 0.6567, TOTALS_PPU_3S 0.6539),
+and P2.46 traced the gap to role changes. Earlier Points linemate test (P2.39, 11-01: previous-game linemates by own rate on an older
+model) found nothing; memory and role were never tried on Points. Script `backend/nhl/scripts/research_nhl_points_mem_role_lineup.py`.
+
+- Frames: production's goals + assists recipe and inputs (`freeze_nhl_points_goals_assists.FEATURES`), rows and labels as the P2.57
+  rebuild (training 2023-24 + 2024-25, season 2025-26), plus 2026-27 to 11-30 built by the same path from the database and the
+  official outcomes (reconciliation packages).
+- Added inputs (MRL): SOG's memory and role (`sog_memory_role.MEM_ROLE`), the shift-chart lineup inputs (`sog_lineup_inputs.LINEUP`),
+  points memory (points per 60, decayed half-lives 10 / 30 / 80 games, strictly prior) and linemates' points per 60 (previous game's
+  two linemates, their 30-game decayed rate as of tonight).
+- Arms: PROD (production inputs) and PROD_MRL. Windows: trained on 2023-24 + 2024-25, tested 2025-10..12 and 2026-01..04; trained on
+  2023-24..2025-26 (as TOTALS_PPU_3S), tested 2026-10..11-30.
+- Success (stated before running): PROD_MRL beats PROD on Poisson log loss of points by more than 2 SE (by slate) in both 2025-26
+  windows and is not worse in 2026; then log loss against the market on Points 0.5 two-sided lines and EV 0+ ROI at the best 1 pm
+  price, October and November 2026, all books and the four. A consistent direction short of 2 SE is reported as a lean (operator
+  guidance 2026-12-02). Nothing changes in models, shadows or searches without the operator.
+
 ### P2.95 SOG: players whose disagreements with the market keep losing (research only, pre-registered 2026-12-02)
 
 Operator 2026-12-02: "And then number two." A skip layer: if our EV plays on a player keep losing, skip his next one (what the
