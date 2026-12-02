@@ -3588,6 +3588,15 @@ play-by-play as P2.81; 2026-27 scored to 11-15 (play-by-play end).
 - Arms on V2's recipe and settings: V2; LINEUP (+ these inputs); MR_LINEUP (+ P2.74 memory and role + these). Windows as P2.74.
 - Success (stated before running): LINEUP beats V2 on Poisson log loss by more than 2 SE in both 2025-26 windows and is not worse on
   2026; then ROI at the best 1 pm price from its own EV, by line, side and month (to 11-15), V2 beside it.
+- Result 2026-12-01: accuracy bar met on 2025-26, flat on 2026, no ROI gain. Output
+  `artifacts/analysis/nhl/sog_hgb_count_model/lineup_inputs_2026-12-01/predictions.pkl`, grading `tmp/roi/lineup_grade.py`. Coverage 94-100%.
+  Poisson log loss minus V2 x1000 (2025-10..12 / 2026-01..04 / 2026-10..11-15): LINEUP -1.72 (0.44) / -1.68 (0.54) / +0.04 (0.77);
+  MR_LINEUP -1.86 (0.63) / -1.78 (0.69) / -0.73 (0.90). Against the market (two-sided, to 11-15): 1.5 V2 +5.9, LINEUP +6.3, MR_LINEUP +4.5;
+  2.5 +4.4 / +4.5 / +2.9 (MR_LINEUP closest to the market of any SOG candidate so far). EV 0+ ROI all books Oct V2 +1.2, LINEUP +1.1,
+  MR_LINEUP +2.1; Nov 1-15 +0.7 / -1.4 / -0.3; four books Oct -2.3 / -1.4 / +0.2, Nov 1-15 -1.6 / -2.0 / -2.8.
+  Reading: the first lineup/matchup inputs with a clear gain on last season (about 3-4 SE in each window, larger than P2.81). This season,
+  7 weeks, the gain is not there for LINEUP alone. The 2026 test can be doubled to 11-30 by fetching about 200 games of play-by-play
+  (shift charts already stored to 11-30); a live shadow would need daily play-by-play and shift charts. Neither started.
 
 ### P2.81 SOG: inputs beyond shot totals from play-by-play (research only, pre-registered 2026-12-01)
 
