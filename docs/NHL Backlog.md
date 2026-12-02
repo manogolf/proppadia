@@ -3574,6 +3574,20 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     SOG 2.5 Under for players with 1-50 last-season games from 12-02; (b) removal rule for their 2.5 Overs, tested on the same new slates. Review 12-31.
   - Operator 2026-12-01 "Yes, track it": both rules pre-registered as P2.76.
 
+### P2.78 Calibration test, SOG V2 and Points (research only, pre-registered 2026-12-01)
+
+Operator 2026-12-01: "we should test calibration"; "it's okay to be against the model"; Points stay in. Research only: no model, search,
+site or published price uses a calibration layer without a separate operator approval (promotion route C).
+
+- Method: Platt scaling per line, P(Over) = logistic(a + b * logit(model P(Over))), two numbers per line; Under = 1 - Over.
+- SOG: fitted on V2's out-of-sample 2025-26 predictions (P2.74 rebuild, both windows) and outcomes; applied unchanged to V2 on
+  2026-10-01..11-30 (same recipe, trained to 2026-04-15). Lines 1.5, 2.5, 3.5.
+- Points: fitted on the published model's October 2026 probabilities and outcomes; applied unchanged to November. Lines 0.5, 1.5, 2.5.
+- Grading: log loss against the market (two-sided lines, median no-vig of other books) raw vs calibrated; ROI at the best 1 pm price, all
+  books and the four, in 10-point EV bands from -40 to +60 by line, side and month, raw beside calibrated. SE clustered by slate.
+- Success (stated before running): calibrated log loss lower than raw on the test months, and calibrated EV 0+ ROI higher than raw EV 0+
+  ROI on the same test months. Either result is reported; nothing is applied from it without approval.
+
 ### P2.77 Station record skip review: which entered plays lose (2026-12-01)
 
 Operator 2026-12-01: "I'm waiting for the analysis of data to identify the losers. filters in use are not working." The station saves
