@@ -3590,6 +3590,16 @@ and outcomes. Scratch `tmp/roi/linemove.py`. Slates 11-23..12-01 (captures from 
   groups' and the moved-down group's is below, with SE; and the market did not already price it (market P(Over) no closer to the
   actual rate than the model's). A consistent direction short of 2 SE is reported as a lean (operator guidance 2026-12-02). The watch
   is unchanged without the operator.
+- Result 2026-12-02: no support; a reported line move did not change shots against V2, and forwards moved up did not get more
+  even-strength time. 7 slates, 61 reported team-games, 1,070 player-games; data `tmp/roi/linemove.pkl`. Actual / V2 expected SOG
+  (difference per game, SE), with ES minutes (TOI minus PP TOI) against the previous game:
+  forwards up n 66: 0.97 (-0.05, 0.12), ES -0.29; down n 62: 0.97 (-0.05, 0.14), ES -0.73; new n 44: 1.09 (+0.11, 0.15), ES +1.26;
+  unchanged n 540: 0.97 (-0.04, 0.04). Defence up n 26: 0.76 (-0.28, 0.15); down n 17: 1.25 (+0.28, 0.29), the opposite of the
+  expected direction; new n 18: 1.05; unchanged n 297: 1.03. Over 1.5 where priced, actual / model / market: forwards up (48) 44% / 50%
+  / 52%, down (40) 48% / 53% / 53%, unchanged (311) 58% / 57% / 56%. Not pre-registered, seen: unchanged F4 1.15 and F1 0.92, D1 1.10.
+  The skater logs' `ev_sog` is empty for 2026-27, so EV shots could not be split out. Reading: Daily Faceoff's even-strength line
+  labels do not sort shots beyond V2 and the market prices these players like the model; the watch's line list stays information
+  only.
 
 ### P2.90 SOG: market moved 3+ points toward our side before the bet (forward test, pre-registered 2026-12-02)
 
