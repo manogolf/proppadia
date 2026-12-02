@@ -3587,6 +3587,13 @@ site or published price uses a calibration layer without a separate operator app
   books and the four, in 10-point EV bands from -40 to +60 by line, side and month, raw beside calibrated. SE clustered by slate.
 - Success (stated before running): calibrated log loss lower than raw on the test months, and calibrated EV 0+ ROI higher than raw EV 0+
   ROI on the same test months. Either result is reported; nothing is applied from it without approval.
+- Result 2026-12-01 (operator: "I meant test calibration for sog"; scratch `tmp/roi/calib.py`, `tmp/roi/calib.pkl`). SOG fit on 2025-26:
+  intercept about 0, slope 0.97 / 0.96 / 0.93 at 1.5 / 2.5 / 3.5, so V2 is already close to calibrated. Log loss minus market x1000, raw vs
+  calibrated: 1.5 Oct +5.4 / +4.8, Nov +3.8 / +3.5; 2.5 +2.0 / +2.0, +7.5 / +7.5; 3.5 +4.8 / +5.8, +2.4 / -0.2. EV moves 1.4 points on average.
+  ROI EV 0+, all books: Oct +1.2 raw / +0.5 calibrated, Nov -0.1 / +0.2; four books -2.3 / -2.7, -1.8 / -2.0. Fails the ROI test; nothing changes.
+  Reading: the gap between the station fair and what the operator's plays won is not a level error in V2. It comes from choosing the plays where
+  V2 disagrees most with the price, where V2 is wrong more often. Shrinking V2 toward the market (P2.73: SOG best at weight 0.25, +2.3 (1.7))
+  addresses that and is the next candidate. Points was also fitted (October to November) but not reported: the operator meant SOG only.
 
 ### P2.77 Station record skip review: which entered plays lose (2026-12-01)
 
