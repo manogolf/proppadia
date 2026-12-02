@@ -1433,6 +1433,91 @@ def lineup_out(slate_date: str, names: pd.DataFrame | None, lineup_root: Path = 
     return sorted(out.values(), key=lambda r: (r["team"], r["name"]))
 
 
+# --- Daily Faceoff lines vs last game (operator 2026-12-02: "Add daily face-off lineup to the watch") ------
+PP_UNIT = ("PP1", "PP2")
+
+
+def _dfo_captures(slate_date: str, root: Path, days: int = LINEUP_LOOKBACK_DAYS) -> list[Path]:
+    """Daily Faceoff captures with a lineup file, newest first, from the slate back ``days`` days."""
+    slate = datetime.fromisoformat(slate_date).date()
+    caps = []
+    for back in range(days + 1):
+        day = (slate - timedelta(days=back)).isoformat()
+        folder = root / f"season={season_of(day)}" / f"slate_date={day}"
+        caps += [d for d in folder.glob("observation=*") if (d / "lineups.csv").is_file()
+                 and (d / "lineups.csv").stat().st_size > 1]
+    return sorted(caps, key=lambda d: d.name, reverse=True)
+
+
+def _dfo_roles(capture: Path) -> dict[str, dict[str, Any]]:
+    """Per team: the source of its lines and each matched player's line or pair and PP unit."""
+    frame = pd.read_csv(capture / "lineups.csv")
+    out: dict[str, dict[str, Any]] = {}
+    for r in frame[frame.player_id.notna()].itertuples(index=False):
+        team = out.setdefault(r.team_code, {"source_kind": str(r.source_kind), "source_name": str(r.source_name),
+                                            "updated_at": str(r.updated_at), "players": {}})
+        p = team["players"].setdefault(int(r.player_id), {"name": r.name, "line": None, "pp": None})
+        if LINE_UNIT.match(str(r.unit)):
+            p["line"] = r.unit
+        elif r.unit in PP_UNIT:
+            p["pp"] = r.unit if p["pp"] is None else min(p["pp"], r.unit)
+    return out
+
+
+def dailyfaceoff_changes(slate_date: str, lineup_root: Path = LINEUP_ROOT) -> dict[str, Any]:
+    """Tonight's Daily Faceoff lines and PP units against each team's last-game lines.
+
+    Tonight is the slate's newest capture. A team whose page still shows its last game's lines
+    (``source_kind`` LAST_GAME) has no news and is only listed. For a team with a report, the reference
+    is the newest capture of the team's previous slate (its lines going into its last game; captures are
+    taken only for slate teams, so a later last-game page is often not stored)."""
+    root = Path(lineup_root) / "dailyfaceoff"
+    caps = _dfo_captures(slate_date, root)
+    tonight_caps = [c for c in caps if f"slate_date={slate_date}" in str(c)]
+    if not tonight_caps:
+        return {"status": "NO_CAPTURE", "changes": [], "not_updated": []}
+    tonight_cap = tonight_caps[0]
+    tonight = _dfo_roles(tonight_cap)
+    reported = {t for t, v in tonight.items() if v["source_kind"] == "REPORT"}
+    reference: dict[str, dict[str, Any]] = {}
+    for cap in [c for c in caps if f"slate_date={slate_date}" not in str(c)]:
+        if reported <= set(reference):
+            break
+        day = cap.parent.name.split("=", 1)[1]
+        for team, roles in _dfo_roles(cap).items():
+            if team in reported and team not in reference:
+                label = roles["source_name"] if roles["source_kind"] == "LAST_GAME" else f"{day} pregame ({roles['source_name']})"
+                reference[team] = {**roles, "source_name": label}
+    rank = {"PP1": 0, "PP2": 1, None: 2}
+    changes = []
+    for team in sorted(reported):
+        if team not in reference:
+            continue
+        now, before = tonight[team]["players"], reference[team]["players"]
+        for pid in set(now) | set(before):
+            a, b = before.get(pid, {}), now.get(pid, {})
+            l0, l1, p0, p1 = a.get("line"), b.get("line"), a.get("pp"), b.get("pp")
+            if l0 == l1 and p0 == p1:
+                continue
+            pp_change = None if p0 == p1 else ("UP" if rank[p1] < rank[p0] else "DOWN")
+            if l0 == l1:
+                line_change = None
+            elif l0 and l1:
+                line_change = "POSITION" if l0[0] != l1[0] else "UP" if int(l1[1:]) < int(l0[1:]) else "DOWN"
+            else:
+                line_change = "IN" if l1 else "OUT"
+            changes.append({"team": team, "player_id": pid, "name": b.get("name") or a.get("name"),
+                            "line_from": l0 or "not listed", "line_to": l1 or "not listed", "line_change": line_change,
+                            "pp_from": p0 or "none", "pp_to": p1 or "none", "pp_change": pp_change,
+                            "source": tonight[team]["source_name"], "updated_at": tonight[team]["updated_at"],
+                            "last_game": reference[team]["source_name"]})
+    order = {"UP": 0, "DOWN": 1, None: 2}
+    changes.sort(key=lambda c: (order[c["pp_change"]], c["team"], c["name"]))
+    return {"status": "COMPLETE", "observation": tonight_cap.name.split("=", 1)[1], "changes": changes,
+            "reported": sorted(reported), "no_last_game_reference": sorted(reported - set(reference)),
+            "not_updated": sorted(t for t in tonight if t not in reported)}
+
+
 def news_section(*, slate_date: str, names: pd.DataFrame | None, points: pd.DataFrame | None,
                  sog: pd.DataFrame | None, market: dict[tuple[str, int], float],
                  lineup_root: Path = LINEUP_ROOT) -> dict[str, Any]:
@@ -1458,7 +1543,9 @@ def news_section(*, slate_date: str, names: pd.DataFrame | None, points: pd.Data
         for sentence in sentences:
             sentence["players"] = [{**p, **prices(p["player_id"])} for p in sentence["players"]]
         games.append({"away": away, "home": home, "observation": report["observation"], "sentences": sentences})
-    return {"status": "COMPLETE", "line_changes": changes, "games": games,
+    dfo = dailyfaceoff_changes(slate_date, lineup_root)
+    dfo["changes"] = [{**c, **prices(c["player_id"])} for c in dfo["changes"]]
+    return {"status": "COMPLETE", "line_changes": changes, "games": games, "dailyfaceoff": dfo,
             "lineup_out": lineup_out(slate_date, names, lineup_root),
             "games_with_status_report": len(games)}
 
@@ -1481,6 +1568,7 @@ def render_news(section: dict[str, Any]) -> list[str]:
         lines += [f"| {c['team']} | {c['name']} | {c['from']} | {c['to']} | {c['change']} | {_price(c) or '–'} |"
                   for c in changes]
         lines.append("")
+    lines += render_dailyfaceoff(section.get("dailyfaceoff"))
     for game in section.get("games") or []:
         lines.append(f"**{game['away']} at {game['home']}** (capture {game['observation']})")
         for s in game["sentences"]:
@@ -1489,6 +1577,30 @@ def render_news(section: dict[str, Any]) -> list[str]:
             lines.append(f"- {s['sentence']}." + (f" [{tags}]" if tags else "") + (f" — {who}" if who else ""))
         lines.append("")
     return lines
+
+
+def render_dailyfaceoff(dfo: dict[str, Any] | None) -> list[str]:
+    if not dfo or dfo.get("status") != "COMPLETE":
+        return []
+    lines = [f"### Daily Faceoff lines vs last game (capture {dfo['observation']})", "",
+             "Watch-only. Teams whose Daily Faceoff page carries a report for tonight (beat writer or team), against the "
+             "team's lines going into its last game (column Last game). The model reads only past games, so a power-play move here is "
+             "news it cannot see.", ""]
+    changes = dfo.get("changes") or []
+    if changes:
+        lines += ["| Team | Player | Line last game / tonight | PP last game / tonight | Points 0.5 / SOG 1.5 | Source | Last game |",
+                  "|---|---|---|---|---|---|---|"]
+        lines += [f"| {c['team']} | {c['name']} | {c['line_from']} / {c['line_to']} | {c['pp_from']} / {c['pp_to']}"
+                  f"{' (' + c['pp_change'].lower() + ')' if c['pp_change'] else ''} | {_price(c) or '–'} | "
+                  f"{c['source']}, {str(c['updated_at'])[:16].replace('T', ' ')} UTC | {c['last_game']} |" for c in changes]
+        lines.append("")
+    elif dfo.get("reported"):
+        lines += ["Reported teams match their last game's lines.", ""]
+    if dfo.get("no_last_game_reference"):
+        lines.append(f"Reported, no last-game lines to compare: {', '.join(dfo['no_last_game_reference'])}.")
+    if dfo.get("not_updated"):
+        lines.append(f"Still showing last game's lines (no report yet): {', '.join(dfo['not_updated'])}.")
+    return lines + [""]
 
 
 def news_highlights(section: dict[str, Any] | None) -> list[str]:
@@ -1503,6 +1615,12 @@ def news_highlights(section: dict[str, Any] | None) -> list[str]:
                    "full list below): " + "; ".join(
                        f"{c['name']} {c['from']} to {c['to']} ({_price(c)})" for c in moves[:HIGHLIGHT_MAX])
                    + (f"; and {len(moves) - HIGHLIGHT_MAX} more" if len(moves) > HIGHLIGHT_MAX else ""))
+    pp = [c for c in (section.get("dailyfaceoff") or {}).get("changes") or [] if c["pp_change"] and priced(c)]
+    if pp:
+        out.append("- **Power-play moves, Daily Faceoff report vs last game, players with a market tonight** (the model "
+                   "can't see these; full list below): " + "; ".join(
+                       f"{c['name']} {c['pp_from']} to {c['pp_to']} ({_price(c)})" for c in pp[:HIGHLIGHT_MAX])
+                   + (f"; and {len(pp) - HIGHLIGHT_MAX} more" if len(pp) > HIGHLIGHT_MAX else ""))
     tagged: dict[str, list[str]] = {}
     for game in section.get("games") or []:
         for s in game["sentences"]:

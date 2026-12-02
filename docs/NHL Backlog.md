@@ -3574,6 +3574,16 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     SOG 2.5 Under for players with 1-50 last-season games from 12-02; (b) removal rule for their 2.5 Overs, tested on the same new slates. Review 12-31.
   - Operator 2026-12-01 "Yes, track it": both rules pre-registered as P2.76.
 
+### P2.85 Input watch: Daily Faceoff lines vs last game (2026-12-02)
+
+Operator 2026-12-02: "Add daily face-off lineup to the watch" (power-play moves in a Tampa Bay beat report changed three of the
+day's station results, but the watch read only NHL.com, which had not posted). Done: `input_watch.dailyfaceoff_changes`, JSON
+`news.dailyfaceoff`, subsection "Daily Faceoff lines vs last game" and a Highlights line for PP moves of priced players; reused
+the existing Daily Faceoff capture (P2.64) and the late lineup watch. First render: 2026-12-02 late watch (15 PP moves across 5
+teams). Watch-only; not graded. Open: the reference is the previous slate's newest capture, which is the pregame lines going into
+the last game, not what was played (captures exist only for slate teams); grading PP moves against the next game's shift charts is
+not built.
+
 ### P2.84 SOG: player against tonight's opponent, past seasons (research only, pre-registered 2026-12-02)
 
 Operator 2026-12-02: "Yes, if not already done, test player versus opponent history." October's winning station month came from the

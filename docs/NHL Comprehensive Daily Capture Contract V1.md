@@ -379,6 +379,13 @@ section "Lineup news"; Highlights list line moves for players with a market toni
 move first) and the status tags (players with a market first). The JSON key `news.lineup_out` (2026-11-30, P2.71)
 lists players out (NHL.com injured; Daily Faceoff injured reserve or out) or doubtful (NHL.com scratched; Daily
 Faceoff day to day), unless NHL.com has them on a line or pair.
+`news.dailyfaceoff` (2026-12-02; operator: "Add daily face-off lineup to the watch"): for each team whose newest Daily
+Faceoff capture of the slate carries a report (`source_kind` REPORT: beat writer, team or Daily Faceoff's projection), each
+player's line or pair and PP unit tonight against the newest capture of that team's previous slate (within 10 days; labelled
+"Last game": its last-game page or its pregame lines going into that game). `pp_change` UP/DOWN (none < PP2 < PP1), line change
+as for NHL.com. Teams still showing last game's lines are listed as `not_updated`. Report subsection "Daily Faceoff lines vs
+last game" inside "Lineup news"; Highlights list PP moves for players with a market tonight. Watch-only; the late lineup watch
+re-collects Daily Faceoff, so its re-render carries the newest reports.
 
 Daily Faceoff line-combinations trial (operator 2026-11-22: "add daily faceoff trial"; slates
 2026-11-22 to 2026-12-31; P2.64; collection only). Why: the NHL.com article has no power-play

@@ -634,3 +634,33 @@ class LineupNewsTests(unittest.TestCase):
             (late / "input_watch.json").write_text('{"role_changes": {"status": "COMPLETE", "players": []}}')
             status, _ = watch._graded_date("2026-11-12", out, out)
         self.assertEqual(status, "NO_WATCH_FOR_PRIOR_DATE")
+
+
+class DailyFaceoffChangesTests(unittest.TestCase):
+    """Daily Faceoff report vs the team's previous-slate lines (operator 2026-12-02)."""
+
+    def _cap(self, root, slate, stamp, team, kind, source, rows):
+        cap = root / "dailyfaceoff" / "season=2026" / f"slate_date={slate}" / f"observation={stamp}"
+        cap.mkdir(parents=True)
+        pd.DataFrame([dict(team_code=team, unit=u, name=n, source_kind=kind, source_name=source,
+                           updated_at=f"{slate}T03:00:00Z", player_id=p) for u, n, p in rows]).to_csv(cap / "lineups.csv", index=False)
+
+    def test_pp_and_line_moves_against_previous_slate(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parents[3] / "tmp") as d:
+            root = Path(d)
+            self._cap(root, "2026-11-28", "20261128T223008Z", "TBL", "REPORT", "Projected",
+                      [("F1", "A", 1), ("PP1", "A", 1), ("F2", "B", 2), ("PP2", "B", 2), ("F3", "C", 3)])
+            # same slate earlier capture of another team that still shows its last game: listed only
+            self._cap(root, "2026-12-02", "20261202T134508Z", "TBL", "REPORT", "Writer",
+                      [("F3", "A", 1), ("PP2", "A", 1), ("F2", "B", 2), ("PP1", "B", 2), ("F3", "C", 3)])
+            cap = root / "dailyfaceoff/season=2026/slate_date=2026-12-02/observation=20261202T134508Z/lineups.csv"
+            extra = pd.DataFrame([dict(team_code="UTA", unit="F1", name="D", source_kind="LAST_GAME",
+                                       source_name="Last Game (2026-11-30)", updated_at="x", player_id=4)])
+            pd.concat([pd.read_csv(cap), extra]).to_csv(cap, index=False)
+            out = watch.dailyfaceoff_changes("2026-12-02", lineup_root=root)
+        got = {c["name"]: (c["line_from"], c["line_to"], c["pp_from"], c["pp_to"], c["pp_change"]) for c in out["changes"]}
+        self.assertEqual(got, {"B": ("F2", "F2", "PP2", "PP1", "UP"), "A": ("F1", "F3", "PP1", "PP2", "DOWN")})
+        self.assertEqual(out["not_updated"], ["UTA"])
+        self.assertEqual(out["changes"][0]["last_game"], "2026-11-28 pregame (Projected)")
