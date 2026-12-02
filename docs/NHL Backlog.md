@@ -3589,6 +3589,14 @@ Data: stored official play-by-play (2023-24 to 2025-26, 2026-27 to game 330, abo
   2025-10..12 (fit 2024-25), 2026-01..04 (fit before 2026), 2026-10-01..11-15 (fit both seasons).
 - Success (stated before running): an arm beats V2 on Poisson log loss by more than 2 SE in both 2025-26 windows and is not worse
   on 2026; then ROI at the best 1 pm price from its own EV, 10-point bands, by line, side and month (to 11-15), V2 beside it.
+- Result 2026-12-01: FAILED the bar; small consistent gain. 159,839 player-games (4,209 games); input coverage 99.5%+. Output
+  `artifacts/analysis/nhl/sog_hgb_count_model/pbp_inputs_2026-12-01/predictions.pkl`, grading scratch `tmp/roi/pbp_grade.py`.
+  Poisson log loss minus V2 x1000 (2025-10..12 / 2026-01..04 / 2026-10..11-15): DETAIL -0.62 (0.45) / -0.85 (0.47) / -0.81 (0.61);
+  ONICE -0.33 (0.44) / -0.13 (0.41) / -0.88 (0.38); BOTH -0.89 (0.51) / -0.71 (0.43) / -0.84 (0.53). Better than V2 in all nine cells,
+  none past 2 SE in both 2025-26 windows. Against the market (two-sided, to 11-15): 1.5 V2 +5.9, DETAIL +5.6, ONICE +6.5, BOTH +6.1;
+  2.5 +4.4 / +5.6 / +3.7 / +5.0. EV 0+ ROI all books Oct V2 +1.2, BOTH +2.0; Nov 1-15 +0.7 vs -1.0: no ROI gain.
+  Reading: what is in the play-by-play about a player's own shooting and his on-ice play is mostly already in his shot totals and
+  minutes. The gain is about a third of memory and role (P2.74, -2.19 on 2025-10..12). Not shadowed.
 
 ### P2.80 SOG: per-player correction of V2 from each player's own results (research only, pre-registered 2026-12-01)
 
