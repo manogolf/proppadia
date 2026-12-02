@@ -3587,6 +3587,16 @@ scratch `tmp/roi/station{,2,3}.py`.
 - The station fair (our uploaded model) put the win chance about 8 points above what the bets won; the price taken was close.
   That is why edge filters don't sort winners: edge size, EV band and timing show no steady pattern.
 - Open: the operator chooses skips. Many cuts were read, so any skip is tracked on new slates from its start date.
+- Bands within each line and side (operator: "I want to place bets in the bands that provide the favorable majority"). Every line,
+  every slate, 10-01..11-30, 1 pm best price where 2+ other books quote both sides, published model, all books and the four; bands by
+  model EV, American odds and model minus market. Scratch `tmp/roi/bands.py`, full table `tmp/roi/bands_all.csv` (352 cells with 150+ plays).
+  - 31 cells were positive in both October and November; few clear 2 SE (SOG 1.5 Under, model 6+ points above market +9.6 (2.7), 895;
+    Points 0.5 Over at -175..-249 +5.0 (3.1), 531, four books +4.2 (2.9)).
+  - Out-of-sample test: bands chosen as winners in October, played in November. All books: EV-chosen -2.2 (1.2) vs the rest -3.2;
+    odds -1.8 vs -3.1; model gap -3.3 vs -2.8. Four books -3.6 / -4.1 / -4.2 vs -5.6 to -5.9. Choosing at 5%+ was no better.
+    The operator's own station plays the same way: EV bands -3.0 vs +3.3, odds bands -3.8 vs -4.0.
+  - Reading: a band's past ROI barely carries into the next month (1-2 points at most, still losing). Band tables describe the past;
+    they do not by themselves pick next month's winners. Any band rule is tracked on new slates only.
 
 ### P2.76 Short-NHL-stint SOG 2.5 paper rules (pre-registered 2026-12-01, first slate 2026-12-02)
 
