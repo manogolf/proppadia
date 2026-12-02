@@ -3574,6 +3574,26 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     SOG 2.5 Under for players with 1-50 last-season games from 12-02; (b) removal rule for their 2.5 Overs, tested on the same new slates. Review 12-31.
   - Operator 2026-12-01 "Yes, track it": both rules pre-registered as P2.76.
 
+### P2.92 SOG candidate shadows: retrospective record from 2026-10-25 (2026-12-02)
+
+Operator 2026-12-02: "these sog tests and shadows should have started at the beginning of the season" ... "Yes, backfill". Done: a
+`--retrospective` mode in the shadow runner and grader (contract "SOG candidate shadows"). Every arm not retired (SOG_PPU, SOG_TOT_PPU,
+SOG_MEM_ROLE, SOG_MR_LINEUP, SOG_MR_LINEUP_OUT) scored on 102 daily runs, slates 10-25..12-01 (98 scored, 1 run without V2 features),
+V2 rescored on each run's features as the baseline. Labelled retrospective: the arms were chosen after seeing these slates, and runs
+before 11-15 carry pre-correction inputs where those applied. Lost for good: Daily Faceoff before 11-22 (pages keep no history) and the
+watch's lineup-out list in October (teammate-out then sees only players missing from the candidate rows).
+
+- Grades 2026-12-02, 36 slates, 9,377 player-games (`artifacts/analysis/nhl/sog_candidate_shadow_grades/retrospective_2026-10-25_2026-12-01/`).
+  Log loss minus V2 x1000, all player-games, 1.5 / 2.5 / 3.5: PPU -0.08 / +0.12 / -0.16; TOT_PPU -0.74 / -0.82 / -0.80; MEM_ROLE -0.76 /
+  -0.66 / -0.49; MR_LINEUP -1.04 / -0.86 / -0.59; MR_LINEUP_OUT -1.07 / -0.75 / -0.50. Two-sided lines against the market (log loss):
+  1.5 market 0.6566, V2 0.6548, TOT_PPU 0.6523, MR_LINEUP 0.6530; 2.5 market 0.6194, V2 0.6248, MR_LINEUP 0.6223, TOT_PPU 0.6226.
+- EV 0+ ROI, all books, 1.5 / 2.5 (V2 -2.7 / -2.5): PPU -2.2 / -1.3; TOT_PPU +0.7 / +1.7; MEM_ROLE +0.2 / +0.1; MR_LINEUP +2.4 / -1.0;
+  MR_LINEUP_OUT +1.4 / -1.3. Four books (V2 -3.4 / -3.1): PPU -4.5 / -3.2; TOT_PPU -1.1 / +0.2; MEM_ROLE -2.1 / -2.4; MR_LINEUP
+  +0.8 / -1.4; MR_LINEUP_OUT -0.1 / -1.9. SE about 1.5-3 points each.
+- Reading: every arm but PPU beats V2 on these slates; MR_LINEUP leads at 1.5 and TOT_PPU at 2.5 and 3.5; teammate-out adds nothing over
+  MR_LINEUP here (October's lineup-out list is missing). Reviewed with the live record on 2026-12-31; this record informs, it does not
+  decide.
+
 ### P2.91 Grade Daily Faceoff even-strength line moves against SOG outcomes (research only, pre-registered 2026-12-02)
 
 Operator 2026-12-02: "Test the even strength line moves next." Companion to P2.87 (PP moves only); same captures, reference rule

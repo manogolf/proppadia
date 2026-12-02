@@ -7,6 +7,10 @@ are skipped. Runs as a non-blocking step of each scheduled daily run. V2 is prod
 2026-11-16; 2026-11-15 is the freeze's parity day). Rescoring a past date is retrospective (that
 run's own files and that day's morning odds observation).
 
+``--retrospective`` (operator 2026-12-02, "Yes, backfill") scores every arm not retired on every run with V2
+features (from 2026-10-25) into ``sog_candidate_shadows_retrospective/``, V2 rescored on each run's features
+as the production column; the live record is untouched. The arms were chosen after seeing these slates.
+
     ./bin/python backend/nhl/scripts/run_nhl_sog_candidate_shadows.py --slate-date 2026-11-21
     ./bin/python backend/nhl/scripts/run_nhl_sog_candidate_shadows.py --start 2026-11-16 --end 2026-11-19
 """
@@ -26,6 +30,7 @@ sys.path.insert(0, str(ROOT))
 from backend.nhl import sog_candidate_shadows as shadow  # noqa: E402
 
 FIRST_SLATE = "2026-11-16"
+RETRO_FIRST_SLATE = "2026-10-25"   # first daily run with V2 feature columns
 
 
 def main() -> int:
@@ -33,17 +38,18 @@ def main() -> int:
     parser.add_argument("--slate-date")
     parser.add_argument("--start")
     parser.add_argument("--end")
+    parser.add_argument("--retrospective", action="store_true")
     args = parser.parse_args()
     if args.start and args.end:
         days = pd.date_range(args.start, args.end).strftime("%Y-%m-%d").tolist()
     else:
         days = [args.slate_date or datetime.now(ZoneInfo("America/New_York")).strftime("%Y-%m-%d")]
-    days = [d for d in days if d >= FIRST_SLATE]
+    days = [d for d in days if d >= (RETRO_FIRST_SLATE if args.retrospective else FIRST_SLATE)]
     results = []
     for day in days:
         for cap in shadow.runs_for(day):
             try:
-                results.append({"slate_date": day, **shadow.score_run(cap, day)})
+                results.append({"slate_date": day, **shadow.score_run(cap, day, retrospective=args.retrospective)})
             except Exception as error:  # one bad run never stops the others
                 results.append({"slate_date": day, "status": "ERROR", "run_id": shadow.run_id_of(cap),
                                 "error": f"{type(error).__name__}:{error}"})

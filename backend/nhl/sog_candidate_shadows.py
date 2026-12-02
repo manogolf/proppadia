@@ -60,6 +60,8 @@ ROOT = Path(__file__).resolve().parents[2]
 CONTRACT_ROOT = ROOT / "artifacts/analysis/nhl/sog_candidate_shadows_2026-11-20"
 RUNS_ROOT = ROOT / "backend/nhl/data/processed/daily_runs"
 OUTPUT_ROOT = ROOT / "artifacts/operational/nhl/sog_candidate_shadows"
+# retrospective record (operator 2026-12-02, "Yes, backfill"): every current arm on every past run with V2 features, V2 rescored
+RETRO_OUTPUT_ROOT = ROOT / "artifacts/operational/nhl/sog_candidate_shadows_retrospective"
 SCHEMA = "NHL_SOG_CANDIDATE_SHADOW_V1"
 KEYS = ["game_id", "player_id"]
 PPU, TOT = pcs.PPU, pcs.TOT
@@ -75,9 +77,23 @@ SKATER_UNITS = ("F1", "F2", "F3", "F4", "D1", "D2", "D3")
 LINES = (1.5, 2.5, 3.5)
 
 
-def runs_on(name: str, slate_date: str) -> bool:
-    """Whether the arm is scored on (and required for grading) this slate."""
+def runs_on(name: str, slate_date: str, retrospective: bool = False) -> bool:
+    """Whether the arm is scored on (and required for grading) this slate; retrospective: every arm not retired."""
+    if retrospective:
+        return name not in ARM_LAST_SLATE
     return ARM_FIRST_SLATE.get(name, "") <= slate_date <= ARM_LAST_SLATE.get(name, "9999")
+
+
+def rescore_v2(frame: pd.DataFrame) -> pd.DataFrame:
+    """Replace the run's production lambda with V2's on eligible rows (runs before V2 went live carry V1's)."""
+    from backend.nhl import sog_hgb_count_model as hgb
+    model, _, _ = hgb.load_model(hgb.MODEL_VERSIONS["V2"][1])
+    eligible = frame.toi_avg_10.notna() & frame.shrunk_lambda_180.notna()
+    frame = frame.copy()
+    frame["run_production_expected_sog"] = frame.hgb_expected_sog.astype(float)
+    if eligible.any():
+        frame.loc[eligible, "hgb_expected_sog"] = model.predict(frame.loc[eligible, FEATURES].astype(float).to_numpy())
+    return frame
 
 
 def arms(contract_root: Path = CONTRACT_ROOT) -> list[Path]:
@@ -200,21 +216,29 @@ def output_dir(slate_date: str, run_id: str, arm: str, output_root: Path = OUTPU
             / f"run_id={run_id}" / f"arm={arm}")
 
 
-def score_run(capture_dir: Path, slate_date: str, *, runs_root: Path = RUNS_ROOT, output_root: Path = OUTPUT_ROOT,
-              contract_root: Path = CONTRACT_ROOT) -> dict:
-    """Score one daily run with every frozen arm; existing outputs are left as they are."""
+def score_run(capture_dir: Path, slate_date: str, *, runs_root: Path = RUNS_ROOT, output_root: Path | None = None,
+              contract_root: Path = CONTRACT_ROOT, retrospective: bool = False) -> dict:
+    """Score one daily run with every frozen arm; existing outputs are left as they are.
+
+    ``retrospective`` scores every arm not retired into RETRO_OUTPUT_ROOT, with V2 rescored as the production column."""
+    output_root = output_root or (RETRO_OUTPUT_ROOT if retrospective else OUTPUT_ROOT)
     capture_dir = Path(capture_dir)
     run_id = run_id_of(capture_dir)
     run_dir = Path(runs_root) / run_id
     if not (run_dir / "sog_hgb_features.csv").is_file():
         return {"status": "SKIPPED_NO_V2_FEATURES", "run_id": run_id}
     todo = [a for a in arms(contract_root)
-            if runs_on(a.name.split("=", 1)[1], slate_date)
+            if runs_on(a.name.split("=", 1)[1], slate_date, retrospective)
             and not (output_dir(slate_date, run_id, a.name.split("=", 1)[1], output_root) / "summary.json").is_file()]
     if not todo:
         return {"status": "EXISTS", "run_id": run_id}
     stamp = pd.Timestamp(re.search(r"captured_at=(\d{8}T\d{6})", str(capture_dir)).group(1), tz="UTC")
     frame, meta = capture_inputs(run_dir, capture_dir, slate_date, now=stamp + pd.Timedelta(minutes=10))
+    if retrospective:
+        frame = rescore_v2(frame)
+        e = frame.toi_avg_10.notna() & frame.shrunk_lambda_180.notna()
+        meta = {**meta, "retrospective": True, "production_column": "V2 rescored on the run's features",
+                "run_production_max_abs_diff": float((frame.hgb_expected_sog - frame.run_production_expected_sog)[e].abs().max() or 0.0)}
     scored = []
     lineup_arms = ("SOG_MR_LINEUP", "SOG_MR_LINEUP_OUT")
     if any(a.name.split("=", 1)[1] in lineup_arms for a in todo):

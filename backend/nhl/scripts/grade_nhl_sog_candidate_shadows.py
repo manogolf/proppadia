@@ -45,11 +45,12 @@ def log_loss(p: np.ndarray, y: np.ndarray) -> np.ndarray:
     return -(y * np.log(p) + (1 - y) * np.log(1 - p))
 
 
-def slate_rows(day: str) -> pd.DataFrame:
+def slate_rows(day: str, retrospective: bool = False) -> pd.DataFrame:
     stamp = lambda c: pd.Timestamp(re.search(r"captured_at=(\d{8}T\d{6})", str(c)).group(1), tz="UTC")  # noqa: E731
-    names = [n for n in (a.name.split("=", 1)[1] for a in shadow.arms()) if shadow.runs_on(n, day)]
+    names = [n for n in (a.name.split("=", 1)[1] for a in shadow.arms()) if shadow.runs_on(n, day, retrospective)]
+    root = shadow.RETRO_OUTPUT_ROOT if retrospective else shadow.OUTPUT_ROOT
     caps = [c for c in shadow.runs_for(day)
-            if all((shadow.output_dir(day, shadow.run_id_of(c), n) / "predictions.csv").is_file() for n in names)]
+            if all((shadow.output_dir(day, shadow.run_id_of(c), n, root) / "predictions.csv").is_file() for n in names)]
     if not caps:
         return pd.DataFrame()
     first = pd.to_datetime(pd.read_csv(caps[0] / "features.csv").game_start_utc, utc=True).min()
@@ -59,7 +60,7 @@ def slate_rows(day: str) -> pd.DataFrame:
     run_id = shadow.run_id_of(max(before, key=stamp))
     frame = None
     for n in names:
-        p = pd.read_csv(shadow.output_dir(day, run_id, n) / "predictions.csv")
+        p = pd.read_csv(shadow.output_dir(day, run_id, n, root) / "predictions.csv")
         if frame is None:
             frame = p[KEYS + ["eligible", "production_expected_sog"]].rename(columns={"production_expected_sog": "V2"})
         frame = frame.merge(p[KEYS + ["expected_sog"]].rename(columns={"expected_sog": n}), on=KEYS, how="left")
@@ -167,9 +168,10 @@ def main() -> int:
     ap.add_argument("--start", required=True)
     ap.add_argument("--end", required=True)
     ap.add_argument("--no-roi", action="store_true")
+    ap.add_argument("--retrospective", action="store_true", help="grade the retrospective record (V2 rescored)")
     args = ap.parse_args()
     days = pd.date_range(args.start, args.end).strftime("%Y-%m-%d").tolist()
-    parts = [slate_rows(d) for d in days]
+    parts = [slate_rows(d, args.retrospective) for d in days]
     frame = pd.concat([p for p in parts if len(p)], ignore_index=True) if any(len(p) for p in parts) else pd.DataFrame()
     if frame.empty:
         print("NHL_SOG_CANDIDATE_GRADES=" + json.dumps({"status": "NO_GRADED_ROWS", "days": days}))
@@ -200,7 +202,7 @@ def main() -> int:
                          "market_same_rows": log_loss(g.market_p_over.to_numpy(), y).mean(),
                          "diff_vs_v2_x1000": 1e3 * (ll - base).mean()})
     t = pd.DataFrame(rows)
-    out = OUT / f"{args.start}_{args.end}"
+    out = OUT / (f"retrospective_{args.start}_{args.end}" if args.retrospective else f"{args.start}_{args.end}")
     out.mkdir(parents=True, exist_ok=True)
     t.round(5).to_csv(out / "grades.csv", index=False)
     roi = pd.DataFrame() if args.no_roi else roi_table(sorted(frame.slate_date.unique()), frame, names)

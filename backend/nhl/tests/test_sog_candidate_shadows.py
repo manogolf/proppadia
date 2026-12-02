@@ -129,6 +129,12 @@ class ArmTests(unittest.TestCase):
         self.assertFalse(sh.runs_on("SOG_MR_LINEUP_OUT", "2026-12-01"))
         self.assertTrue(sh.runs_on("SOG_MR_LINEUP_OUT", "2026-12-02"))
 
+    def test_retrospective_scores_every_current_arm_on_any_slate_but_not_retired_ones(self):
+        self.assertTrue(all(sh.runs_on(n, "2026-10-25", retrospective=True)
+                            for n in ("SOG_PPU", "SOG_TOT_PPU", "SOG_MEM_ROLE", "SOG_MR_LINEUP", "SOG_MR_LINEUP_OUT")))
+        self.assertFalse(sh.runs_on("SOG_CARD_TOT", "2026-11-25", retrospective=True))
+        self.assertNotEqual(sh.RETRO_OUTPUT_ROOT, sh.OUTPUT_ROOT)
+
     def test_frozen_arms_match_their_contracts(self):
         self.assertEqual([a.name for a in sh.arms()], ["arm=SOG_CARD_TOT", "arm=SOG_MEM_ROLE", "arm=SOG_MR_LINEUP", "arm=SOG_MR_LINEUP_OUT", "arm=SOG_PPU", "arm=SOG_TOT_PPU"])
         for a in sh.arms():

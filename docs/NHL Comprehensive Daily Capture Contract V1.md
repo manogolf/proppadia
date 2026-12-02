@@ -283,7 +283,12 @@ teammate out (`backend/nhl/sog_teammate_out.py`: players in the team's previous 
 SOG per game over their last 10 games; `out_top3`, `out_sog`, `out_share`). Training uses who actually sat; live counts a
 previous-game player as missing when he is not in the run's candidate rows or is on the input watch's lineup-out list (NHL.com
 injured or scratched, Daily Faceoff out), so a late scratch both sources miss is not seen. A failure is recorded in the run's meta
-(`teammate_out`) and never holds up other arms. Live parity (2026-11-30, 180 player-games): out_top3 equal; out_sog and out_share 90% equal (the live
+(`teammate_out`) and never holds up other arms. Retrospective record (operator 2026-12-02, "Yes, backfill"; P2.92): `run_nhl_sog_candidate_shadows.py
+--retrospective` scores every arm not retired on every daily run with V2 feature columns (from slate 2026-10-25) into
+`artifacts/operational/nhl/sog_candidate_shadows_retrospective/` (ignored), with V2 rescored on each run's features as the production
+column (runs before 2026-11-15 carry V1's); `grade_nhl_sog_candidate_shadows.py --retrospective` writes
+`sog_candidate_shadow_grades/retrospective_<start>_<end>/`. The live record and its grades are unchanged; the retrospective is labelled
+as such because the arms were chosen after seeing those slates. Live parity (2026-11-30, 180 player-games): out_top3 equal; out_sog and out_share 90% equal (the live
 path sees only listed absences). First slate 2026-12-02.
 
 Points per-minute shadow (2026-11-06, P2.46; RETIRED 2026-11-16 by operator decision: frozen on pre-correction PP TOI and superseded; step 05 removed from the scheduled run, captures and grades kept). `backend/nhl/points_per_minute_shadow.py`
