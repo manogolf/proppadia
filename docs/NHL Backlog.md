@@ -3574,6 +3574,21 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     SOG 2.5 Under for players with 1-50 last-season games from 12-02; (b) removal rule for their 2.5 Overs, tested on the same new slates. Review 12-31.
   - Operator 2026-12-01 "Yes, track it": both rules pre-registered as P2.76.
 
+### P2.86 SOG skip signal: market movement against our side before the bet (research only, pre-registered 2026-12-02)
+
+Operator 2026-12-02: "Pre-register and run it" (first skip-layer signal; October's winning month came from skipping model results
+after research, and the watch has found the market usually right). Question: do SOG plays whose market moved away from our side
+during the day lose, and does skipping them lift ROI? Scratch `tmp/roi/move.py`; data: stored odds captures, regular season 10-01..11-30.
+
+- Market P(side) = median no-vig of books quoting both sides (hold 1.15 or less, 2+ books), as the every-line review (P2.77).
+  Movement = market P(our side) at the 1 pm PT capture minus the same line's first capture that day with such a market (points).
+- Plays: every SOG line and side at the best 1 pm price where 2+ other books quote both sides, published model, EV 0+ (primary) and
+  every 10-point EV band; all books and the four.
+- Bands: against 3+ points, against 1-3, flat (within 1), toward 1-3, toward 3+. ROI, plays, SE by slate, October and November apart,
+  by line and side.
+- Success (stated before running): plays the market moved against by 1+ point lose more than the rest in both months (all books), and
+  EV 0+ ROI without them is above EV 0+ ROI with them in both months. Nothing changes in searches without the operator.
+
 ### P2.85 Input watch: Daily Faceoff lines vs last game (2026-12-02)
 
 Operator 2026-12-02: "Add daily face-off lineup to the watch" (power-play moves in a Tampa Bay beat report changed three of the
