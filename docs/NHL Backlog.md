@@ -3574,6 +3574,25 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     SOG 2.5 Under for players with 1-50 last-season games from 12-02; (b) removal rule for their 2.5 Overs, tested on the same new slates. Review 12-31.
   - Operator 2026-12-01 "Yes, track it": both rules pre-registered as P2.76.
 
+### P2.90 SOG: market moved 3+ points toward our side before the bet (forward test, pre-registered 2026-12-02)
+
+Operator 2026-12-02: "Pre-register and run the price move toward test." The lead came out of P2.86 (Oct-Nov 2026, not
+pre-registered): EV 0+ SOG plays whose market moved 3+ points toward our side won in both months (all books +18.5 (9.5) n82,
++6.0 (7.6) n155). It was found in that data, so it is tested only on slates it has not seen: 2026-12-01 onward. The 2025-26 odds
+history (`backend/nhl/exports/odds_history/`) holds one snapshot a day (23:00 UTC), so it cannot measure movement during the day.
+Scratch `tmp/roi/toward.py`; definitions unchanged from P2.86.
+
+- Movement = market P(our side) at the 1 pm PT capture minus the same line's first two-sided capture that day (median no-vig,
+  books with hold 1.15 or less, 2+ books), in points. Plays: every SOG line and side at the best 1 pm price where 2+ other books
+  quote both sides, published model, EV 0+; all books (primary) and the four.
+- Groups: toward 3+ against everything else with movement (against, flat, toward 1-3). ROI with SE by slate, plays, by line and
+  side; EV 10-point bands reported, not judged.
+- Check first: the script must reproduce P2.86's Oct and Nov toward 3+ figures before forward slates are read.
+- Success (stated before running): on forward slates, all books, toward 3+ EV 0+ ROI is positive and above the rest's; judged at
+  80 toward 3+ plays (October's count) or at the 2026-12-31 review, whichever comes first. Readouts before then are reported, not
+  judged. Per the operator's 2026-12-02 guidance a consistent direction short of 2 SE is reported as a lean. Nothing changes in
+  searches without the operator.
+
 ### P2.89 SOG: top teammate out (research only, pre-registered 2026-12-02)
 
 Operator 2026-12-02: "Test top teammate out." Reuses the Points definition (2026-11-22, `tmp/points_player_out/build_out.py`:
