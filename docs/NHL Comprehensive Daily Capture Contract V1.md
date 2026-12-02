@@ -269,6 +269,15 @@ retrospectively on 2026-12-01; prospective from 2026-12-02. If the history or lo
 grader also writes `roi.csv` (SOG 1.5/2.5, 1 pm PT best price, all books and the four, EV bands from -10%; before fees).
 It also writes `stint.csv` (P2.76 paper rules, from slate 2026-12-02): SOG 2.5 at the same price by 2025-26 NHL games
 (0, 1-50, 51+) and side; rule A backs the 1-50 group's Unders, rule B skips its Overs; earlier slates are labelled `seen`.
+Fifth arm `SOG_MR_LINEUP` (2026-12-02, P2.82; operator "Yes, shadow it"; identity `54c3ae89…`): V2 inputs + `SOG_MEM_ROLE`'s memory
+and role + lineup inputs (`backend/nhl/sog_lineup_inputs.py`: previous game's two linemates and their SOG per 60, how many are on
+tonight's list, linemate stability, ice-time rank, share of on-ice attempts, tonight's opponent top-pair and depth defence attempts
+against per 60). Each run rebuilds the inputs from the database (research login, read-only) and a per-game cache
+(`artifacts/operational/nhl/sog_candidate_shadows/lineup_cache/`, ignored; written by the freeze, extended each run from
+`nhl.shiftcharts_shifts` and the official play-by-play, fetched from the public NHL feed when missing). A failure is recorded in the
+run's meta and never holds up other arms. Live parity (2026-11-30, 180 player-games): stability, ice-time rank and attempt share
+equal; linemate rate and presence 93% equal; opponent defence differs (mean 0.9 attempts per 60, about a third of one SD) because
+live uses tonight's candidate list and training who dressed. First slate 2026-12-02.
 
 Points per-minute shadow (2026-11-06, P2.46; RETIRED 2026-11-16 by operator decision: frozen on pre-correction PP TOI and superseded; step 05 removed from the scheduled run, captures and grades kept). `backend/nhl/points_per_minute_shadow.py`
 scores every Points capture of the slate once (captures already scored are

@@ -124,9 +124,11 @@ class ArmTests(unittest.TestCase):
         self.assertTrue(sh.runs_on("SOG_CARD_TOT", "2026-12-01"))
         self.assertFalse(sh.runs_on("SOG_CARD_TOT", "2026-12-02"))
         self.assertTrue(all(sh.runs_on(n, "2026-12-02") for n in ("SOG_PPU", "SOG_TOT_PPU", "SOG_MEM_ROLE")))
+        self.assertFalse(sh.runs_on("SOG_MR_LINEUP", "2026-12-01"))
+        self.assertTrue(sh.runs_on("SOG_MR_LINEUP", "2026-12-02"))
 
     def test_frozen_arms_match_their_contracts(self):
-        self.assertEqual([a.name for a in sh.arms()], ["arm=SOG_CARD_TOT", "arm=SOG_MEM_ROLE", "arm=SOG_PPU", "arm=SOG_TOT_PPU"])
+        self.assertEqual([a.name for a in sh.arms()], ["arm=SOG_CARD_TOT", "arm=SOG_MEM_ROLE", "arm=SOG_MR_LINEUP", "arm=SOG_PPU", "arm=SOG_TOT_PPU"])
         for a in sh.arms():
             contract, _ = sh.load_arm(a)
             name = a.name.split("=", 1)[1]

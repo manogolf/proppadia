@@ -3626,6 +3626,9 @@ play-by-play as P2.81; 2026-27 scored to 11-15 (play-by-play end).
   0.99-1.06). League skater SOG per 60 in October falls each season: 6.27, 5.94, 5.71, 5.52; November 2026 5.52 is in line. V2's log loss
   behind the market by month, 2025-26: Oct 3.4, Nov 4.0, Dec 2.8, Jan 4.6, Feb 6.0, Mar 9.5; 2026-27: Oct 3.5, Nov 5.4. November is not an
   anomaly in shots; the market's lead over V2 grows as a season goes on, last season too.
+- SHADOW RUNNING from 2026-12-02 (operator "Yes, shadow it"): arm `SOG_MR_LINEUP` in the SOG candidate shadows (contract identity
+  `54c3ae89…`); see the Comprehensive Daily Capture Contract for live parity. Review with the other SOG shadows on 2026-12-31: log loss
+  against V2 on the same player-games and `roi.csv` by EV band. Nothing live changes without operator approval.
 
 ### P2.81 SOG: inputs beyond shot totals from play-by-play (research only, pre-registered 2026-12-01)
 

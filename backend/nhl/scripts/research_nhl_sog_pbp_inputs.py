@@ -119,10 +119,11 @@ def per_game(att: pd.DataFrame, fo: pd.DataFrame, shifts: pd.DataFrame) -> pd.Da
     ub = att[att.kind.ne("blocked-shot") & ~att.empty_net & att.dist.notna()].copy()
     ub["goal"] = ub.kind.eq("goal").astype(int)
     fit = ub[ub.game_id // 1_000_000 == 2023]
-    xg = LogisticRegression(max_iter=2000).fit(ox.xg_design(fit), fit.goal)
     att = att.copy()
-    att["xg"] = 0.0
-    att.loc[ub.index, "xg"] = xg.predict_proba(ox.xg_design(ub))[:, 1]
+    att["xg"] = 0.0   # games scored without 2023-24 attempts (live lineup cache) carry no xG; LINEUP does not use it
+    if len(fit):
+        xg = LogisticRegression(max_iter=2000).fit(ox.xg_design(fit), fit.goal)
+        att.loc[ub.index, "xg"] = xg.predict_proba(ox.xg_design(ub))[:, 1]
     on = att.kind.isin(["shot-on-goal", "goal"])
     ind = pd.DataFrame({"game_id": att.game_id, "player_id": att.shooter,
                         "ev_sog": (on & att.strength.ne("PP")).astype(int), "pp_sog": (on & att.strength.eq("PP")).astype(int),

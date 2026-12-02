@@ -10,6 +10,13 @@ frozen training frame (2024-25 + 2025-26, `frozen_2026-11-15/training_frame.csv.
                 anyway"): PP1 in the first 60 PP seconds, line or pair number from first-period 5v5
                 time, linemates' sog60_20 (`build_nhl_starting_lineups_history.py`, P2.44)
 
+  SOG_MR_LINEUP memory and role plus lineup inputs (`sog_lineup_inputs`; operator 2026-12-02, "Yes, shadow
+                it"; P2.82): linemates, ice-time rank, attempt share and opponent defence from shift charts and
+                play-by-play. Writes the per-game cache the live path extends. Parity: the live path on
+                LINEUP_PARITY_DAY against the database build (linemate stability, ice-time rank and attempt
+                share 98%+ equal; inputs that depend on tonight's lineup are reported, since training used who
+                dressed and the live path uses tonight's candidate list).
+
   SOG_MEM_ROLE  longer memory and recent role (`sog_memory_role`; operator 2026-12-01, "Yes, shadow
                 it"; P2.74), from the corrected logs of 2023-24..2025-26 (research login, read-only),
                 which are saved beside its contract for the live inputs. Parity: the live path on
@@ -47,6 +54,7 @@ from backend.nhl import points_candidate_shadows as pcs  # noqa: E402
 from backend.nhl import sog_candidate_shadows as shadow  # noqa: E402
 from backend.nhl.sog_hgb_count_model import MODEL_VERSIONS  # noqa: E402
 from backend.nhl import sog_memory_role as mem  # noqa: E402
+from backend.nhl import sog_lineup_inputs as lineup  # noqa: E402
 from backend.nhl.scripts import research_nhl_sog_hgb_count_model as research  # noqa: E402
 from backend.nhl.sog_hgb_features import BASE_KW, FEATURES  # noqa: E402
 
@@ -58,10 +66,12 @@ STARTING = ROOT / "artifacts/analysis/nhl/sog_deployment_input_2026-11-24/starti
 APPROVED = {"SOG_PPU": "operator 2026-11-20 (\"SOG PP-unit shadow\")",
             "SOG_TOT_PPU": "operator 2026-11-20 (\"SOG PP-unit shadow\")",
             "SOG_CARD_TOT": "operator 2026-11-24 (\"Build candidate anyway\")",
-            "SOG_MEM_ROLE": "operator 2026-12-01 (\"Yes, shadow it\")"}
+            "SOG_MEM_ROLE": "operator 2026-12-01 (\"Yes, shadow it\")",
+            "SOG_MR_LINEUP": "operator 2026-12-02 (\"Yes, shadow it\")"}
 KEYS = ["game_id", "player_id"]
 PARITY_DAY = "2026-11-15"
 MEM_PARITY_DAY = "2026-11-30"
+LINEUP_PARITY_DAY = "2026-11-30"
 FIRST_CORRECTED_CAPTURE = "20261115T200000"
 
 
@@ -141,6 +151,31 @@ def mem_parity(built: pd.DataFrame) -> dict:
     return out
 
 
+def lineup_inputs() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """LINEUP for every database player-game (research builders), and the per-game cache for the live path."""
+    from backend.nhl.scripts import research_nhl_sog_pbp_inputs as pbp
+    from backend.nhl.sog_hgb_features import build, normalize_logs
+    att, fo, shifts = pbp.load()
+    pg, lm = pbp.per_game(att, fo, shifts), lineup.linemates(shifts)
+    logs, pos = research.pull()
+    f = build(normalize_logs(logs), pos)
+    f = f[f.toi_avg_10.notna() & f.shrunk_lambda_180.notna()].reset_index(drop=True)
+    return lineup.add_lineup(pbp.add_inputs(f, pg), lm), pg, lm
+
+
+def lineup_parity(built: pd.DataFrame) -> dict:
+    cap = [c for c in shadow.runs_for(LINEUP_PARITY_DAY)
+           if (shadow.RUNS_ROOT / shadow.run_id_of(c) / "sog_hgb_features.csv").is_file()][-1]
+    live, _ = shadow.capture_inputs(shadow.RUNS_ROOT / shadow.run_id_of(cap), cap, LINEUP_PARITY_DAY)
+    li, meta = lineup.target_inputs(live, LINEUP_PARITY_DAY)
+    m = li.merge(built[KEYS + lineup.LINEUP], on=KEYS, suffixes=("", "_d"))
+    out = {"run_id": shadow.run_id_of(cap), "rows_compared": int(len(m)), "cache_update": {k: v for k, v in meta.items() if k != "coverage"}}
+    for c in lineup.LINEUP:
+        a, b = m[c], m[f"{c}_d"]
+        out[f"{c}_equal_share"] = float((np.isclose(a, b, rtol=1e-6, atol=1e-6) | (a.isna() & b.isna())).mean())
+    return out
+
+
 def identity(contract: dict) -> str:
     body = {k: v for k, v in contract.items() if k != "model_identity_sha256"}
     return hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
@@ -156,7 +191,12 @@ def main() -> int:
     train = train.merge(card_inputs(frame), on=KEYS, how="left", validate="one_to_one")
     built = mem_role_inputs()
     train = train.merge(built[KEYS + mem.MEM_ROLE], on=KEYS, how="left", validate="one_to_one")
-    coverage = {c: float(train[c].notna().mean()) for c in shadow.PPU + shadow.TOT + shadow.CARD + mem.MEM_ROLE}
+    lineup_built = None
+    if not (shadow.CONTRACT_ROOT / "arm=SOG_MR_LINEUP" / "contract.json").is_file():
+        lineup_built, lineup_pg, lineup_lm = lineup_inputs()
+        train = train.merge(lineup_built[KEYS + lineup.LINEUP].drop_duplicates(KEYS), on=KEYS, how="left", validate="one_to_one")
+    coverage = {c: float(train[c].notna().mean()) for c in shadow.PPU + shadow.TOT + shadow.CARD + mem.MEM_ROLE
+                + (lineup.LINEUP if lineup_built is not None else [])}
     check = parity()
     ok = (check["rows_compared"] >= 150 and all(check[f"{c}_equal_share"] >= 0.99 for c in shadow.PPU)
           and all((check[f"{c}_within_0_01_share"] or 0) >= 0.99 for c in shadow.TOT))
@@ -177,6 +217,16 @@ def main() -> int:
             if mem_check["rows_compared"] < 150 or min(mem_check[f"{c}_equal_share"] for c in mem.MEM_ROLE) < 0.99:
                 shutil.rmtree(d)
                 raise SystemExit(f"SOG_CANDIDATE_MEM_PARITY_FAILED:{json.dumps(mem_check)}")
+        lineup_check = None
+        if name == "SOG_MR_LINEUP":
+            lineup.CACHE.mkdir(parents=True, exist_ok=True)
+            lineup_pg.to_pickle(lineup.CACHE / "per_game.pkl")
+            lineup_lm.to_pickle(lineup.CACHE / "linemates.pkl")
+            lineup_check = lineup_parity(lineup_built)
+            stable = ("lm_stable", "toi_rank_last", "att_share")
+            if lineup_check["rows_compared"] < 150 or min(lineup_check[f"{c}_equal_share"] for c in stable) < 0.98:
+                shutil.rmtree(d)
+                raise SystemExit(f"SOG_CANDIDATE_LINEUP_PARITY_FAILED:{json.dumps(lineup_check)}")
         first, second = fit(train, columns), fit(train.copy(), columns)
         art = f"nhl_sog_candidate_{name.lower()}.joblib"
         joblib.dump(first, d / art)
@@ -204,12 +254,15 @@ def main() -> int:
                                 **({"starting_lineups": str(STARTING.relative_to(ROOT)), "starting_lineups_sha256": pcs.sha256(STARTING)}
                                    if any(c in added for c in shadow.CARD) else {}),
                                 **({"skater_history": str(shadow.MEM_ROLE_HISTORY.relative_to(ROOT)), "skater_history_sha256": pcs.sha256(shadow.MEM_ROLE_HISTORY)}
-                                   if mem_check else {})},
+                                   if mem_check or name == "SOG_MR_LINEUP" else {}),
+                                **({"lineup_cache_at_freeze": {f: pcs.sha256(lineup.CACHE / f) for f in ("per_game.pkl", "linemates.pkl")}}
+                                   if lineup_check else {})},
             "prior_season_pp_units": {"path": str(pcs.PRIOR_SEASON_PP.relative_to(ROOT)),
                                       "sha256": pcs.sha256(pcs.PRIOR_SEASON_PP)},
             "reproducibility": {"refit_runs": 2, "status": "PASS", "scored_rows": int(len(train))},
-            "live_parity": {**check, **({"memory_role": mem_check} if mem_check else {})},
-            "evidence": {"SOG_CARD_TOT": "NHL Backlog P2.44", "SOG_MEM_ROLE": "NHL Backlog P2.74"}.get(name, "NHL Backlog P2.60"),
+            "live_parity": {**check, **({"memory_role": mem_check} if mem_check else {}), **({"lineup": lineup_check} if lineup_check else {})},
+            "evidence": {"SOG_CARD_TOT": "NHL Backlog P2.44", "SOG_MEM_ROLE": "NHL Backlog P2.74",
+                         "SOG_MR_LINEUP": "NHL Backlog P2.82"}.get(name, "NHL Backlog P2.60"),
         }
         contract["model_identity_sha256"] = identity(contract)
         (d / "contract.json").write_text(json.dumps(contract, indent=2) + "\n")
