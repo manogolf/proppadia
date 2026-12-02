@@ -3574,6 +3574,24 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     SOG 2.5 Under for players with 1-50 last-season games from 12-02; (b) removal rule for their 2.5 Overs, tested on the same new slates. Review 12-31.
   - Operator 2026-12-01 "Yes, track it": both rules pre-registered as P2.76.
 
+### P2.93 SOG: referee crew (research only, pre-registered 2026-12-02)
+
+Operator 2026-12-02: "Test referee crews next." Penalty calls drive power-play time, which drives shots. Not tested before (no
+backlog entry; no referee data stored). Results only, no price input. Script `backend/nhl/scripts/research_nhl_sog_referees.py`.
+
+- Data: the two referees per game from the public NHL feed (`api-web.nhle.com/v1/gamecenter/{id}/right-rail`, `gameInfo.referees`),
+  regular season 2023-24 onward, saved to `artifacts/analysis/nhl/sog_hgb_count_model/referees_2026-12-02/referee_assignments.csv`.
+- Per game: PP minutes (sum over both teams of each team's largest skater PP TOI) and total SOG, from skater logs. Per referee, strictly
+  before tonight: decayed (half-life 40 games) ratio of his games' PP minutes, and of total SOG, to the league mean of the same
+  season, shrunk to 1 with 10 games. Crew inputs = mean of the two referees: `ref_pp` and `ref_sog`.
+- Descriptive first: the crew factors' spread, and per-referee persistence (2024-25 against 2025-26 PP-minute ratios, referees with
+  30+ games in both).
+- Arms on V2's recipe and settings: V2; REF (+ ref_pp, ref_sog); MR_LINEUP (P2.82); MR_LINEUP_REF. Windows as P2.82.
+- Success (stated before running): REF beats V2 on Poisson log loss by more than 2 SE in both 2025-26 windows and is not worse on
+  2026; then log loss against the market and EV 0+ ROI at the best 1 pm price, October and November 2026, all books and the four.
+  A consistent direction short of 2 SE is reported as a lean (operator guidance 2026-12-02). Live use would also need the crew
+  before the 1 pm price (to be checked if the test passes).
+
 ### P2.92 SOG candidate shadows: retrospective record from 2026-10-25 (2026-12-02)
 
 Operator 2026-12-02: "these sog tests and shadows should have started at the beginning of the season" ... "Yes, backfill". Done: a
