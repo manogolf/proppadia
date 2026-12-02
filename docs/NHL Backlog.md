@@ -3574,6 +3574,21 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     SOG 2.5 Under for players with 1-50 last-season games from 12-02; (b) removal rule for their 2.5 Overs, tested on the same new slates. Review 12-31.
   - Operator 2026-12-01 "Yes, track it": both rules pre-registered as P2.76.
 
+### P2.88 SOG: rink (home scorer) effect (research only, pre-registered 2026-12-02)
+
+Operator 2026-12-02: "test rink effects". Shots on goal are counted by each arena's official scorer, and arenas differ (a known
+effect in hockey data). Not tested before (no backlog entry). Results only, no price input. Script
+`backend/nhl/scripts/research_nhl_sog_rink.py`.
+
+- Rink factor for tonight's arena (the home team's), strictly before tonight, 2023-24 onward, regular season: total SOG (both teams)
+  in the home team's home games over total SOG in its away games, each decayed by games (half-life 40) and shrunk to 1 with 10 games
+  each side. The same teams play both sets of games, so the ratio isolates the arena's count.
+- Descriptive first: the factor's spread, and season-to-season persistence (2024-25 end-of-season factors vs 2025-26 home/away ratios).
+- Arms on V2's recipe and settings: V2; RINK (+ rink_factor); MR_LINEUP (P2.82); MR_LINEUP_RINK. Windows as P2.82.
+- Success (stated before running): RINK beats V2 on Poisson log loss by more than 2 SE in both 2025-26 windows and is not worse on
+  2026; then log loss against the market and EV 0+ ROI at the best 1 pm price, October and November 2026, all books and the four.
+  Per the operator's 2026-12-02 guidance, a consistent direction short of 2 SE is reported as a lean.
+
 ### P2.87 Grade Daily Faceoff power-play moves against SOG outcomes (research only, pre-registered 2026-12-02)
 
 Operator 2026-12-02: "check pp1 player movement" (after the P2.85 watch section was read as "avoid" on an untested signal).
