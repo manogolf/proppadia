@@ -3591,6 +3591,15 @@ backlog entry; no referee data stored). Results only, no price input. Script `ba
   2026; then log loss against the market and EV 0+ ROI at the best 1 pm price, October and November 2026, all books and the four.
   A consistent direction short of 2 SE is reported as a lean (operator guidance 2026-12-02). Live use would also need the crew
   before the 1 pm price (to be checked if the test passes).
+- Result 2026-12-02: FAILED; referee crews do not move shot counts. 4,374 games fetched (4,373 with two referees); grading
+  `tmp/roi/ref_grade.py`. Referees differ a little on PP time and it partly carries over (per-referee PP ratio, 30+ games both seasons:
+  season-to-season correlation 0.36 and 0.20, sd 0.05-0.06), but the crew factor is narrow (ref_pp sd 0.033, p10-p90 0.96-1.04) and
+  barely predicts the game's PP minutes (correlation 0.07); ref_sog sd 0.008, correlation with game SOG 0.003. Poisson log loss x1000
+  (2025-10..12 / 2026-01..04 / 2026-10..11-30): REF minus V2 -0.18 (0.31) / -0.13 (0.37) / +0.16 (0.26); MR_LINEUP_REF minus MR_LINEUP
+  -0.69 (0.36) / -0.12 (0.31) / -0.11 (0.30). Against the market 1.5: V2 +4.5, REF +5.1, MR_LINEUP +3.5, MR_LINEUP_REF +3.8. EV 0+ ROI
+  all books Oct / Nov: V2 +1.2 / -0.1, REF 0.0 / +0.1, MR_LINEUP +2.1 / +1.3, MR_LINEUP_REF +2.6 / +1.2; four books REF -3.8 / -2.0,
+  MR_LINEUP_REF +1.5 / -2.3. No lean: the one better window (2025-10..12) is not repeated and the market gap widens. Pregame crew
+  availability was not checked (not needed).
 
 ### P2.92 SOG candidate shadows: retrospective record from 2026-10-25 (2026-12-02)
 
