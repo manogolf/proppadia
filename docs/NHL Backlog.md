@@ -3574,6 +3574,22 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     SOG 2.5 Under for players with 1-50 last-season games from 12-02; (b) removal rule for their 2.5 Overs, tested on the same new slates. Review 12-31.
   - Operator 2026-12-01 "Yes, track it": both rules pre-registered as P2.76.
 
+### P2.89 SOG: top teammate out (research only, pre-registered 2026-12-02)
+
+Operator 2026-12-02: "Test top teammate out." Reuses the Points definition (2026-11-22, `tmp/points_player_out/build_out.py`:
+the previous lineup's players who did not play tonight; top 3 by rate), rated by shots instead of points. Results only, no price
+input. Script `backend/nhl/scripts/research_nhl_sog_teammate_out.py`.
+
+- Per team-game (regular season, 2023-24 onward, rosters from skater logs, TOI > 0): players in the team's previous game who do not
+  play tonight. Each rated by SOG per game over his last 10 games before tonight. Inputs: `out_top3` (how many of the previous
+  lineup's top-3 shooters are missing), `out_sog` (missing players' summed SOG per game), `out_share` (that over the previous
+  lineup's total). Uses who actually sat (known pregame from lineup news; live capture would use the lineup-out list).
+- Arms on V2's recipe and settings: V2; OUT (+ these); MR_LINEUP (P2.82); MR_LINEUP_OUT. Windows as P2.82.
+- Descriptive: actual / V2 expected SOG for teammates of a missing top-3 shooter, by the player's own rank on the team.
+- Success (stated before running): OUT beats V2 on Poisson log loss by more than 2 SE in both 2025-26 windows and is not worse on
+  2026; then log loss against the market and EV 0+ ROI at the best 1 pm price, October and November 2026, all books and the four.
+  A consistent direction short of 2 SE is reported as a lean (operator guidance 2026-12-02).
+
 ### P2.88 SOG: rink (home scorer) effect (research only, pre-registered 2026-12-02)
 
 Operator 2026-12-02: "test rink effects". Shots on goal are counted by each arena's official scorer, and arenas differ (a known
