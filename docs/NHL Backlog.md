@@ -3587,6 +3587,13 @@ Scratch `tmp/roi/ppmove.py`. Slates 11-23..12-01 (Daily Faceoff captures from 11
 - Reading fixed first: a move is information worth acting on if the moved-up group's actual / expected is above the unchanged
   groups' and the moved-down group's is below, with SE; and whether the market already priced it (market P(Over) closer to the
   actual rate than the model's).
+- Result 2026-12-02: no support for acting on PP1 moves; the moved-up group shot fewer than V2 expected. 7 slates (11-23..12-01 with
+  reported teams and a previous slate), 1,070 player-games; data `tmp/roi/ppmove.pkl`. Actual / V2 expected SOG (difference per game, SE):
+  up to PP1 n 28: 0.75 (-0.50, 0.27), PP minutes 2.38 (unchanged PP1 3.32); down from PP1 n 16: 0.95 (-0.09, 0.21); other moves n 61:
+  1.07; unchanged PP1 n 274: 0.96; PP2 n 241: 1.03; none n 450: 1.02. Over 1.5 where priced, actual / model / market: up to PP1 (16)
+  44% / 58% / 58%; down from PP1 (10) 80% / 56% / 53%. Reading: in this small sample a reported PP1 promotion did not raise shots above
+  V2's number (the opposite, under 2 SE), and the market priced these players like the model. The watch's PP-move list stays
+  information only; regrade when more slates exist.
 
 ### P2.86 SOG skip signal: market movement against our side before the bet (research only, pre-registered 2026-12-02)
 
