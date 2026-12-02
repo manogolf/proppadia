@@ -3589,6 +3589,16 @@ the market's lead over V2 grows through a season (P2.82 November check). Results
   worse on 2026-27; then log loss against the market by month, and ROI at the best 1 pm price from its own EV (EV 0+ and 10-point
   bands) in October and November 2026, all books and the four, static beside it. WEEKLY_MR_LINEUP is read the same way against
   static MR_LINEUP.
+- Result 2026-12-02: WEEKLY_V2 met the log-loss bar, with no ROI gain; WEEKLY_MR_LINEUP is the best SOG candidate so far. Output
+  `artifacts/analysis/nhl/sog_hgb_count_model/weekly_refit_2026-12-02/predictions.pkl` (62,191 player-games, 34 weekly fits per arm),
+  grading `tmp/roi/weekly_grade.py`. Poisson log loss weekly minus static x1000 (SE by slate), 2025-26 / 2026-27 to 11-30: WEEKLY_V2
+  -1.00 (0.35) / +0.13 (0.37); WEEKLY_MR_LINEUP vs MR_LINEUP -0.83 (0.35) / -0.95 (0.48); WEEKLY_MR_LINEUP vs V2 -2.65 (0.50) / -1.74
+  (0.66), November 2026 -2.29 (0.78). Against the market, 1.5 Oct / Nov: V2 +5.4 / +3.8, WEEKLY_V2 +6.3 / +4.6, WEEKLY_MR_LINEUP
+  +3.0 / +2.3; 2.5: V2 +2.0 / +7.5, WEEKLY_MR_LINEUP -0.7 / +5.5. EV 0+ ROI all books Oct / Nov: V2 +1.2 / -0.1, WEEKLY_V2 -0.8 / -0.7,
+  MR_LINEUP +2.1 / +1.3, WEEKLY_MR_LINEUP +2.0 / +2.3; four books V2 -2.3 / -1.8, WEEKLY_V2 -4.4 / -2.7, MR_LINEUP +0.2 / -1.8,
+  WEEKLY_MR_LINEUP -0.4 / +0.8. Reading: V2's inputs are already rolling rates, so refitting V2 alone adds little and did not help ROI;
+  refitting the richer arm helped this season (about 2 SE), most in November. Nothing live changes; a weekly-refit shadow of
+  MR_LINEUP needs operator approval.
 
 ### P2.82 SOG: lineup inputs, linemates, role and matchup from shift charts (research only, pre-registered 2026-12-01)
 
