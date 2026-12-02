@@ -3594,8 +3594,8 @@ Scratch `tmp/roi/toward.py`; definitions unchanged from P2.86.
   searches without the operator.
 - Status 2026-12-02: RUNNING (forward). Check passed: the rerun reproduces P2.86 exactly (all books Oct +18.5 (9.5) n82, Nov +6.0
   (7.6) n155; rest +0.9 n3,112 and -2.7 n3,957). First forward readout, 12-01 only (not judged): all books toward 3+ +6.2 n5, rest
-  +9.3 n156; four books +30.2 n4, +15.1 n128. About 3 toward 3+ plays a slate (2.5% of EV 0+), so 80 plays takes about 27 slates;
-  the 2026-12-31 review will likely come first. Rerun `./bin/python tmp/roi/toward.py <last graded slate>`.
+  +9.3 n156; four books +30.2 n4, +15.1 n128. Toward 3+ plays per slate: Oct mean 3.4 (median 2, 0-21, 8 of 24 slates none), Nov 5.5
+  (median 4, 0-17, 3 of 28 none); at November's rate 80 plays takes about 15 slates (mid-December). Rerun `./bin/python tmp/roi/toward.py <last graded slate>`.
 
 ### P2.89 SOG: top teammate out (research only, pre-registered 2026-12-02)
 
