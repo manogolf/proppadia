@@ -3601,6 +3601,13 @@ scratch `tmp/roi/station{,2,3}.py`.
     table `tmp/roi/ev10_bands.csv`. Of 117 cells with 30+ plays in each month, 9 (all books) were positive in both: Points 0.5 Over EV 0..10
     (+1.0 / +3.2, 448 / 893), SOG 2.5 Under EV 0..10 (+13.6 / +1.3, 222 / 509), SOG 1.5 Under EV +20..+30 (+4.3 / +16.8, 136 / 53),
     SOG 3.5 Under EV 0..10, Points 1.5 Over EV +10..+20 (SE about 20-26), SOG 2.5 Over EV -30..-20, and smaller ones. None clears 2 SE in both months.
+  - Rule set from findings that repeated (operator: "find out what can be applied from what we've learned from all we've tried that improves
+    our roi"). Applied in order to the operator's station plays; scratch output `tmp/roi/ruleset.txt`; figures in the ignored skip review file.
+    Kept: R1 no Points (lost in both months here and at every book in the every-line review), R2 no moneyline (both months, station only),
+    R3 SOG Over 1.5 only at Novig (other books lost in both months). Dropped: no SOG Under 1.5 at model EV 0-10 (the plays it removed won in
+    October) and the short-stint 2.5 Over skip (2 station plays; stays as the P2.76 paper rule). With R1-R3 the record turns positive in both
+    months at about 10 plays a slate instead of 23. The rules were found in this same data, so the operator's next slates are the test;
+    the operator applies them in the station searches.
 
 ### P2.76 Short-NHL-stint SOG 2.5 paper rules (pre-registered 2026-12-01, first slate 2026-12-02)
 
