@@ -3606,6 +3606,18 @@ one older season like today (shots down, conversion up); LONG_NOCOVID leaves it 
   coverage 66% for SOG memory). New arm `TOTALS_PPU_3S_MRL_B23` (identity `7d2e45f5…`, 140,461 rows, refit exact, live parity as
   the MRL arm; 2023-24 MRL from the backfill build, coverage 99%). The old arm keeps running with its own record. First slate 12-03:
   on the 16:30 capture, 600 player-games, expected points 0.402 vs the old arm's 0.409 (mean absolute difference 0.025).
+- Result 2026-12-03 (2015-16 backfill: 1,230 games, stats-API PP TOI 100%, attempts 98.5%; 2023-24 from the backfill; MEM_ROLE /
+  LINEUP missing under 1% in every season): the bar is NOT met. Log loss x1000, SE by slate (2024-25 fwd | 2025-10..12 | 2026-01..04
+  | 2026-10..): minus LONG_NOCOVID: WITH2021 -0.09 (0.24) | +0.02 (0.27) | -0.15 (0.22) | -0.20 (0.33); FROM2016 -0.11 (0.24) | -0.17
+  (0.29) | +0.10 (0.22) | +0.24 (0.30); FROM2016_WITH2021 -0.11 (0.26) | -0.19 (0.27) | -0.03 (0.25) | -0.10 (0.38). Only
+  FROM2016_WITH2021 is better in all four, each well inside 1 SE. Minus BASE: FROM2016_WITH2021 -3.20 (0.63) | -0.70 (0.47) | -1.40
+  (0.43) | -1.47 (0.58), short of 2 SE in October-December 2025; LONG_NOCOVID -3.08 (0.60) | -0.52 (0.48) | -1.36 (0.45) | -1.36 (0.46).
+  With 2023-24 rebuilt, the long fit's 2026-27 gain over BASE is about 3 SE (P2.106: -0.78, 1.7 SE). Level unchanged: November
+  2026 expected 0.443 BASE, 0.445-0.448 long arms vs actual 0.469. Market gap: 0.5 BASE +6.9, long arms +5.8 to +6.0; 1.5 +3.2 vs
+  +1.6 to +2.3; 2.5 +5.7 vs +4.2 to +5.1. EV 0+ ROI Oct+Nov 2026: all books BASE -2.9 (1.3), LONG_NOCOVID -2.4, WITH2021 -2.5, FROM2016
+  -2.2, FROM2016_WITH2021 -2.3; four books -3.8 (1.3), -2.5, -3.4, -3.0, -3.2. Full grid `tmp/pts_p2108_grade.log`; predictions
+  `predictions_p2_108.pkl`. Reading: 2020-21 and 2016-17 change the long fit by less than noise; the long fit (2017-18 on) is the
+  gain, and with clean 2023-24 rows it beats BASE everywhere. The 2026 level gap remains.
 
 ### P2.107 Points: tune the long fit (research only, pre-registered 2026-12-03)
 
