@@ -3589,6 +3589,16 @@ Scratch `tmp/roi/pts_skip.py`; data `tmp/roi/toward_p.pkl` / `toward_bands.pkl` 
 - Success, each rule (stated before running): the skipped group loses more than the kept group in both October and November, all
   books, and kept ROI is above all-play ROI in both months (for "toward 3+": the kept group beats the rest in both months). A
   consistent direction short of 2 SE is reported as a lean. Points stays off the search list unless the operator decides otherwise.
+- Result 2026-12-02: (A) "moved against 1+" PASSES in direction (LEAN, under 2 SE each month); "toward 3+" weak lean (few plays);
+  (B) player record FAILED (reversed). 16,406 Points lines with movement; every EV 0+ play has it. EV 0+, all books (skip | keep, all):
+  Oct against 1+ -8.3 (7.0) n371 | -1.4 (2.2) n3,854, all -2.0; Nov -6.1 (3.3) n969 | -0.3 (2.2) n5,281, all -1.2; Dec 12-01 -20.4 n49 |
+  -1.4 n256. Four books Oct -5.7 | -3.4, Nov -6.9 | -2.1, Dec -19.1 | +1.1. By movement band, Oct+Nov: against 3+ +18.0 (14.0) n93,
+  against 1-3 -9.0 (3.1) n1,296, flat -1.3 (1.6) n8,310, toward 1-3 +2.8 (3.8) n1,012, toward 3+ +11.4 (10.5) n69: the loss sits in
+  1-3 point moves against (2.4 SE below flat), not in the largest ones. Toward 3+ vs rest: Oct -1.7 n26 vs -2.0, Nov +21.2 (11.8) n41 vs
+  -1.4. Player skip: Oct -1.7 vs keep -2.2, Nov -1.0 vs -1.5 (skipped did better; correlation of earlier ROI with result 0.00).
+  Kept Points plays still lose (Oct -1.4, Nov -0.3); by line and side, Oct+Nov, 0.5 Over without the against-1+ plays +3.6 (2.8)
+  n1,855. Unlike SOG (P2.86, reversed between months), Points plays the market moved against lost in both months and on 12-01.
+  Scratch `tmp/roi/pts_skip.py`, lines `tmp/roi/pts_move_lines.pkl`. Nothing changes in searches without the operator.
 
 ### P2.96 Points: memory, role and lineup inputs (research only, pre-registered 2026-12-02)
 
