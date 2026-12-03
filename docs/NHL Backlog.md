@@ -3574,6 +3574,35 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     SOG 2.5 Under for players with 1-50 last-season games from 12-02; (b) removal rule for their 2.5 Overs, tested on the same new slates. Review 12-31.
   - Operator 2026-12-01 "Yes, track it": both rules pre-registered as P2.76.
 
+### P2.105 Points: backfill 2016-17..2022-23 for training (data plan, awaiting operator go-ahead, 2026-12-02)
+
+Operator 2026-12-02: "Older seasons first" (after P2.104: two or three training seasons teach the wrong sign on conversion;
+shooting % rose 9.0 to 11.1 from 2016-17 to 2025-26). Backfill before any model build ([backfill before build]).
+
+- Inventory (read-only, 2026-12-02): the database holds 2023-24 onward only (`nhl.games`, `nhl.skater_game_logs_raw`: 2023 1,312
+  games, 2024 1,312, 2025 1,306, 2026 444). Labels for 2023-25 come from the frozen frame; 2022-23 exists only as season totals
+  (`points_official_outcome_restoration/2026-11-01_skater_season_totals`). The play-by-play and shift caches
+  (`sog_hgb_count_model/pbp_inputs_2026-12-01`, 148 MB) start in 2023-24.
+- Source check (2016-17, 2017-18 and 2020-21 games): the official feeds return the boxscore (goals, assists, points, SOG, TOI,
+  shifts, position; no PP TOI), play-by-play (shots, misses, blocks, goals, faceoffs, penalties) and shift charts (750-860 rows a
+  game). PP TOI must be rebuilt from shifts and penalties: reuse `recover_nhl_historical_pp_toi.py`, the read-only official-source
+  PP reconstruction already used for 2023-24 (`pp_toi_historical_recovery_2026-10-16`).
+- Scope: regular season 2016-17..2022-23, 8,346 games, three requests each (about 25,000), public feeds, no paid spend, ordinary
+  retries, 4 workers, resumable. Raw responses gzipped in a new dated folder
+  `artifacts/analysis/nhl/points_pre2023_backfill_2026-12-02/` (git-ignored; no existing folder holds pre-2023 raw data); expected
+  well under 2 GB. No database writes: older seasons stay in research files.
+- Steps:
+  1. Fetch and store raw (resumable; skips saved games).
+  2. Build player-game logs (TOI, PP TOI, SOG, attempts, goals, assists, position, team, home/away) in the shape of
+     `skater_game_logs_raw`.
+  3. Parity gate: run the same build on 2023-24 and compare with the database. Goals, assists and SOG must match 99%+ of
+     player-games; TOI within 0.1 min on 99%; PP TOI within 0.25 min on 95%. Stop on failure.
+  4. Extend the Points frame loaders to read the files for pre-2023 seasons (production inputs and P2.96 MRL inputs through the same
+     rebuild path).
+- Then a separate pre-registered study (P2.106): PROD_MRL trained on 2016-17..2024-25 against 2023-24..2024-25, the same test
+  windows, P2.101-P2.104 grading. COVID seasons (2019-20 cut short, 2020-21 56 games in empty arenas) are kept and flagged, with an
+  arm that leaves them out.
+
 ### P2.104 Points: conversion-aware inputs (research only, pre-registered 2026-12-02)
 
 Operator 2026-12-02: "Pre-register a test of conversion-aware inputs next." P2.103: league points per SOG rose 0.272 / 0.285 /
