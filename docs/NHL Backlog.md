@@ -3597,6 +3597,26 @@ Matching every input to training leaves half the 2026 miss. No age in `nhl.playe
 - Reading fixed first: name the cohort(s) or input relationships that carry most of the forward miss. A cause counts as
   established when it accounts for most of the shortfall in both test seasons and repeats one season forward (4). Descriptive
   only; no model change, rule or calibration.
+- Result 2026-12-02: the cause is a steady rise in scoring per shot. Each input is worth more points every season, and the
+  model learned each input's value in 2023-24 and 2024-25, the lowest-conversion seasons.
+  (1) League, 2023-24 / 2024-25 / 2025-26 / 2026-27: SOG per 60 6.12 / 5.72 / 5.61 / 5.51 (-10%); shooting % 10.2 / 10.6 / 11.1 /
+  11.4; points per SOG 0.272 / 0.285 / 0.298 / 0.309 (+13%); assists per goal 1.667 / 1.682 / 1.687 / 1.696; points per game 0.459 /
+  0.449 / 0.461 / 0.468; ice time and PP minutes per game flat. Volume fell and conversion rose by more.
+  (2) Same input, later season (October-November only, so the window matches; points per game at pooled-decile weights):
+  shots per 60 0.447 / 0.454 / 0.469 / 0.485; team shots 0.446 / 0.454 / 0.460 / 0.483; own rate 0.445 / 0.457 / 0.466 / 0.468;
+  assist rate 0.445 / 0.459 / 0.464 / 0.470; goal rate 0.452 / 0.457 / 0.461 / 0.468; PP minutes 0.449 / 0.462 / 0.465 / 0.477. The
+  same value scores 5-8% more in 2026-27 than in 2023-24, rising in order each season. The exception is last-10 points, where the
+  same value scores less over time (0.485 / 0.469 / 0.458 / 0.427): a hot ten-game run carries less forward than it did.
+  (3) Who carries it: players already in training (92-96% of the shortfall), forwards (90-96%), and in 2025-26 and 2026-27
+  the 2.5+ PP-minute players (63% and 57%). One season forward (2024-25) the PP group was over-predicted (-55%), so the PP share
+  grows with the gap. New players, rookies and new teams are small (4-8%). Improvers are under-predicted more than decliners are
+  over-predicted even inside the training seasons, so the model's lag does not explain the forward miss.
+  Checked: `player_points_last10` restarts each season (matches a this-season-only recount 99.3-100% of rows in every season),
+  built the same way throughout; no construction error. Reading: inputs do not read low (P2.102); the points each input is
+  worth has risen. Trees cannot predict above the conversion they saw (2026-27 points per SOG 0.309 is above every training season,
+  at most 0.298). A model-side fix has to let the value per input follow the current conversion. Candidates: inputs in expected-points
+  terms (shots x this season's league points per SOG to date), or a structure that carries a level (GLM offset, P2.39). Not tested
+  here. Scratch `tmp/roi/pts_time_miss.py`, output `tmp/pts_time_miss.log`.
 
 ### P2.102 Points: which inputs read lower out of sample (diagnostic plus one input fix, research only, pre-registered 2026-12-02)
 
