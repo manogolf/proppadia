@@ -3574,6 +3574,34 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     SOG 2.5 Under for players with 1-50 last-season games from 12-02; (b) removal rule for their 2.5 Overs, tested on the same new slates. Review 12-31.
   - Operator 2026-12-01 "Yes, track it": both rules pre-registered as P2.76.
 
+### P2.100 Points: let the model handle missing inputs instead of reading them as zero (research only, pre-registered 2026-12-02)
+
+Operator 2026-12-02: "Yes, start both" (with P2.99). The Points recipe fills every missing input with 0 before fitting and scoring
+(`research_nhl_points_hgb_month_end_refit.x_matrix`, scorer `fillna(0)`), so a player without recent games reads as scoring at a zero
+rate, and 2023-24 rows read the P2.96 inputs as zero; SOG's HGB takes missing values natively. Extends
+`research_nhl_points_mem_role_lineup.py` (same frames, windows and training).
+
+- Arms: PROD and PROD_MRL as P2.96 (fill zero), and PROD_NA and PROD_MRL_NA: same inputs, scaler and HGB settings, missing values left
+  missing (the attempts imputation kept, as production).
+- Success (stated before running): PROD_MRL_NA beats PROD_MRL on Poisson log loss of points by more than 2 SE in both 2025-26 windows
+  and is not worse in 2026; then log loss against the market on Points 0.5 and the full EV band grid at the best 1 pm price, October
+  and November 2026, all books and the four. A consistent direction short of 2 SE is a lean. A live version would need the scorer
+  to keep missing values (production unchanged without the operator).
+
+### P2.99 Points: where the improved model still trails the market (diagnostic, research only, pre-registered 2026-12-02)
+
+Operator 2026-12-02: "Yes, start both." Points research targets the model (operator: "focused on the market side and not how to
+improve the model"). P2.96's PROD_MRL closes about a quarter of the 0.5 gap; this locates the rest so the next input is aimed at it.
+Scratch `tmp/roi/pts_gap.py`; predictions from P2.96's script (2026-10..11-30 window, goals and assists stored apart).
+
+- Rows: Points 0.5 two-sided lines (1 pm median no-vig, 2+ books), 2026-10-10..11-30, joined to PROD and PROD_MRL.
+- Gap = model log loss minus market log loss, x1000, with SE by slate, by segment: forward / defence; expected points band (stars);
+  role change (P2.96 `toi_up` and `pp_up` quartiles); ice time band; PP time last game (none / some / PP1-level); players with no NHL
+  history last season; new team this season; side the model leans against the market (Over / Under).
+- Bias beside it: actual against expected goals and assists apart, by the same segments (which component misses).
+- Reading fixed first: a segment is a target if its gap per row is above the overall gap by 2+ SE or it holds a large share of the
+  total gap; the report names the largest and what input would address it. Descriptive only; no rule or model change.
+
 ### P2.98 Skip plays the market moved 1+ point against, SOG and Points (forward test, pre-registered 2026-12-02)
 
 Operator 2026-12-02: "Yes, count it forward for points in SOG." Rule from P2.86 (SOG, reversed between months) and P2.97 (Points,
