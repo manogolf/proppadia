@@ -12,6 +12,7 @@ LAST_2026) by the same path with official outcomes from the reconciliation packa
     ./bin/python backend/nhl/scripts/research_nhl_points_mem_role_lineup.py            # P2.96 / P2.99 / P2.100
     ./bin/python backend/nhl/scripts/research_nhl_points_mem_role_lineup.py --level    # P2.101 scoring level
     ./bin/python backend/nhl/scripts/research_nhl_points_mem_role_lineup.py --drift    # P2.102 input drift, relative shots
+    ./bin/python backend/nhl/scripts/research_nhl_points_mem_role_lineup.py --conversion   # P2.104 conversion-aware inputs
 """
 from __future__ import annotations
 
@@ -252,6 +253,69 @@ def main_drift(f: pd.DataFrame) -> int:
     return 0
 
 
+# P2.104: conversion-aware inputs
+CONV = ["lg_pts_per_sog", "lg_sh_pct", "lg_ast_per_goal"]
+XPTS_COLS = ["d10_sog_per60", "sog60_hl10", "sog60_hl30", "sog60_hl80", "lm_sog60", "team_d10_sf_per_game"]
+
+
+def league_conversion(dates: pd.Series) -> pd.DataFrame:
+    """League points per SOG, shooting % and assists per goal, season to date strictly before each date (after 7 slates),
+    else the previous season's full value (the first season uses its own), as P2.46 ``add_relative``."""
+    from backend.nhl.scripts import research_nhl_sog_hgb_count_model as research
+    logs, _ = research.pull()
+    lg = logs[logs.game_type.eq("02") & logs.toi_minutes.gt(0)][KEYS + ["season", "game_date", "shots_on_goal"]].copy()
+    lg[KEYS] = lg[KEYS].astype("int64")
+    f, pm = frames()
+    o = pm[KEYS + ["goals", "assists"]].astype({"game_id": "int64", "player_id": "int64"})
+    L = lg.merge(o, on=KEYS)
+    L["day"] = pd.to_datetime(L.game_date).dt.normalize()
+    d = L.groupby(["season", "day"])[["goals", "assists", "shots_on_goal"]].sum().reset_index().sort_values(["season", "day"])
+    full = d.groupby("season")[["goals", "assists", "shots_on_goal"]].sum()
+    rows = []
+    for day in pd.to_datetime(pd.Series(sorted(dates.unique()))):
+        season = day.year if day.month >= 9 else day.year - 1
+        cur = d[d.season.eq(season) & d.day.lt(day)]
+        if len(cur) >= 7:
+            G, A, S = cur.goals.sum(), cur.assists.sum(), cur.shots_on_goal.sum()
+        else:
+            G, A, S = full.loc[season - 1] if season - 1 in full.index else full.loc[season]
+        rows.append((day.strftime("%Y-%m-%d"), (G + A) / S, 100 * G / S, A / G))
+    out = pd.DataFrame(rows, columns=["date", *CONV])
+    return out[["date", *CONV]]
+
+
+def main_conv(f: pd.DataFrame) -> int:
+    """P2.104: XPTS, XPTS_LG and GLM_CONV against PROD_MRL."""
+    f = f.merge(league_conversion(f.date), on="date", how="left")
+    print("league conversion inputs by season-month (mean):")
+    print(f.assign(m=f.date.str[:7]).groupby("m")[CONV].mean().round(4).to_string(), flush=True)
+    x = f.copy()
+    for c in XPTS_COLS:
+        x[c] = pd.to_numeric(x[c], errors="coerce") * x.lg_pts_per_sog
+    f["log_lg_pts_per_sog"] = np.log(f.lg_pts_per_sog)
+    base_cols = ARMS["PROD_MRL"]
+    out = []
+    windows = (("2024-25 fwd", f.season.eq(2023), f.season.eq(2024)), *WINDOWS(f))
+    for window, train, test in windows:
+        b = f[test].copy()
+        for arm, frame, cols in (("PROD_MRL", f, base_cols), ("XPTS", x, base_cols), ("XPTS_LG", x, base_cols + CONV)):
+            a, t = frame[train], frame[test]
+            m = {k: ga.fit_count(a, cols, k) for k in ("goals", "assists")}
+            b[f"{arm}_g"], b[f"{arm}_a"] = ga.predict_count(m["goals"], t), ga.predict_count(m["assists"], t)
+            b[arm] = b[f"{arm}_g"] + b[f"{arm}_a"]
+        glm = mer.fit_offset(f[train], base_cols + ["log_lg_pts_per_sog"])
+        b["GLM_CONV"] = mer.predict_offset(glm, b)
+        out.append(b.assign(window=window))
+        coef = glm["glm"].coef_[-1] / glm["scaler"].scale_[-1]
+        print(window, "train", int(train.sum()), "test", len(b), "GLM coefficient on log lg_pts_per_sog", round(float(coef), 3),
+              "| lg_pts_per_sog train", round(float(f[train].lg_pts_per_sog.mean()), 4), "test", round(float(b.lg_pts_per_sog.mean()), 4), flush=True)
+    arms = ["PROD_MRL", "XPTS", "XPTS_LG", "GLM_CONV"]
+    cols = ["window", "date", "game_id", "player_id", "realized_points", "goals", "assists", *arms,
+            *[f"{a}_{c}" for a in arms[:3] for c in "ga"], *CONV]
+    pd.concat(out)[cols].to_pickle(OUT / "predictions_p2_104.pkl")
+    return 0
+
+
 def WINDOWS(f: pd.DataFrame):
     return (("2025-10..12", f.season.isin([2023, 2024]), f.season.eq(2025) & f.date.lt("2026-01-01")),
             ("2026-01..04", f.season.isin([2023, 2024]), f.season.eq(2025) & f.date.ge("2026-01-01")),
@@ -265,6 +329,8 @@ def main() -> int:
     f = f.merge(mer.positions(), on="player_id", how="left")   # position for P2.99 segments (not a model input)
     f["is_defense"] = f.is_defense.fillna(0).astype(int)
     f["date"] = pd.to_datetime(f.slate_date).dt.strftime("%Y-%m-%d")
+    if "--conversion" in sys.argv:
+        return main_conv(f)
     if "--drift" in sys.argv:
         return main_drift(f)
     if "--level" in sys.argv:

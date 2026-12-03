@@ -3603,6 +3603,20 @@ windows and P2.96 inputs).
   full EV band grid at the best 1 pm price (negative bands included), October and November 2026, all books and the four. A
   consistent direction short of 2 SE is a lean. GLM_CONV learns its level coefficient from data; no fixed level step
   (that would need operator approval). Nothing changes in production or the shadows without the operator.
+- Result 2026-12-02: FAILED, all three arms. Log loss minus PROD_MRL x1000 (2024-25 one season forward | 2025-10..12 | 2026-01..04 |
+  2026-10..11-30): XPTS +0.21 (0.34) | +0.66 (0.43) | +0.38 (0.38) | +0.24 (0.40); XPTS_LG +10.08 (1.02) | +2.42 (1.08) | +6.47 (1.24) |
+  +0.10 (0.44); GLM_CONV +6.15 (0.88) | +5.74 (1.72) | +12.07 (2.12) | +3.07 (0.80). Expected points barely move with XPTS (November 2026
+  0.451 vs PROD_MRL 0.450, actual 0.469). XPTS_LG swings month to month, splitting on the league level (February-April 2026 0.35-0.42
+  vs actual 0.46-0.47). Against the market at 0.5: PROD_MRL +5.8, XPTS +5.5, XPTS_LG +5.3, GLM_CONV +9.0. EV 0+ ROI Oct+Nov, all books
+  -2.4 / -2.8 / -2.4 / -3.2; four books -3.9 / -3.7 / -3.5 / -3.5. Full band grid printed by `tmp/roi/pts_conv_grade.py`;
+  predictions `predictions_p2_104.pkl`.
+  Why: the GLM learned a NEGATIVE coefficient on league conversion (-0.35 / -0.56 / -0.56 / -0.21). In the training seasons, conversion
+  and scoring moved in opposite directions (2023-24 points per SOG 0.272 with 0.459 points per game; 2024-25 0.285 with 0.449), because
+  shots fell faster than conversion rose. Two or three seasons cannot teach the model that higher conversion means more points. Within
+  a season the season-to-date value is noisy early on. Restating shots at today's conversion (XPTS) leaves the level unchanged, because
+  the player's own scoring rates already carry the level and the trees lean on them. Reading: no input form tried (P2.100-P2.104) lets
+  the trees reach the current scoring level. What is left is a level step (league points per game to date over the training
+  mean, P2.46 REL_LEVEL), which needs operator approval, or more training seasons that span the conversion trend (pre-2023 data).
 
 ### P2.103 Points: what makes the miss grow with time, and where the model learned low scoring (diagnostic, pre-registered 2026-12-02)
 
