@@ -3574,6 +3574,28 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     SOG 2.5 Under for players with 1-50 last-season games from 12-02; (b) removal rule for their 2.5 Overs, tested on the same new slates. Review 12-31.
   - Operator 2026-12-01 "Yes, track it": both rules pre-registered as P2.76.
 
+### P2.109 Points: the current season in training (research only, pre-registered 2026-12-03)
+
+Operator 2026-12-03: "yes, Pre-register a Points test with the current season in training." P2.103: the trees cannot predict above
+the scoring level of the seasons they trained on, and 2026-27 sits above every one (November 2026 actual 0.469, the long arms
+0.445-0.448, P2.108). Adding this season's own games is the one model-side route to its level not yet tried; it is not a level step
+or calibration. Searched first: P2.83 (`research_nhl_sog_weekly_refit.py`) tested weekly refits for SOG only (V2 alone gained nothing
+because its inputs are already rolling rates; the richer arm gained about 2 SE in 2026-27; operator then chose no weekly refit for
+SOG). P2.101 weighted past seasons by recency and failed; that had no current-season rows. Extends
+`research_nhl_points_mem_role_lineup.py` with P2.83's weekly scheme.
+
+- Rows: the P2.108 frame (2016-17..2023-24 from the backfill, 2024-25 on from the research build; 2026-27 to 11-30, the play-by-play
+  end). PROD_MRL recipe at production settings.
+- Each test week (Monday to Sunday) is predicted by a fit on every game before that Monday, so the current season enters training as
+  it goes. Arms: WEEKLY_LONG (all seasons 2016-17 on, the `PROD_MRL_LONG` shadow's seasons) and WEEKLY_BASE (2023-24 on). Comparators
+  fit once per window as in P2.108: STATIC_LONG (2016-17 through the last full season) and BASE.
+- Test weeks: 2025-26 regular season and 2026-27 to 11-30.
+- Success (stated before running): WEEKLY_LONG beats STATIC_LONG on Poisson log loss of points by more than 2 SE (by slate) over
+  2025-26 and is not worse on 2026-27. Then the level: expected vs actual points per game by month (does November 2026 move toward
+  0.469), and whether the gap shrinks as a season goes on. Then log loss against the market at 0.5, 1.5 and 2.5, and the full EV band
+  grid (negative bands included), October and November 2026, all books and the four. WEEKLY_BASE is read the same way against BASE.
+- Nothing changes in production or the shadows without the operator; a refitting shadow would need its own approval.
+
 ### P2.108 Points: 2020-21 back in, and 2016-17 as a training season (research only, pre-registered 2026-12-03)
 
 Operator 2026-12-03: "do both." League per team-game from the P2.105 backfill: SOG 30.22 / 31.95 / 31.45 / 31.40 / 29.96 / 31.62 /
