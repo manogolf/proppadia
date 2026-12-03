@@ -240,6 +240,12 @@ rows; SOG memory and lineup start in 2024-25, so 2023-24 rows carry them as zero
 player-games): points memory, SOG memory, linemate stability, ice-time rank and attempt share equal; linemates' rates 92-93%;
 opponent defence differs (live uses tonight's list). A failure is recorded in the summary (`mrl`) and never holds up the other arms.
 First slate 2026-12-02.
+Fourth arm `TOTALS_PPU_3S_MRL_B23` (2026-12-03, P2.107 follow-up; operator "Refit the shadow on Backfill 2023"; identity
+`7d2e45f5…`): `TOTALS_PPU_3S_MRL` refitted with its 2023-24 training rows' MRL inputs from the P2.105 backfill build
+(`research_nhl_points_mem_role_lineup.frames_pre2023` / `mrl_inputs_pre2023`, seasons 2016-17..2023-24), so 2023-24 carries real
+SOG memory and lineup inputs (training coverage 99%, was 66%). Same features, hyperparameters, live inputs, shared points history file
+and live parity as `TOTALS_PPU_3S_MRL`, which keeps running unchanged with its own record. First slate 2026-12-03 (both pregame
+captures scored before puck drop).
 
 SOG candidate shadows (2026-11-20, P2.60; operator "SOG PP-unit shadow"). Arms frozen under
 `artifacts/analysis/nhl/sog_candidate_shadows_2026-11-20/arm=<name>/` (contract + HGB Poisson artifact;

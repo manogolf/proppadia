@@ -3602,6 +3602,10 @@ one older season like today (shots down, conversion up); LONG_NOCOVID leaves it 
   stop came from the database rows. Every PROD_MRL fit that includes 2023-24 (P2.96-P2.107 BASE and long arms) trained on those
   zeros. Operator 2026-12-03: "Yes, use backfill 2023": P2.108 builds 2015-16..2023-24 from the backfill and takes 2024-25 on from
   the database; all arms, BASE included, use those rows.
+- Shadow refit 2026-12-03 (operator: "Refit the shadow on Backfill 2023"): `TOTALS_PPU_3S_MRL` trained on those zeros (contract
+  coverage 66% for SOG memory). New arm `TOTALS_PPU_3S_MRL_B23` (identity `7d2e45f5…`, 140,461 rows, refit exact, live parity as
+  the MRL arm; 2023-24 MRL from the backfill build, coverage 99%). The old arm keeps running with its own record. First slate 12-03:
+  on the 16:30 capture, 600 player-games, expected points 0.402 vs the old arm's 0.409 (mean absolute difference 0.025).
 
 ### P2.107 Points: tune the long fit (research only, pre-registered 2026-12-03)
 

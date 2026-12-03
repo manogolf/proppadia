@@ -48,6 +48,9 @@ MORNING_CUTOFF_PT = "06:30"
 PRIOR_SEASON_PP = CONTRACT_ROOT / "prior_season_pp_units.csv"
 # TOTALS_PPU_3S_MRL (operator 2026-12-02, "Yes, shadow it"; P2.96): + memory, role and lineup (points_mem_role_lineup)
 MRL_ARM = "TOTALS_PPU_3S_MRL"
+# same inputs; 2023-24 training rows built from the P2.105 backfill (operator 2026-12-03, "Refit the shadow on Backfill 2023")
+MRL_B23_ARM = "TOTALS_PPU_3S_MRL_B23"
+MRL_ARMS = (MRL_ARM, MRL_B23_ARM)
 MRL_HISTORY = CONTRACT_ROOT / f"arm={MRL_ARM}" / "points_history_2023_2025.csv.gz"
 TEAM_IDS = {"ANA": 24, "BOS": 6, "BUF": 7, "CAR": 12, "CBJ": 29, "CGY": 20, "CHI": 16, "COL": 21, "DAL": 25,
             "DET": 17, "EDM": 22, "FLA": 13, "LAK": 26, "MIN": 30, "MTL": 8, "NJD": 1, "NSH": 18, "NYI": 2,
@@ -234,7 +237,7 @@ def score_capture(capture_dir: Path, *, output_root: Path = OUTPUT_ROOT, contrac
     stamp = pd.Timestamp(re.search(r"captured_at=(\d{8}T\d{6})", str(capture_dir)).group(1), tz="UTC")
     frame, meta = capture_inputs(capture_dir, now=stamp + pd.Timedelta(minutes=10))
     mrl_cols: list[str] = []
-    if any(a.name.endswith(f"={MRL_ARM}") for a in todo):
+    if any(a.name.split("=", 1)[1] in MRL_ARMS for a in todo):
         from backend.nhl import points_mem_role_lineup as pml
         try:
             mi, mmeta = pml.live_inputs(capture_dir, frame, str(frame.slate_date.iloc[0]), pd.read_csv(MRL_HISTORY),
@@ -250,11 +253,11 @@ def score_capture(capture_dir: Path, *, output_root: Path = OUTPUT_ROOT, contrac
         contract, model = load_arm(arm_dir)
         missing = sorted(set(contract["feature_columns"]) - set(frame.columns))
         if missing:
-            if name == MRL_ARM:   # its inputs unavailable: the other arms still score
+            if name in MRL_ARMS:   # its inputs unavailable: the other arms still score
                 continue
             return {"status": "SKIPPED_INPUTS_MISSING", "missing": missing, "path": str(capture_dir)}
         out = output_dir(capture_dir, name, output_root)
-        extra = mrl_cols if name == MRL_ARM else []
+        extra = mrl_cols if name in MRL_ARMS else []
         preds = frame[KEYS + ["game_date"] + PPU + TOT + extra].merge(scorer.score(frame, model), on=KEYS, how="left",
                                                               validate="one_to_one")
         out.mkdir(parents=True, exist_ok=False)
