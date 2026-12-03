@@ -13,6 +13,7 @@ LAST_2026) by the same path with official outcomes from the reconciliation packa
     ./bin/python backend/nhl/scripts/research_nhl_points_mem_role_lineup.py --level    # P2.101 scoring level
     ./bin/python backend/nhl/scripts/research_nhl_points_mem_role_lineup.py --drift    # P2.102 input drift, relative shots
     ./bin/python backend/nhl/scripts/research_nhl_points_mem_role_lineup.py --conversion   # P2.104 conversion-aware inputs
+    ./bin/python backend/nhl/scripts/research_nhl_points_mem_role_lineup.py --long         # P2.106 training from 2017-18
 """
 from __future__ import annotations
 
@@ -425,6 +426,47 @@ def main_conv(f: pd.DataFrame) -> int:
     return 0
 
 
+def main_long(f: pd.DataFrame) -> int:
+    """P2.106: BASE (current training seasons) against LONG (from 2017-18) and LONG_NOCOVID, PROD_MRL recipe."""
+    old, pm_old = frames_pre2023()
+    old = old.merge(mrl_inputs_pre2023(pm_old), on=KEYS, how="left")
+    old["date"] = pd.to_datetime(old.slate_date).dt.strftime("%Y-%m-%d")
+    f = pd.concat([old, f[old.columns.intersection(f.columns)]], ignore_index=True)
+    print("rows by season", f.season.value_counts().sort_index().to_dict(), flush=True)
+    cols = ARMS["PROD_MRL"]
+    covid = f.season.isin([2019, 2020])
+    windows = (("2024-25 fwd", 2023, f.season.eq(2024)),
+               ("2025-10..12", 2024, f.season.eq(2025) & f.date.lt("2026-01-01")),
+               ("2026-01..04", 2024, f.season.eq(2025) & f.date.ge("2026-01-01")),
+               ("2026-10..", 2025, f.season.eq(2026)))
+    out = []
+    for window, last, test in windows:
+        b = f[test].copy()
+        trains = {"BASE": f.season.between(2023, last), "LONG": f.season.between(2017, last),
+                  "LONG_NOCOVID": f.season.between(2017, last) & ~covid}
+        for arm, tr in trains.items():
+            a = f[tr]
+            m = {k: ga.fit_count(a, cols, k) for k in ("goals", "assists")}
+            b[f"{arm}_g"], b[f"{arm}_a"] = ga.predict_count(m["goals"], b), ga.predict_count(m["assists"], b)
+            b[arm] = b[f"{arm}_g"] + b[f"{arm}_a"]
+            print(window, arm, "train rows", int(tr.sum()), "seasons", sorted(f[tr].season.unique().tolist()), flush=True)
+            if window == "2026-10.." and arm == "LONG":
+                lam = lambda x: ga.predict_count(m["goals"], x) + ga.predict_count(m["assists"], x)  # noqa: E731
+                y = b.realized_points.to_numpy(float)
+                ll = lambda p: float(np.mean(p - y * np.log(np.clip(p, 1e-9, None))))  # noqa: E731
+                base_ll, rng, drops = ll(lam(b)), np.random.default_rng(0), {}
+                for c in cols:
+                    x = b.copy(); x[c] = rng.permutation(x[c].to_numpy())
+                    drops[c] = 1000 * (ll(lam(x)) - base_ll)
+                print("LONG permutation drop x1000 (2026-10..), top 12:",
+                      {k: round(v, 2) for k, v in sorted(drops.items(), key=lambda kv: -kv[1])[:12]}, flush=True)
+        out.append(b.assign(window=window))
+    arms = list(trains)
+    keep = ["window", "date", "game_id", "player_id", "realized_points", "goals", "assists", *arms, *[f"{a}_{c}" for a in arms for c in "ga"]]
+    pd.concat(out)[keep].to_pickle(OUT / "predictions_p2_106.pkl")
+    return 0
+
+
 def WINDOWS(f: pd.DataFrame):
     return (("2025-10..12", f.season.isin([2023, 2024]), f.season.eq(2025) & f.date.lt("2026-01-01")),
             ("2026-01..04", f.season.isin([2023, 2024]), f.season.eq(2025) & f.date.ge("2026-01-01")),
@@ -438,6 +480,8 @@ def main() -> int:
     f = f.merge(mer.positions(), on="player_id", how="left")   # position for P2.99 segments (not a model input)
     f["is_defense"] = f.is_defense.fillna(0).astype(int)
     f["date"] = pd.to_datetime(f.slate_date).dt.strftime("%Y-%m-%d")
+    if "--long" in sys.argv:
+        return main_long(f)
     if "--conversion" in sys.argv:
         return main_conv(f)
     if "--drift" in sys.argv:

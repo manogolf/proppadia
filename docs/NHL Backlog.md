@@ -3603,6 +3603,26 @@ trees the range and the relationship. Extends `research_nhl_points_mem_role_line
   included), October and November 2026, all books and the four. A consistent direction short of 2 SE is a lean. Known limit:
   hyperparameters stay at production's (100 iterations, 15 leaves) for a like-for-like comparison, though four times the rows may
   support more. A tuning arm would be a later, separate test. Nothing changes in production or the shadows without the operator.
+- Result 2026-12-03: does NOT meet the full success bar. LEAN for LONG_NOCOVID: better log loss in all four windows, two beyond 2 SE.
+  The level moves partly toward actual, but it over-shoots one season forward and barely moves in 2026-27.
+  - Log loss minus BASE x1000 (2024-25 forward | 2025-10..12 | 2026-01..04 | 2026-10..11-30): LONG -2.07 (0.51) | -0.51 (0.53) |
+    -1.46 (0.50) | -0.50 (0.47); LONG_NOCOVID -2.21 (0.50) | -0.93 (0.55) | -1.86 (0.51) | -0.78 (0.46). The bar needed 2 SE in both
+    2025-26 windows; October-December is 1.7 SE.
+  - Level, points per game expected vs actual: 2025-26 closer every month except April (October BASE 0.439, LONG_NOCOVID 0.459,
+    actual 0.470; January 0.441 / 0.453 / 0.474; April 0.445 / 0.444 / 0.466). 2026-27 barely moves (November 0.450 / 0.455 /
+    0.469). The forward check over-shoots: 2024-25, a lower-scoring season, November 0.452 / 0.466 / 0.436 and January 0.446 /
+    0.456 / 0.421. BASE on 2023-24 alone was right on level that season. The long fit carries an average of the older seasons'
+    level, not this season's.
+  - Market gap (log loss minus market x1000): 0.5 BASE +5.8, LONG +5.9, LONG_NOCOVID +5.3; 1.5 +2.7 / +2.1 / +2.0; 2.5 +6.8 / +3.5 /
+    +4.2.
+  - EV 0+ ROI Oct+Nov: all books BASE -2.4, LONG -3.5, LONG_NOCOVID -2.9; four books -3.9 / -3.7 / -3.5. Full band grid printed by
+    `tmp/roi/pts_long_grade.py`; predictions `predictions_p2_106.pkl`.
+  - What the long fit leans on (permutation drop x1000, 2026 window): assist_rate 9.1, goal_rate 6.8, mean_toi_last10 2.6,
+    own_rate_k30 2.2, mean_pp_toi_last10 1.7, then MRL points memory about 0.5 each.
+  - Reading: the older seasons improve the model's shape (the largest consistent Points log-loss gain after P2.96), and leaving
+    out the COVID seasons helps in every window. They do not fix the 2026-27 level, which is above every training season, as
+    P2.103 found. Money is not better on all books. The fixed hyperparameters work against the long fit (four times the rows),
+    so a tuning arm on LONG_NOCOVID is the fair next test before any shadow.
 
 ### P2.105 Points: backfill 2016-17..2022-23 for training (data plan, awaiting operator go-ahead, 2026-12-02)
 
