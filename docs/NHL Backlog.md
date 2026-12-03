@@ -3574,6 +3574,27 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     SOG 2.5 Under for players with 1-50 last-season games from 12-02; (b) removal rule for their 2.5 Overs, tested on the same new slates. Review 12-31.
   - Operator 2026-12-01 "Yes, track it": both rules pre-registered as P2.76.
 
+### P2.108 Points: 2020-21 back in, and 2016-17 as a training season (research only, pre-registered 2026-12-03)
+
+Operator 2026-12-03: "do both." League per team-game from the P2.105 backfill: SOG 30.22 / 31.95 / 31.45 / 31.40 / 29.96 / 31.62 /
+31.24 / 30.28 and points per SOG 0.241 / 0.246 / 0.254 / 0.253 / 0.260 / 0.264 / 0.270 / 0.273 (2016-17..2023-24). 2020-21 is the
+one older season like today (shots down, conversion up); LONG_NOCOVID leaves it out. 2016-17 has been warm-up only; backfilling
+2015-16 (1,230 games, the same P2.105 sources and parity rules, plus 2014-15 skater totals for the prior-season inputs) makes
+2016-17 trainable. Extends `backfill_nhl_points_pre2023_raw.py` (2015 added to the schedule) and the season-list loaders in
+`research_nhl_points_mem_role_lineup.py`.
+
+- One older frame built from 2015-16 onward for every arm (2015-16 warm-up only); 2023-24 onward as P2.106.
+- Arms, PROD_MRL recipe at production settings (P2.107: tuning did not help): LONG_NOCOVID (2017-18 on, without 2019-20 and
+  2020-21; reference), WITH2021 (2017-18 on, without 2019-20), FROM2016 (2016-17 on, without 2019-20 and 2020-21), FROM2016_WITH2021
+  (2016-17 on, without 2019-20), and BASE (2023-24 on).
+- Same four windows and grading as P2.106. Success (stated before running): an arm beats LONG_NOCOVID on Poisson log loss of points
+  in all four windows (lean), and beats BASE by more than 2 SE in both 2025-26 windows and is not worse in 2026. Then expected vs
+  actual by month, the market gap at 0.5, 1.5 and 2.5, and the full EV band grid (negative bands included), October and November
+  2026, all books and the four. 2015-16 data: game coverage and stats-API PP TOI coverage reported before the run.
+- If the P2.107 follow-up (2023-24 rebuilt from the backfill) shows the database and backfill 2023-24 inputs disagree, that is
+  reported first and the arms above are not run until the operator decides which 2023-24 to train on. Nothing changes in production
+  or the shadows without the operator.
+
 ### P2.107 Points: tune the long fit (research only, pre-registered 2026-12-03)
 
 Operator 2026-12-03: "Yes, pre-register it." P2.106: LONG_NOCOVID (fit from 2017-18 without 2019-20 and 2020-21) leans better than

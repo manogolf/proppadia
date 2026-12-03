@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fetch official raw game data for regular seasons 2016-17..2022-23 (and 2023-24 for the parity gate) (NHL Backlog P2.105; research files only).
+"""Fetch official raw game data for regular seasons 2015-16..2022-23 (and 2023-24 for the parity gate) (NHL Backlog P2.105, 2015-16 added by P2.108; research files only).
 
 Per game: boxscore and play-by-play (api-web.nhle.com) and shift charts (api.nhle.com stats), saved gzipped under
 ``artifacts/analysis/nhl/points_pre2023_backfill_2026-12-02/raw/season=YYYY/game=ID/{boxscore,pbp,shifts}.json.gz``.
@@ -24,7 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 OUT = ROOT / "artifacts/analysis/nhl/points_pre2023_backfill_2026-12-02"
 RAW = OUT / "raw"
-SCHEDULED = {2016: 1230, 2017: 1271, 2018: 1271, 2019: 1271, 2020: 868, 2021: 1312, 2022: 1312, 2023: 1312}   # 2023-24: parity gate only
+SCHEDULED = {2015: 1230, 2016: 1230, 2017: 1271, 2018: 1271, 2019: 1271, 2020: 868, 2021: 1312, 2022: 1312, 2023: 1312}   # 2023-24: parity gate only
 URLS = {"boxscore": "https://api-web.nhle.com/v1/gamecenter/{gid}/boxscore",
         "pbp": "https://api-web.nhle.com/v1/gamecenter/{gid}/play-by-play",
         "shifts": "https://api.nhle.com/stats/rest/en/shiftcharts?cayenneExp=gameId={gid}"}
