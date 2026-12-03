@@ -105,9 +105,14 @@ PRE_LOGS = ROOT / "artifacts/analysis/nhl/points_pre2023_backfill_2026-12-02/log
 SEASON_2015 = own.SEASON_2022.parent / "skater_totals_season=20152016.csv"
 
 
-def pre2023_logs() -> pd.DataFrame:
+def _tag(seasons: list[int]) -> str:
+    """Cache-name suffix: empty for the P2.106 seasons, so those caches are unchanged."""
+    return "" if list(seasons) == PRE_SEASONS else "_" + "_".join(map(str, seasons))
+
+
+def pre2023_logs(seasons: list[int] = PRE_SEASONS) -> pd.DataFrame:
     """Built logs 2016-17..2022-23 in ``refit.pull_history``'s shape (team IDs canonical; no stored start time)."""
-    L = pd.concat([pd.read_pickle(PRE_LOGS / f"season={s}.pkl") for s in PRE_SEASONS], ignore_index=True)
+    L = pd.concat([pd.read_pickle(PRE_LOGS / f"season={s}.pkl") for s in seasons], ignore_index=True)
     side = L.groupby("game_id").apply(lambda g: pd.Series({"home_team_id": g.loc[g.is_home, "team_id"].iloc[0],
                                                            "away_team_id": g.loc[~g.is_home, "team_id"].iloc[0]}),
                                       include_groups=False).reset_index()
@@ -120,13 +125,13 @@ def pre2023_logs() -> pd.DataFrame:
     return L
 
 
-def frames_pre2023() -> tuple[pd.DataFrame, pd.DataFrame]:
+def frames_pre2023(seasons: list[int] = PRE_SEASONS) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Points rows 2016-17..2022-23 through the same path as ``frames()`` (history from these seasons only, so the
     2023-24+ rows of ``frames()`` are unchanged). Labels: boxscore goals and assists (P2.105 parity 99.97% / 99.82%)."""
-    cache = OUT / "frames_pre2023.pkl"
+    cache = OUT / f"frames_pre2023{_tag(seasons)}.pkl"
     if cache.is_file():
         return pd.read_pickle(cache)
-    logs, _ = refit.apply_pp_zero_rule(pre2023_logs())
+    logs, _ = refit.apply_pp_zero_rule(pre2023_logs(seasons))
     outcomes = logs[KEYS + ["game_date", "canonical_season", "goals", "assists"]].copy()
     history, _ = refit.history_inputs(logs, outcomes)
     games = logs[["game_id", "game_date", "start_time_utc", "home_team_id", "away_team_id"]].drop_duplicates("game_id")
@@ -149,8 +154,9 @@ def frames_pre2023() -> tuple[pd.DataFrame, pd.DataFrame]:
     rebuilt = rebuilt.drop(columns=["is_defense"], errors="ignore").merge(pos, on="player_id", how="left")
     rebuilt["is_defense"] = rebuilt.is_defense.fillna(0).astype(int)
     o = outcomes.rename(columns={"canonical_season": "season"})
-    api = pd.read_csv(SEASON_2015)
-    prior = pd.concat([pcf.season_totals(o), pd.DataFrame({"player_id": api.player_id, "season": 2015, "games": api.games,
+    first = min(seasons) - 1   # official API totals of the season before the first built one (prior-season inputs)
+    api = pd.read_csv(SEASON_2015.with_name(f"skater_totals_season={first}{first + 1}.csv"))
+    prior = pd.concat([pcf.season_totals(o), pd.DataFrame({"player_id": api.player_id, "season": first, "games": api.games,
                        "points": api.points, "goals": api.goals, "assists": api.assists})], ignore_index=True)[pcf.TOTAL_COLUMNS]
     hist = pcf.add_features(rebuilt.rename(columns={"canonical_season": "season"}), o, prior, pcf.league_rates(prior))
     hist = hist.merge(o[KEYS + ["goals", "assists"]], on=KEYS, how="left", validate="one_to_one")
@@ -161,17 +167,17 @@ def frames_pre2023() -> tuple[pd.DataFrame, pd.DataFrame]:
     return out
 
 
-def pre2023_events() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+def pre2023_events(seasons: list[int] = PRE_SEASONS) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     """Attempts, faceoffs and shifts 2016-17..2022-23 from the raw backfill, parsed as ``research_nhl_sog_pbp_inputs.load``."""
     import gzip
     import json
     from backend.nhl.scripts import research_nhl_points_onice_xg as ox
-    cache = OUT / "events_pre2023.pkl"
+    cache = OUT / f"events_pre2023{_tag(seasons)}.pkl"
     if cache.is_file():
         return pd.read_pickle(cache)
     raw = PRE_LOGS.parent / "raw"
     att, fo, shifts = [], [], []
-    for season in PRE_SEASONS:
+    for season in seasons:
         for d in sorted((raw / f"season={season}").glob("game=*")):
             a, f = pbp.parse(json.load(gzip.open(d / "pbp.json.gz", "rt")))
             att.extend(a); fo.extend(f)
@@ -182,19 +188,19 @@ def pre2023_events() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     return out
 
 
-def mrl_inputs_pre2023(pm: pd.DataFrame) -> pd.DataFrame:
+def mrl_inputs_pre2023(pm: pd.DataFrame, seasons: list[int] = PRE_SEASONS) -> pd.DataFrame:
     """MRL for 2016-17..2022-23: the SOG research frame built from the backfill logs and events (the same code as
     ``mrl_inputs``, with ``research.pull`` and ``pbp.load`` pointed at the older seasons for this call only)."""
     from backend.nhl.scripts import research_nhl_sog_hgb_count_model as research
-    cache = OUT / "mrl_pre2023.pkl"
+    cache = OUT / f"mrl_pre2023{_tag(seasons)}.pkl"
     if cache.is_file():
         return pd.read_pickle(cache)
-    L = pre2023_logs()
+    L = pre2023_logs(seasons)
     logs = L.rename(columns={"canonical_season": "season"}).assign(game_type="02", game_date=lambda d: pd.to_datetime(d.game_date))
     logs = logs[["player_id", "game_id", "game_date", "season", "game_type", "is_home", "home_team_id", "away_team_id",
                  "shots_on_goal", "toi_minutes", "pp_toi_minutes", "shot_attempts"]]
     pos = L.drop_duplicates("player_id").assign(group=lambda d: np.where(d.position.eq("D"), "D", "F"))[["player_id", "group"]]
-    events = pre2023_events()
+    events = pre2023_events(seasons)
     pull, load = research.pull, pbp.load
     research.pull, pbp.load = (lambda: (logs, pos)), (lambda: events)
     try:
@@ -541,6 +547,73 @@ def main_tune(f: pd.DataFrame) -> int:
     return 0
 
 
+def main_p2108(f: pd.DataFrame) -> int:
+    """P2.108: 2020-21 back in (WITH2021) and 2016-17 trainable (FROM2016), one older frame built from 2015-16 onward.
+    2023-24 is the backfill build (operator 2026-12-03; the database build lacks MEM_ROLE/LINEUP there); 2024-25 on from the database."""
+    seasons = [2015] + PRE_SEASONS + [2023]
+    old, pm_old = frames_pre2023(seasons)
+    old = old.merge(mrl_inputs_pre2023(pm_old, seasons), on=KEYS, how="left")
+    old = old[old.season.ge(2016)]
+    old["date"] = pd.to_datetime(old.slate_date).dt.strftime("%Y-%m-%d")
+    f = pd.concat([old, f[f.season.ge(2024)][old.columns.intersection(f.columns)]], ignore_index=True)
+    print("rows by season", f.season.value_counts().sort_index().to_dict(), flush=True)
+    print("MEM_ROLE/LINEUP missing by season", f.groupby("season").sog60_hl30.apply(lambda v: round(float(v.isna().mean()), 3)).to_dict(), flush=True)
+    cols = ARMS["PROD_MRL"]
+    windows = (("2024-25 fwd", 2023, f.season.eq(2024)),
+               ("2025-10..12", 2024, f.season.eq(2025) & f.date.lt("2026-01-01")),
+               ("2026-01..04", 2024, f.season.eq(2025) & f.date.ge("2026-01-01")),
+               ("2026-10..", 2025, f.season.eq(2026)))
+    out = []
+    for window, last, test in windows:
+        b = f[test].copy()
+        trains = {"BASE": f.season.between(2023, last),
+                  "LONG_NOCOVID": f.season.between(2017, last) & ~f.season.isin([2019, 2020]),
+                  "WITH2021": f.season.between(2017, last) & ~f.season.eq(2019),
+                  "FROM2016": f.season.between(2016, last) & ~f.season.isin([2019, 2020]),
+                  "FROM2016_WITH2021": f.season.between(2016, last) & ~f.season.eq(2019)}
+        for arm, tr in trains.items():
+            m = {k: ga.fit_count(f[tr], cols, k) for k in ("goals", "assists")}
+            b[f"{arm}_g"], b[f"{arm}_a"] = ga.predict_count(m["goals"], b), ga.predict_count(m["assists"], b)
+            b[arm] = b[f"{arm}_g"] + b[f"{arm}_a"]
+        out.append(b.assign(window=window))
+        print(window, "done", flush=True)
+    arms = list(trains)
+    keep = ["window", "date", "game_id", "player_id", "realized_points", "goals", "assists", *arms, *[f"{a}_{c}" for a in arms for c in "ga"]]
+    pd.concat(out)[keep].to_pickle(OUT / "predictions_p2_108.pkl")
+    return 0
+
+
+def main_fold2023(f: pd.DataFrame) -> int:
+    """P2.107 follow-up: 2023-24 built from the backfill against the database-built 2023-24 rows, and the 2023 selection
+    fold (fit 2017-18, 2018-19, 2021-22, 2022-23; hold out 2023-24) scored on each version."""
+    old, pm_old = frames_pre2023()
+    old = old.merge(mrl_inputs_pre2023(pm_old), on=KEYS, how="left")
+    seasons = PRE_SEASONS + [2023]
+    new, pm_new = frames_pre2023(seasons)
+    new = new.merge(mrl_inputs_pre2023(pm_new, seasons), on=KEYS, how="left")
+    cols = ARMS["PROD_MRL"]
+    hb = new[new.season.eq(2023)].reset_index(drop=True)
+    hd = f[f.season.eq(2023)][old.columns.intersection(f.columns)].reset_index(drop=True)
+    m = hd.merge(hb, on=KEYS, suffixes=("_d", "_b"))
+    print(f"2023-24 rows: database {len(hd)}, backfill {len(hb)}, both {len(m)}", flush=True)
+    rows = []
+    for c in cols + ["goals", "assists"]:
+        a, b = pd.to_numeric(m[f"{c}_d"], errors="coerce"), pd.to_numeric(m[f"{c}_b"], errors="coerce")
+        both = a.notna() & b.notna()
+        rows.append((c, round(float(a.mean()), 4), round(float(b.mean()), 4), round(float(a.isna().mean()), 3),
+                     round(float(b.isna().mean()), 3), round(float(((a - b).abs() <= 1e-6)[both].mean()), 3),
+                     round(float(np.corrcoef(a[both], b[both])[0, 1]), 4) if both.sum() > 2 else np.nan))
+    t = pd.DataFrame(rows, columns=["input", "mean_db", "mean_backfill", "missing_db", "missing_backfill", "equal", "corr"])
+    print(t.to_string(index=False), flush=True)
+    train = old[old.season.isin([2017, 2018, 2021, 2022])]
+    for name, hold in (("database 2023-24", hd.merge(hb[KEYS], on=KEYS)), ("backfill 2023-24", hb.merge(hd[KEYS], on=KEYS))):
+        for tgt in ("goals", "assists"):
+            kw, table = select(train, hold, cols, tgt)
+            print(f"fold held out {name} {tgt}:", [(n, r, round(d, 3)) for n, r, d in table], flush=True)
+    t.to_csv(OUT / "fold2023_inputs.csv", index=False)
+    return 0
+
+
 def WINDOWS(f: pd.DataFrame):
     return (("2025-10..12", f.season.isin([2023, 2024]), f.season.eq(2025) & f.date.lt("2026-01-01")),
             ("2026-01..04", f.season.isin([2023, 2024]), f.season.eq(2025) & f.date.ge("2026-01-01")),
@@ -554,6 +627,10 @@ def main() -> int:
     f = f.merge(mer.positions(), on="player_id", how="left")   # position for P2.99 segments (not a model input)
     f["is_defense"] = f.is_defense.fillna(0).astype(int)
     f["date"] = pd.to_datetime(f.slate_date).dt.strftime("%Y-%m-%d")
+    if "--p2108" in sys.argv:
+        return main_p2108(f)
+    if "--fold2023" in sys.argv:
+        return main_fold2023(f)
     if "--tune" in sys.argv:
         return main_tune(f)
     if "--long" in sys.argv:

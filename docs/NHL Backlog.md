@@ -3594,6 +3594,14 @@ one older season like today (shots down, conversion up); LONG_NOCOVID leaves it 
 - If the P2.107 follow-up (2023-24 rebuilt from the backfill) shows the database and backfill 2023-24 inputs disagree, that is
   reported first and the arms above are not run until the operator decides which 2023-24 to train on. Nothing changes in production
   or the shadows without the operator.
+- 2023-24 check, 2026-12-03 (`--fold2023`, `fold2023_inputs.csv`): the database-built 2023-24 rows (`frames()` + `mrl_inputs`) have
+  every MEM_ROLE and LINEUP input missing (100%; 2024-25 on under 7%), because the SOG lineup frame has no 2023-24 events; the trees
+  see them as zero. Points memory (pts60_hl*, lm_pts60) starts without prior-season history there (correlation 0.80-0.90 with the
+  backfill build). The 14 production inputs agree (correlation 0.99+), and 47,221 rows match one to one. The P2.107 2023 selection
+  fold held out on the backfill build: every setting within 0.5 x1000 (goals 435.0-435.6, assists 602.3-602.6), so the 23-round
+  stop came from the database rows. Every PROD_MRL fit that includes 2023-24 (P2.96-P2.107 BASE and long arms) trained on those
+  zeros. Operator 2026-12-03: "Yes, use backfill 2023": P2.108 builds 2015-16..2023-24 from the backfill and takes 2024-25 on from
+  the database; all arms, BASE included, use those rows.
 
 ### P2.107 Points: tune the long fit (research only, pre-registered 2026-12-03)
 
