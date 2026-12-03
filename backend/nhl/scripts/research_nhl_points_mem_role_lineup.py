@@ -587,8 +587,9 @@ def league_std(rows: pd.DataFrame, prior_n: int = STD_PRIOR) -> pd.DataFrame:
     return pd.concat(out, ignore_index=True)
 
 
-def main_window(f: pd.DataFrame) -> int:
-    """P2.111: choose the league-scale window on 2018-19..2023-24 (static fits), grade on 2024-25..2026-27."""
+def main_window(f: pd.DataFrame, drop_months: tuple[int, ...] = (), tag: str = "p2_111") -> int:
+    """P2.111: choose the league-scale window on 2018-19..2023-24 (static fits), grade on 2024-25..2026-27.
+    P2.112: the same with ``drop_months`` removed from every season (training, league rate, selection, grading)."""
     import json
     from backend.nhl.scripts.research_nhl_sog_weekly_refit import weeks
     seasons = [2015] + PRE_SEASONS + [2023]
@@ -597,6 +598,9 @@ def main_window(f: pd.DataFrame) -> int:
     old["date"] = pd.to_datetime(old.slate_date).dt.strftime("%Y-%m-%d")
     f = pd.concat([old, f[f.season.ge(2024)][old.columns.intersection(f.columns)]], ignore_index=True)
     f = f[f.season.lt(2026) | f.date.le(LAST_2026)]
+    if drop_months:
+        f = f[~pd.to_datetime(f.date).dt.month.isin(drop_months)]
+        print("rows by season after dropping months", drop_months, f.season.value_counts().sort_index().to_dict(), flush=True)
     names = [*LG_WINDOWS, "STD"]
     for name in names:
         r = league_std(f) if name == "STD" else league_rolling(f, LG_WINDOWS[name])
@@ -648,8 +652,8 @@ def main_window(f: pd.DataFrame) -> int:
     arms = ["STATIC_LONG", *[f"STATIC_LG_{w}" for w in names], "WEEKLY_LONG", "WEEKLY_LONG_LG"]
     keep = ["window", "week", "date", "game_id", "player_id", "realized_points", "goals", "assists", *arms,
             *[f"{a}_{c}" for a in arms for c in "ga"]]
-    pd.concat(out)[keep].to_pickle(OUT / "predictions_p2_111.pkl")
-    (OUT / "p2_111_selection.json").write_text(json.dumps({"chosen": chosen, "total_log_loss": total}, indent=1))
+    pd.concat(out)[keep].to_pickle(OUT / f"predictions_{tag}.pkl")
+    (OUT / f"{tag}_selection.json").write_text(json.dumps({"chosen": chosen, "total_log_loss": total}, indent=1))
     return 0
 
 
@@ -812,6 +816,8 @@ def main() -> int:
     f = f.merge(mer.positions(), on="player_id", how="left")   # position for P2.99 segments (not a model input)
     f["is_defense"] = f.is_defense.fillna(0).astype(int)
     f["date"] = pd.to_datetime(f.slate_date).dt.strftime("%Y-%m-%d")
+    if "--no-oct-apr" in sys.argv:   # P2.112
+        return main_window(f, drop_months=(9, 10, 4, 5), tag="p2_112")
     if "--window" in sys.argv:
         return main_window(f)
     if "--lg" in sys.argv:

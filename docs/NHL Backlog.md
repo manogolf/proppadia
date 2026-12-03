@@ -3592,6 +3592,15 @@ against the NHL's season totals (0.4686 vs 0.4685). Extends `main_window` in `re
   chosen-window arm beats WEEKLY_LONG_X in each graded season with no month over-shooting actual by more than WEEKLY_LONG_X's.
   Then level by month, log loss against the market and the full EV band grid for November 2026, all books and the four (October
   is outside the test by design). Operator approval before any shadow.
+- Result 2026-12-03: FAILED on both parts. Removing the season's ends makes the model worse: WEEKLY_LONG_X minus WEEKLY_LONG (all
+  months) +0.20 (0.22) / +0.25 (0.20) / +0.81 (0.40) x1000 in 2024-25 / 2025-26 / Nov 2026. Selection on 2018-23 again finds every
+  window worse than plain in total (W7 +0.92, W30 +0.73, W100 +0.99, STD +0.80; better only in 2020-21 and 2021-22); W30 chosen.
+  WEEKLY_LONG_LG_X minus WEEKLY_LONG_X -0.06 (0.20) / +0.01 (0.23) / -0.49 (0.61): not better in each season, and February 2026
+  over-shoots more (0.483 vs actual 0.466; X 0.455). Nov 2026 level: actual 0.469, all-months weekly 0.447, X 0.444, LG 0.461.
+  Market gap at 0.5 (Nov 2026, n 3,862): all-months weekly +4.9, X +5.5, LG +5.0. EV 0+ ROI Nov 2026, all books: all-months -1.5,
+  X -1.7, LG -1.3 (SE about 2); four books -3.4 / -2.9 / -2.2. Differences within SE. Full grid `tmp/pts_p2112_grade.log`;
+  predictions `artifacts/analysis/nhl/points_mem_role_lineup_2026-12-02/predictions_p2_112.pkl`. WEEKLY_LONG on all months
+  (P2.109) stays the best Points candidate.
 
 ### P2.111 Points: which window for the league scale (research only, pre-registered 2026-12-03)
 
