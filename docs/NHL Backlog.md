@@ -3574,6 +3574,30 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     SOG 2.5 Under for players with 1-50 last-season games from 12-02; (b) removal rule for their 2.5 Overs, tested on the same new slates. Review 12-31.
   - Operator 2026-12-01 "Yes, track it": both rules pre-registered as P2.76.
 
+### P2.110 Points: scale by the league's rolling scoring rate (research only, pre-registered 2026-12-03)
+
+Operator 2026-12-03: "one player compared to another is league scoring. is there a solution that uses rolling stats?" then "test it".
+P2.101 (league level as an input) failed because trees cannot go past the training range; P2.104's GLM offset learned its own
+(wrong-signed) coefficient; P2.102/P2.46 made inputs relative, not the target. Here the league's rolling rate enters the model's
+structure with a fixed one-for-one scale. It does the work of a level step (P2.46 REL_LEVEL), learned inside training rather than
+added after; recorded as such. Extends `research_nhl_points_mem_role_lineup.py` (reuses `fit_weighted` from P2.101 and P2.109's weekly
+scheme).
+
+- League rolling rate per date d, separately for goals and assists: league goals (assists) per played player-game over the most recent
+  12,000 player-games before d (about 30 days of games; it carries over from the end of last season in the first weeks). Fixed in
+  advance.
+- LG arms: Poisson HGB, production settings, PROD_MRL inputs, fitted on target / rate with sample weight = rate (the Poisson
+  equivalent of a log-rate offset); prediction = model output x the rate on the slate date. Goals and assists apart.
+- Arms: STATIC_LONG and WEEKLY_LONG (P2.109 recipes, 2016-17 on) and the same two with the rolling scale (STATIC_LONG_LG,
+  WEEKLY_LONG_LG). Test seasons 2024-25 (the lower-scoring season, where the scale must follow scoring down), 2025-26, and 2026-27 to
+  11-30; weekly as P2.109, static fit once per season on the seasons before it.
+- Success (stated before running): WEEKLY_LONG_LG beats WEEKLY_LONG on Poisson log loss of points in all three seasons (lean), by
+  more than 2 SE in 2026-27 or 2025-26; and in 2024-25 its expected points per game do not over-shoot actual by more than WEEKLY_LONG's
+  in any month. Then expected vs actual by month (does November 2026 reach 0.469), log loss against the market at 0.5, 1.5 and 2.5,
+  and the full EV band grid (negative bands included), October and November 2026, all books and the four.
+- A pass would still need operator approval before any shadow, as a level-steering structure. Nothing changes in production or the
+  shadows.
+
 ### P2.109 Points: the current season in training (research only, pre-registered 2026-12-03)
 
 Operator 2026-12-03: "yes, Pre-register a Points test with the current season in training." P2.103: the trees cannot predict above
