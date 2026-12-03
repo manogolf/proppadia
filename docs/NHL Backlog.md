@@ -3602,6 +3602,27 @@ shooting % rose 9.0 to 11.1 from 2016-17 to 2025-26). Backfill before any model 
 - Then a separate pre-registered study (P2.106): PROD_MRL trained on 2016-17..2024-25 against 2023-24..2024-25, the same test
   windows, P2.101-P2.104 grading. COVID seasons (2019-20 cut short, 2020-21 56 games in empty arenas) are kept and flagged, with an
   arm that leaves them out.
+- Status 2026-12-02 (operator: "Yes, start it"): steps 1-3 DONE, PARITY PASS; step 4 open.
+  - Raw: 8,346 games 2016-17..2022-23 plus 1,312 for 2023-24 (parity), boxscore + play-by-play + shift charts, 307 MB, in
+    `artifacts/analysis/nhl/points_pre2023_backfill_2026-12-02/raw/` (2019-20: 1,082 played, 189 never played). Fetch:
+    `backend/nhl/scripts/backfill_nhl_points_pre2023_raw.py`.
+  - PP TOI source changed from the plan. The shift-chart reconstruction failed parity (2023-24: 75% of games reconcile, 80% of rows
+    within 0.25 min; it is the method P2.45 found under-credits the top unit). PP TOI now comes from the source of record, the
+    stats API `skater/timeonice` `ppTimeOnIce` (plus ev and sh time), fetched per date: 1,359 dates. That API returns at most
+    100 rows per request whatever `limit` says, and pages are unstable without a sort; the fetch now pages with a fixed sort.
+    Checked: 0 duplicate and 0 missing rows against each date's total. The shift reconstruction is kept as
+    `pp_toi_shift_minutes` for reference.
+  - Logs: `.../logs/season=YYYY.pkl` (shape of `skater_game_logs_raw`, plus position and ev/sh time). Builder:
+    `backend/nhl/scripts/build_nhl_points_pre2023_logs.py`.
+  - Parity, 2023-24 built from raw vs database (goals and assists vs the official outcomes, since the database holds none for
+    2023-24), 47,084 player-games: goals 99.97%, assists 99.82%, SOG 99.95% exact; TOI 100% within 0.1 min; PP TOI 100% within
+    0.25 min (means 1.3794 both). 137 boxscore player-games have no database row. Shot attempts 95.3% exact; the built count is
+    2.5% higher (3.38 vs 3.30), a definition difference to settle before `attempts_d10_per60` is built for older seasons.
+  - League totals from the built logs match the NHL team summaries: goals per team-game 2.73 / 2.93 / 2.98 / 2.98 / 2.90 /
+    3.11 / 3.14, shooting % 9.02 / 9.17 / 9.48 / 9.49 / 9.67 / 9.82 / 10.06 (2016-17..2022-23). Points per skater-game 0.405 /
+    0.437 / 0.444 / 0.442 / 0.432 / 0.465 / 0.469; PP minutes 1.32-1.40.
+  - Open: step 4 (Points frame loaders for these seasons: production inputs and P2.96 MRL inputs from these logs, play-by-play and
+    shifts; the attempts definition), then P2.106.
 
 ### P2.104 Points: conversion-aware inputs (research only, pre-registered 2026-12-02)
 
