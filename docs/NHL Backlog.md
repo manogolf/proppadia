@@ -3595,6 +3595,16 @@ SOG). P2.101 weighted past seasons by recency and failed; that had no current-se
   0.469), and whether the gap shrinks as a season goes on. Then log loss against the market at 0.5, 1.5 and 2.5, and the full EV band
   grid (negative bands included), October and November 2026, all books and the four. WEEKLY_BASE is read the same way against BASE.
 - Nothing changes in production or the shadows without the operator; a refitting shadow would need its own approval.
+- Result 2026-12-03: the log-loss bar is MET; the level does NOT move. Weekly fits: 34 weeks of 2025-26 and 9 of 2026-27 (to 11-30;
+  15,443 current-season rows by the last week, against about 440,000 older ones). Log loss x1000, SE by slate (2025-26 | 2026-27):
+  WEEKLY_LONG minus STATIC_LONG -0.41 (0.13) | -0.21 (0.18); WEEKLY_BASE minus BASE -0.73 (0.30) | -0.32 (0.29); WEEKLY_LONG minus
+  BASE -1.23 (0.33) | -1.72 (0.52); STATIC_LONG minus BASE -0.82 (0.32) | -1.50 (0.54). Level, expected vs actual: November 2026
+  WEEKLY_LONG 0.447, STATIC_LONG 0.446, BASE 0.443, actual 0.469; in 2025-26 the weekly gain grows a little through the season
+  (January 0.449 vs 0.446, February 0.457 vs 0.453, actual 0.474 / 0.466). Market gap: 0.5 BASE +6.9, STATIC_LONG +5.6, WEEKLY_BASE
+  +6.3, WEEKLY_LONG +5.1; 1.5 +3.2 / +2.1 / +2.7 / +1.7; 2.5 +5.7 / +4.9 / +5.3 / +3.2. EV 0+ ROI Oct+Nov 2026: all books -2.9 (1.3) /
+  -2.4 / -2.2 / -1.9 (1.4); four books -3.8 / -3.3 / -3.0 / -3.3. Full grid `tmp/pts_p2109_grade.log`; predictions
+  `predictions_p2_109.pkl`. Reading: this season's games improve the shape (WEEKLY_LONG is the closest Points model to the market yet)
+  but are too few rows to lift the trees' level; the level gap is not closed by any training-data route tried (P2.100-P2.109).
 
 ### P2.108 Points: 2020-21 back in, and 2016-17 as a training season (research only, pre-registered 2026-12-03)
 

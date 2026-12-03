@@ -547,6 +547,43 @@ def main_tune(f: pd.DataFrame) -> int:
     return 0
 
 
+def main_weekly(f: pd.DataFrame) -> int:
+    """P2.109: the current season in training. Each test week (Monday to Sunday) predicted by a fit on every game before that
+    Monday (P2.83's scheme, ``research_nhl_sog_weekly_refit.weeks``); static comparators fit once per season as P2.108."""
+    from backend.nhl.scripts.research_nhl_sog_weekly_refit import weeks
+    seasons = [2015] + PRE_SEASONS + [2023]
+    old, pm_old = frames_pre2023(seasons)
+    old = old.merge(mrl_inputs_pre2023(pm_old, seasons), on=KEYS, how="left")
+    old = old[old.season.ge(2016)]
+    old["date"] = pd.to_datetime(old.slate_date).dt.strftime("%Y-%m-%d")
+    f = pd.concat([old, f[f.season.ge(2024)][old.columns.intersection(f.columns)]], ignore_index=True)
+    f = f[f.season.lt(2026) | f.date.le(LAST_2026)]
+    cols = ARMS["PROD_MRL"]
+    d = pd.to_datetime(f.date)
+    fit2 = lambda a: {k: ga.fit_count(a, cols, k) for k in ("goals", "assists")}  # noqa: E731
+    out = []
+    for season, label in ((2025, "2025-26"), (2026, "2026-27")):
+        test = f.season.eq(season)
+        static = {"STATIC_LONG": fit2(f[f.season.between(2016, season - 1)]), "BASE": fit2(f[f.season.between(2023, season - 1)])}
+        for mon in weeks(d[test].dt.normalize()):
+            b = f[test & d.ge(mon) & d.lt(mon + pd.Timedelta(days=7))].copy()
+            if b.empty:
+                continue
+            models = {**static, "WEEKLY_LONG": fit2(f[f.season.ge(2016) & d.lt(mon)]),
+                      "WEEKLY_BASE": fit2(f[f.season.ge(2023) & d.lt(mon)])}
+            for arm, m in models.items():
+                b[f"{arm}_g"], b[f"{arm}_a"] = ga.predict_count(m["goals"], b), ga.predict_count(m["assists"], b)
+                b[arm] = b[f"{arm}_g"] + b[f"{arm}_a"]
+            out.append(b.assign(window=label, week=mon.strftime("%Y-%m-%d"),
+                                current_rows=int((f.season.eq(season) & d.lt(mon)).sum())))
+            print(label, mon.date(), "test", len(b), "current-season training rows", out[-1].current_rows.iloc[0], flush=True)
+    arms = ["BASE", "STATIC_LONG", "WEEKLY_BASE", "WEEKLY_LONG"]
+    keep = ["window", "week", "current_rows", "date", "game_id", "player_id", "realized_points", "goals", "assists", *arms,
+            *[f"{a}_{c}" for a in arms for c in "ga"]]
+    pd.concat(out)[keep].to_pickle(OUT / "predictions_p2_109.pkl")
+    return 0
+
+
 def main_p2108(f: pd.DataFrame) -> int:
     """P2.108: 2020-21 back in (WITH2021) and 2016-17 trainable (FROM2016), one older frame built from 2015-16 onward.
     2023-24 is the backfill build (operator 2026-12-03; the database build lacks MEM_ROLE/LINEUP there); 2024-25 on from the database."""
@@ -627,6 +664,8 @@ def main() -> int:
     f = f.merge(mer.positions(), on="player_id", how="left")   # position for P2.99 segments (not a model input)
     f["is_defense"] = f.is_defense.fillna(0).astype(int)
     f["date"] = pd.to_datetime(f.slate_date).dt.strftime("%Y-%m-%d")
+    if "--weekly" in sys.argv:
+        return main_weekly(f)
     if "--p2108" in sys.argv:
         return main_p2108(f)
     if "--fold2023" in sys.argv:
