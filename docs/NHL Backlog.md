@@ -3574,6 +3574,29 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     SOG 2.5 Under for players with 1-50 last-season games from 12-02; (b) removal rule for their 2.5 Overs, tested on the same new slates. Review 12-31.
   - Operator 2026-12-01 "Yes, track it": both rules pre-registered as P2.76.
 
+### P2.107 Points: tune the long fit (research only, pre-registered 2026-12-03)
+
+Operator 2026-12-03: "Yes, pre-register it." P2.106: LONG_NOCOVID (fit from 2017-18 without 2019-20 and 2020-21) leans better than
+BASE in all four windows (-2.21 / -0.93 / -1.86 / -0.78 x1000), short of 2 SE in October-December 2025. It trained on about 3.5 times
+the rows with production's settings (Poisson loss, 100 rounds, 15 leaves, l2 1.0, default learning rate 0.1, no early stopping).
+Searched first: P2.46 (2026-11-16) tried more capacity on two seasons. 300 rounds, or 300 with 31 leaves, were worse everywhere
+(holdout +0.6 and more), so on little data more capacity overfits; it was never tried on the long fit. The architecture bake-off
+(`build_nhl_points_architecture_bakeoff.py`) used production settings only. Extends `research_nhl_points_mem_role_lineup.py`.
+
+- Selection uses training data only, per test window, separately for goals and assists. Fit on the training seasons except the
+  last one, score Poisson deviance on the last training season, pick the best setting and round count (up to 1,000, the best
+  round on that held-out season), then refit on all training seasons with that setting and round count.
+- Settings, fixed in advance: learning rate 0.05; leaves 15 or 31; minimum rows per leaf 20 (default) or 200; l2 1.0. That is
+  four settings, each with its best round count. Production's (0.1, 15 leaves, 100 rounds) is scored on the same held-out season
+  as a reference.
+- Arms, LONG_NOCOVID rows and P2.96 inputs: LONG_NOCOVID (production settings, as P2.106), TUNED (the selected setting), and BASE
+  for reference. Same four windows and grading as P2.106; the chosen setting and round count are printed per window.
+- Success (stated before running): TUNED beats LONG_NOCOVID on Poisson log loss of points in all four windows (lean), and beats BASE
+  by more than 2 SE in both 2025-26 windows and is not worse in 2026 (P2.106's bar). Then expected vs actual by month, the market gap
+  at 0.5, 1.5 and 2.5, and the full EV band grid (negative bands included), October and November 2026, all books and the four.
+  Expected: tuning changes shape, not level. The 2026-27 level gap (P2.103) and the 2024-25 over-shoot are not tuning problems
+  and are reported, not counted against TUNED. Nothing changes in production or the shadows without the operator.
+
 ### P2.106 Points: train on 2017-18 onward (research only, pre-registered 2026-12-03)
 
 Operator 2026-12-03: "Yes, go ahead" (loaders and pre-registration after the P2.105 backfill). P2.101-P2.104: two or three training
