@@ -3596,6 +3596,18 @@ Extends `research_nhl_points_mem_role_lineup.py` (same frames, windows, P2.96 in
   November 2026, all books and the four. A consistent direction short of 2 SE is a lean. Known limit: LVL varies only a little
   across three training seasons, so the trees may barely use it; RECENT does not depend on that. Nothing changes in production or
   the shadows without the operator.
+- Result 2026-12-02: FAILED; no arm helps and none fixes the level. Log loss minus PROD_MRL x1000 (2025-10..12 | 2026-01..04 |
+  2026-10..): LVL +0.42 (0.26) | +0.22 (0.31) | +0.04 (0.31); RECENT +1.03 (0.34) | +0.88 (0.37) | +0.00 (0.42); LVL_RECENT +1.18
+  (0.35) | +0.17 (0.38) | +0.14 (0.46). Expected assists stay low in every month (November 2026: actual 0.296, PROD_MRL 0.283, LVL
+  0.284, RECENT 0.285, LVL_RECENT 0.283). Against the market at 0.5: PROD_MRL +5.8, LVL +6.1, RECENT +5.2, LVL_RECENT +5.3. EV 0+ ROI
+  Oct+Nov, all books: -2.4, -2.8, -2.9, -3.4; four books -3.9, -4.3, -2.8, -3.5. Full band grid printed by
+  `tmp/roi/pts_level_grade.py`; predictions `predictions_p2_101.pkl`.
+  League level moved little (assists per skater-game 2023-24 0.2866, 2024-25 0.2818, 2025-26 0.2892, 2026-27 0.2945), less than the
+  miss. Check after the run: fitted on 2023-24 + 2024-25, the model matches its training mean exactly in sample (assists 0.2839 vs
+  0.2839, goals 0.1694 vs 0.1694) but predicts 0.2792 assists and 0.1653 goals for 2025-26 against 0.2891 and 0.1712 actual. The
+  predictions fall below the training mean on a season the league scored more in, so the inputs read lower out of sample than in
+  training (input drift), not a scoring-level change. Next diagnostic: which inputs differ between training and test rows and push
+  the out-of-sample prediction down.
 
 ### P2.100 Points: let the model handle missing inputs instead of reading them as zero (research only, pre-registered 2026-12-02)
 

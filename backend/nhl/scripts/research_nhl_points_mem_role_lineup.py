@@ -9,7 +9,8 @@ LAST_2026) by the same path with official outcomes from the reconciliation packa
 2024-25, test 2025-10..12 and 2026-01..04; fit 2023-24..2025-26, test 2026-10..LAST_2026. Writes
 ``artifacts/analysis/nhl/points_mem_role_lineup_2026-12-02/predictions.pkl``.
 
-    ./bin/python backend/nhl/scripts/research_nhl_points_mem_role_lineup.py
+    ./bin/python backend/nhl/scripts/research_nhl_points_mem_role_lineup.py            # P2.96 / P2.99 / P2.100
+    ./bin/python backend/nhl/scripts/research_nhl_points_mem_role_lineup.py --level    # P2.101 scoring level
 """
 from __future__ import annotations
 
@@ -40,6 +41,11 @@ LAST_2026 = pbp.LAST_2026_PBP
 ARMS = {"PROD": list(freeze.FEATURES), "PROD_MRL": list(freeze.FEATURES) + MRL}
 # P2.100: the same inputs with missing values left missing (the production recipe reads them as 0)
 NA_ARMS = {"PROD_NA": ARMS["PROD"], "PROD_MRL_NA": ARMS["PROD_MRL"]}
+# P2.101: scoring level. LVL inputs from the 400 league games before the slate; RECENT weights 0.5 per season back.
+LVL = ["lg_goals_pg", "lg_assists_pg"]
+LVL_GAMES, SEASON_DECAY = 400, 0.5
+LEVEL_ARMS = {"PROD_MRL": (ARMS["PROD_MRL"], False), "LVL": (ARMS["PROD_MRL"] + LVL, False),
+              "RECENT": (ARMS["PROD_MRL"], True), "LVL_RECENT": (ARMS["PROD_MRL"] + LVL, True)}
 DIAG = ["is_defense", "mean_toi_last10", "mean_pp_toi_last10", "own_games", "current_season_games_prior", "goals", "assists"]
 
 
@@ -119,6 +125,62 @@ def predict_na(m: dict, frame: pd.DataFrame) -> np.ndarray:
     return np.maximum(m["model"].predict(m["scaler"].transform(x_na(frame, m["features"]))), 1e-8)
 
 
+def league_level(pm: pd.DataFrame, dates: pd.Series) -> pd.DataFrame:
+    """League goals and assists per skater-game over the LVL_GAMES games strictly before each date
+    (the per-game definition of ``points_component_features.league_rates``)."""
+    g = pm.assign(n=1).groupby("game_id").agg(game_date=("game_date", "first"), goals=("goals", "sum"),
+                                                assists=("assists", "sum"), n=("n", "sum"))
+    g = g.assign(game_date=pd.to_datetime(g.game_date)).sort_values(["game_date"]).reset_index()
+    cs = g[["goals", "assists", "n"]].cumsum().to_numpy()
+    cs = np.vstack([np.zeros(3), cs])
+    d = pd.to_datetime(pd.Series(sorted(dates.unique())))
+    hi = np.searchsorted(g.game_date.to_numpy(), d.to_numpy(), side="left")
+    lo = np.maximum(hi - LVL_GAMES, 0)
+    t = cs[hi] - cs[lo]
+    with np.errstate(all="ignore"):
+        return pd.DataFrame({"date": d.dt.strftime("%Y-%m-%d"), "lg_goals_pg": t[:, 0] / t[:, 2], "lg_assists_pg": t[:, 1] / t[:, 2]})
+
+
+def fit_weighted(train: pd.DataFrame, features: list[str], target: str, weight: np.ndarray | None) -> dict:
+    from sklearn.ensemble import HistGradientBoostingRegressor
+    from sklearn.preprocessing import StandardScaler
+    x = mer.x_matrix(train, features)
+    scaler = StandardScaler().fit(x)
+    model = HistGradientBoostingRegressor(**mer.HGB_KW).fit(scaler.transform(x), train[target].to_numpy(float), sample_weight=weight)
+    return {"feature_columns": features, "scaler": scaler, "model": model}
+
+
+def main_level(f: pd.DataFrame, pm: pd.DataFrame) -> int:
+    """P2.101: PROD_MRL against LVL, RECENT and LVL_RECENT."""
+    s = pm.assign(season=np.where(pd.to_datetime(pm.game_date).dt.month >= 9, pd.to_datetime(pm.game_date).dt.year,
+                                  pd.to_datetime(pm.game_date).dt.year - 1))
+    s = s[s.game_id.astype(str).str[4:6].eq("02")]
+    lv = s.groupby("season").agg(goals=("goals", "mean"), assists=("assists", "mean"), n=("goals", "size"))
+    print("league per skater-game by season (rows with ice time):\n", lv.round(4).to_string(), flush=True)
+    f = f.merge(league_level(s, f.date), on="date", how="left")
+    out = []
+    for window, train, test in WINDOWS(f):
+        a, b = f[train], f[test].copy()
+        w = SEASON_DECAY ** (a.season.max() - a.season).to_numpy(float)
+        for arm, (cols, recent) in LEVEL_ARMS.items():
+            m = {t: fit_weighted(a, cols, t, w if recent else None) for t in ("goals", "assists")}
+            b[f"{arm}_g"], b[f"{arm}_a"] = ga.predict_count(m["goals"], b), ga.predict_count(m["assists"], b)
+            b[arm] = b[f"{arm}_g"] + b[f"{arm}_a"]
+        out.append(b.assign(window=window))
+        print(window, "train", len(a), "test", len(b), "LVL coverage", round(float(b.lg_goals_pg.notna().mean()), 3),
+              "test lg_assists_pg", round(float(b.lg_assists_pg.mean()), 4), "train", round(float(a.lg_assists_pg.mean()), 4), flush=True)
+    cols = ["window", "date", "game_id", "player_id", "realized_points", "goals", "assists", *LEVEL_ARMS,
+            *[f"{x}_{c}" for x in LEVEL_ARMS for c in "ga"], *LVL]
+    pd.concat(out)[cols].to_pickle(OUT / "predictions_p2_101.pkl")
+    return 0
+
+
+def WINDOWS(f: pd.DataFrame):
+    return (("2025-10..12", f.season.isin([2023, 2024]), f.season.eq(2025) & f.date.lt("2026-01-01")),
+            ("2026-01..04", f.season.isin([2023, 2024]), f.season.eq(2025) & f.date.ge("2026-01-01")),
+            ("2026-10..", f.season.isin([2023, 2024, 2025]), f.season.eq(2026)))
+
+
 def main() -> int:
     f, pm = frames()
     print("rows by season", f.season.value_counts().sort_index().to_dict(), flush=True)
@@ -126,6 +188,8 @@ def main() -> int:
     f = f.merge(mer.positions(), on="player_id", how="left")   # position for P2.99 segments (not a model input)
     f["is_defense"] = f.is_defense.fillna(0).astype(int)
     f["date"] = pd.to_datetime(f.slate_date).dt.strftime("%Y-%m-%d")
+    if "--level" in sys.argv:
+        return main_level(f, pm)
     out = []
     for window, train, test in (
             ("2025-10..12", f.season.isin([2023, 2024]), f.season.eq(2025) & f.date.lt("2026-01-01")),
