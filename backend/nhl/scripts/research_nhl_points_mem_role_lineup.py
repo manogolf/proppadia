@@ -550,17 +550,107 @@ def main_tune(f: pd.DataFrame) -> int:
 LG_WINDOW = 12000   # P2.110: player-games in the league's rolling rate (about 30 days of games), fixed in advance
 
 
-def league_rolling(rows: pd.DataFrame) -> pd.DataFrame:
-    """P2.110: league goals and assists per played player-game over the most recent LG_WINDOW player-games before each date
-    (whole game dates; carries over the season break)."""
+def league_rolling(rows: pd.DataFrame, window: int | None = None) -> pd.DataFrame:
+    """P2.110: league goals and assists per played player-game over the most recent ``window`` (default LG_WINDOW) player-games
+    before each date (whole game dates; carries over the season break)."""
+    window = LG_WINDOW if window is None else window
     day = rows.groupby("date").agg(n=("goals", "size"), g=("goals", "sum"), a=("assists", "sum")).sort_index()
     cn, cg, ca = (np.concatenate([[0], np.cumsum(day[c].to_numpy(float))]) for c in ("n", "g", "a"))
     out = []
     for i, d in enumerate(day.index):
-        j = max(int(np.searchsorted(cn, cn[i] - LG_WINDOW, side="right")) - 1, 0)
+        j = max(int(np.searchsorted(cn, cn[i] - window, side="right")) - 1, 0)
         n = cn[i] - cn[j]
         out.append((d, (cg[i] - cg[j]) / n if n else np.nan, (ca[i] - ca[j]) / n if n else np.nan))
     return pd.DataFrame(out, columns=["date", "lg_g_roll", "lg_a_roll"])
+
+
+LG_WINDOWS = {"W7": 2800, "W30": 12000, "W100": 40000}   # P2.111, fixed in advance; plus STD
+STD_PRIOR = 12000
+
+
+def league_std(rows: pd.DataFrame, prior_n: int = STD_PRIOR) -> pd.DataFrame:
+    """P2.111 STD: season to date, anchored on last season's full-season rate with weight ``prior_n`` player-games."""
+    day = rows.groupby(["season", "date"]).agg(n=("goals", "size"), g=("goals", "sum"), a=("assists", "sum")).sort_index()
+    full = day.groupby("season").sum()
+    out = []
+    for season, d in day.groupby(level="season"):
+        cn, cg, ca = (np.concatenate([[0], np.cumsum(d[c].to_numpy(float))])[:-1] for c in ("n", "g", "a"))
+        if season - 1 in full.index:
+            pr = full.loc[season - 1]
+            pg, pa, pn = pr.g / pr.n, pr.a / pr.n, prior_n
+        else:
+            pg = pa = 0.0; pn = 0
+        n = pn + cn
+        with np.errstate(invalid="ignore", divide="ignore"):
+            out.append(pd.DataFrame({"date": d.index.get_level_values("date"), "lg_g_roll": (pn * pg + cg) / n,
+                                     "lg_a_roll": (pn * pa + ca) / n}))
+    return pd.concat(out, ignore_index=True)
+
+
+def main_window(f: pd.DataFrame) -> int:
+    """P2.111: choose the league-scale window on 2018-19..2023-24 (static fits), grade on 2024-25..2026-27."""
+    import json
+    from backend.nhl.scripts.research_nhl_sog_weekly_refit import weeks
+    seasons = [2015] + PRE_SEASONS + [2023]
+    old, pm_old = frames_pre2023(seasons)
+    old = old.merge(mrl_inputs_pre2023(pm_old, seasons), on=KEYS, how="left")
+    old["date"] = pd.to_datetime(old.slate_date).dt.strftime("%Y-%m-%d")
+    f = pd.concat([old, f[f.season.ge(2024)][old.columns.intersection(f.columns)]], ignore_index=True)
+    f = f[f.season.lt(2026) | f.date.le(LAST_2026)]
+    names = [*LG_WINDOWS, "STD"]
+    for name in names:
+        r = league_std(f) if name == "STD" else league_rolling(f, LG_WINDOWS[name])
+        f = f.merge(r.rename(columns={"lg_g_roll": f"lg_g_{name}", "lg_a_roll": f"lg_a_{name}"}), on="date", how="left")
+    f = f[f.season.ge(2016)].reset_index(drop=True)
+    for name in names:
+        f[f"g_rel_{name}"], f[f"a_rel_{name}"] = f.goals / f[f"lg_g_{name}"], f.assists / f[f"lg_a_{name}"]
+    cols = ARMS["PROD_MRL"]
+    d = pd.to_datetime(f.date)
+    plain = lambda a: {k: ga.fit_count(a, cols, k) for k in ("goals", "assists")}  # noqa: E731
+    scaled = lambda a, w: {"goals": fit_weighted(a, cols, f"g_rel_{w}", a[f"lg_g_{w}"].to_numpy(float)),  # noqa: E731
+                           "assists": fit_weighted(a, cols, f"a_rel_{w}", a[f"lg_a_{w}"].to_numpy(float))}
+
+    def predict(m: dict, b: pd.DataFrame, w: str | None) -> tuple[np.ndarray, np.ndarray]:
+        g, a_ = ga.predict_count(m["goals"], b), ga.predict_count(m["assists"], b)
+        if w:
+            g, a_ = g * b[f"lg_g_{w}"].to_numpy(float), a_ * b[f"lg_a_{w}"].to_numpy(float)
+        return g, a_
+
+    ll = lambda p, y: p - y * np.log(np.clip(p, 1e-9, None))  # noqa: E731
+    sel = {k: [] for k in ["PLAIN", *names]}
+    for season in range(2018, 2024):
+        tr, b = f[f.season.between(2016, season - 1)], f[f.season.eq(season)]
+        y = b.realized_points.to_numpy(float)
+        for k in sel:
+            g, a_ = predict(plain(tr) if k == "PLAIN" else scaled(tr, k), b, None if k == "PLAIN" else k)
+            sel[k].append(float(ll(g + a_, y).sum()))
+        print("selection", season, {k: round(1000 * (v[-1] - sel["PLAIN"][-1]) / len(b), 2) for k, v in sel.items()}, flush=True)
+    total = {k: sum(v) for k, v in sel.items()}
+    chosen = min(names, key=lambda k: total[k])
+    print("selection total minus PLAIN x1000 per row:", {k: round(1000 * (total[k] - total["PLAIN"]) / sum(
+        int(f.season.eq(s_).sum()) for s_ in range(2018, 2024)), 3) for k in total}, "-> chosen", chosen, flush=True)
+    out = []
+    for season, label in ((2024, "2024-25"), (2025, "2025-26"), (2026, "2026-27")):
+        test = f.season.eq(season)
+        tr = f[f.season.between(2016, season - 1)]
+        static = {"STATIC_LONG": (plain(tr), None), **{f"STATIC_LG_{w}": (scaled(tr, w), w) for w in names}}
+        for mon in weeks(d[test].dt.normalize()):
+            b = f[test & d.ge(mon) & d.lt(mon + pd.Timedelta(days=7))].copy()
+            if b.empty:
+                continue
+            a = f[d.lt(mon)]
+            models = {**static, "WEEKLY_LONG": (plain(a), None), "WEEKLY_LONG_LG": (scaled(a, chosen), chosen)}
+            for arm, (m, w) in models.items():
+                g, a_ = predict(m, b, w)
+                b[f"{arm}_g"], b[f"{arm}_a"], b[arm] = g, a_, g + a_
+            out.append(b.assign(window=label, week=mon.strftime("%Y-%m-%d")))
+            print(label, mon.date(), "test", len(b), flush=True)
+    arms = ["STATIC_LONG", *[f"STATIC_LG_{w}" for w in names], "WEEKLY_LONG", "WEEKLY_LONG_LG"]
+    keep = ["window", "week", "date", "game_id", "player_id", "realized_points", "goals", "assists", *arms,
+            *[f"{a}_{c}" for a in arms for c in "ga"]]
+    pd.concat(out)[keep].to_pickle(OUT / "predictions_p2_111.pkl")
+    (OUT / "p2_111_selection.json").write_text(json.dumps({"chosen": chosen, "total_log_loss": total}, indent=1))
+    return 0
 
 
 def main_lg(f: pd.DataFrame) -> int:
@@ -722,6 +812,8 @@ def main() -> int:
     f = f.merge(mer.positions(), on="player_id", how="left")   # position for P2.99 segments (not a model input)
     f["is_defense"] = f.is_defense.fillna(0).astype(int)
     f["date"] = pd.to_datetime(f.slate_date).dt.strftime("%Y-%m-%d")
+    if "--window" in sys.argv:
+        return main_window(f)
     if "--lg" in sys.argv:
         return main_lg(f)
     if "--weekly" in sys.argv:

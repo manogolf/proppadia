@@ -3593,6 +3593,18 @@ apart; rate updated daily from games before the slate); only the window changes.
   2 SE in 2025-26 or 2026-27, and no 2024-25 month over-shoots actual by more than WEEKLY_LONG's. Then level by month, log loss
   against the market at 0.5, 1.5, 2.5, and the full EV band grid (negative bands included), October and November 2026, all books and
   the four. A pass still needs operator approval before any shadow (level-steering structure).
+- Result 2026-12-03: FAILED. Selection on older seasons: every window was worse than no scale, in five of six seasons (log loss
+  minus plain x1000 per row over 2018-19..2023-24: W7 +1.02, W30 +0.61, W100 +0.88, STD +0.77; only 2021-22 better). W30 was chosen
+  as the least bad, so the graded arm is P2.110's: WEEKLY_LONG_LG minus WEEKLY_LONG +0.53 (0.20) | -0.16 (0.21) | -0.16 (0.35)
+  (2024-25 | 2025-26 | 2026-27). Static windows minus STATIC_LONG: W7 +0.66 / +0.21 / +0.25; W30 +0.42 / -0.25 / -0.23; W100 +0.51 /
+  -0.40 (0.16) / -0.38; STD +0.44 / -0.21 / -0.10. Every window over-shoots October 2024 (0.498-0.506 vs 0.481) and November 2024
+  (0.451-0.471 vs 0.436). Level November 2026: W7 0.474, W30 0.465, W100 0.464, STD 0.463, plain 0.446, actual 0.469. Market gap at
+  0.5: plain weekly +5.1, W30/W100 static +4.9. EV 0+ ROI Oct+Nov 2026 all books: plain weekly -1.9 (1.4), W30 weekly -3.9, static
+  plain -2.4, W7 -3.0, W30 -3.0, W100 -2.9, STD -3.1; four books -3.3 to -4.5, none better than plain. Full grid
+  `tmp/pts_p2111_grade.log`; predictions `predictions_p2_111.pkl`, selection `p2_111_selection.json`. Reading: over nine seasons a
+  league scale on the player model hurts more often than it helps, at every window; it moves the average toward actual, but
+  league scoring's swings do not carry over to the next weeks, so scaling every player by them adds error. The level gap stays open;
+  no level-step route is supported by the data.
 
 ### P2.110 Points: scale by the league's rolling scoring rate (research only, pre-registered 2026-12-03)
 
