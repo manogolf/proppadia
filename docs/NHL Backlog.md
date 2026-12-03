@@ -3574,6 +3574,22 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     SOG 2.5 Under for players with 1-50 last-season games from 12-02; (b) removal rule for their 2.5 Overs, tested on the same new slates. Review 12-31.
   - Operator 2026-12-01 "Yes, track it": both rules pre-registered as P2.76.
 
+### P2.97 Points skip layers: market moves and players whose plays keep losing (research only, pre-registered 2026-12-02)
+
+Operator 2026-12-02: "Test the points skip layers next." The two SOG skip layers (P2.86/P2.90 market movement, P2.95 player record)
+applied to Points with the same definitions; neither was looked at for Points before, so October-November 2026 is unseen for Points.
+Scratch `tmp/roi/pts_skip.py`; data `tmp/roi/toward_p.pkl` / `toward_bands.pkl` (10-01..12-01), Points movement lines rebuilt with
+`tmp/roi/move.py`'s rule on the Points markets.
+
+- Plays: every Points line and side at the best 1 pm price where 2+ other books quote both sides, published model, EV 0+; all books
+  (primary) and the four. By month, line and side; SE by slate.
+- (A) Movement (P2.86 definition): market P(our side) at 1 pm minus the first two-sided capture that day, points. Rules: skip "moved
+  against 1+" (P2.86); keep only "moved toward 3+" (P2.90).
+- (B) Player record (P2.95): skip when the player has 5+ earlier EV 0+ Points plays this season with ROI below 0.
+- Success, each rule (stated before running): the skipped group loses more than the kept group in both October and November, all
+  books, and kept ROI is above all-play ROI in both months (for "toward 3+": the kept group beats the rest in both months). A
+  consistent direction short of 2 SE is reported as a lean. Points stays off the search list unless the operator decides otherwise.
+
 ### P2.96 Points: memory, role and lineup inputs (research only, pre-registered 2026-12-02)
 
 Operator 2026-12-02: "Memory, role, lineup" (first Points test after SOG closed; the SOG versions, P2.74 and P2.82, gave SOG its
