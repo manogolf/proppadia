@@ -3574,6 +3574,25 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     SOG 2.5 Under for players with 1-50 last-season games from 12-02; (b) removal rule for their 2.5 Overs, tested on the same new slates. Review 12-31.
   - Operator 2026-12-01 "Yes, track it": both rules pre-registered as P2.76.
 
+### P2.112 Points: drop October and April from every season (research only, pre-registered 2026-12-03)
+
+Operator 2026-12-03: "try removing october and april from every season." P2.110/P2.111: every league-scale window over-shot October
+2024 (0.498-0.506 vs 0.481) by carrying the previous season's end into a new season's start; April runs high in most seasons
+(2025-26 0.466). The season's ends may not follow the same rules as its middle. Before this, P2.111 confirmed the 2026-27 actuals
+against the NHL's season totals (0.4686 vs 0.4685). Extends `main_window` in `research_nhl_points_mem_role_lineup.py`.
+
+- Months removed from every season, for training, the league rate, selection and grading: September, October, April and May (the
+  season's first and last months; September and May are the few early or late games). 2020-21 (January to May) keeps its January
+  start; its April and May go. Nothing else changes from P2.111 (same four windows, selection on 2018-19..2023-24, the chosen window
+  weekly).
+- Arms: STATIC_LONG_X and WEEKLY_LONG_X (plain, trained without those months), the four static window arms and WEEKLY_LONG_LG_X
+  (chosen window), and for reference WEEKLY_LONG trained on all months (P2.111) on the same rows.
+- Grading on November to March of 2024-25 and 2025-26, and November 2026 (2026-27 has no other kept month yet).
+- Success (stated before running): WEEKLY_LONG_X beats WEEKLY_LONG (all months) on log loss over the graded rows (lean), and the
+  chosen-window arm beats WEEKLY_LONG_X in each graded season with no month over-shooting actual by more than WEEKLY_LONG_X's.
+  Then level by month, log loss against the market and the full EV band grid for November 2026, all books and the four (October
+  is outside the test by design). Operator approval before any shadow.
+
 ### P2.111 Points: which window for the league scale (research only, pre-registered 2026-12-03)
 
 Operator 2026-12-03: "is one month too long of a window? should it be 7 days, or daily? ... the level step also retracts, correct?
