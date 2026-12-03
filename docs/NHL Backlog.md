@@ -3600,7 +3600,7 @@ Scratch `tmp/roi/pts_skip.py`; data `tmp/roi/toward_p.pkl` / `toward_bands.pkl` 
 - (B) Player record (P2.95): skip when the player has 5+ earlier EV 0+ Points plays this season with ROI below 0.
 - Success, each rule (stated before running): the skipped group loses more than the kept group in both October and November, all
   books, and kept ROI is above all-play ROI in both months (for "toward 3+": the kept group beats the rest in both months). A
-  consistent direction short of 2 SE is reported as a lean. Points stays off the search list unless the operator decides otherwise.
+  consistent direction short of 2 SE is reported as a lean. Search list unchanged without the operator.
 - Result 2026-12-02: (A) "moved against 1+" PASSES in direction (LEAN, under 2 SE each month); "toward 3+" weak lean (few plays);
   (B) player record FAILED (reversed). 16,406 Points lines with movement; every EV 0+ play has it. EV 0+, all books (skip | keep, all):
   Oct against 1+ -8.3 (7.0) n371 | -1.4 (2.2) n3,854, all -2.0; Nov -6.1 (3.3) n969 | -0.3 (2.2) n5,281, all -1.2; Dec 12-01 -20.4 n49 |
@@ -3638,7 +3638,7 @@ model) found nothing; memory and role were never tried on Points. Script `backen
   10-10..11-30): 0.5 PROD +7.8, PROD_MRL +5.8 (closes about a quarter of the gap); 1.5 +4.2 / +3.1; 2.5 +6.1 / +6.8 (n 1,379). EV 0+ ROI
   still negative but better: all books Oct -4.1 / -3.0, Nov -3.8 / -1.9; four books Oct -5.0 / -4.1, Nov -4.7 / -3.8; by line 0.5
   -3.9 / -2.3, 1.5 -3.1 / -1.6. Reading: the SOG memory/role/lineup gain carries to Points and is largest this season, but Points still
-  loses at EV 0+, so it stays off the search list. Next candidate (operator's call): a Points shadow with these inputs.
+  loses at EV 0+. (Correction 2026-12-02, operator: "Points will remain on the search list until it gets improved.") Next candidate (operator's call): a Points shadow with these inputs.
 - SHADOW RUNNING (operator 2026-12-02, "Yes, shadow it"): arm `TOTALS_PPU_3S_MRL` (`d4b46203…`) in the Points candidate shadows from
   slate 2026-12-02 (contract "Points candidate shadows"); live inputs `backend/nhl/points_mem_role_lineup.py`, shared with the research
   script. First day: 3 captures scored, inputs on 92% of rows (players without NHL history have none). The Points grader now grades
@@ -4098,6 +4098,9 @@ scratch `tmp/roi/station{,2,3}.py`.
     months at about 10 plays a slate instead of 23. The rules were found in this same data, so the operator's next slates are the test;
     the operator applies them in the station searches.
   - Search list as proposed 2026-12-01 (operator: "what are the rules you are suggesting?"; Points already dropped by the operator).
+    Superseded 2026-12-02 (operator): "Points will remain on the search list until it gets improved." Points stays on the list; R1
+    is not in force. Points research is to improve the model, not market-side skip rules ("our testing has turned and is focused on
+    the market side and not how to improve the model").
     EV = the station's EV column at the price taken. Play: SOG Over 1.5 at Novig, EV 0 to +20; SOG Under 1.5, EV +20 and up; SOG Under
     2.5, EV 0 to +10; SOG Under 3.5, EV 0 to +10 (small). Test only: SOG Under 1.5 at EV -20 to -10 (won both months in the every-line
     data; needs a search the model calls negative). Don't play: Points, moneyline, SOG Over 1.5 away from Novig, SOG Under 1.5 at EV
