@@ -3574,6 +3574,31 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     SOG 2.5 Under for players with 1-50 last-season games from 12-02; (b) removal rule for their 2.5 Overs, tested on the same new slates. Review 12-31.
   - Operator 2026-12-01 "Yes, track it": both rules pre-registered as P2.76.
 
+### P2.102 Points: which inputs read lower out of sample (diagnostic plus one input fix, research only, pre-registered 2026-12-02)
+
+Operator 2026-12-02: "Yes, pre-register it." P2.101: the model matches its training mean in sample (assists 0.2839) but predicts
+0.2792 for 2025-26 against 0.2891 actual, so the inputs read lower on new-season rows. Searched first: P2.46 (2026-11-16) found the
+same pattern on the older model: shot-volume inputs fell season over season while scoring did not (SOG per 60 last 10
+6.14 / 5.72 / 5.63 / 5.60), and its REL fix (`research_nhl_points_minutes_scaling.add_relative`: `d10_sog_per60`,
+`attempts_d10_per60`, `team_d10_sf_per_game` divided by the league mean of earlier slates this season) gained a little and
+"barely lifted the level"; "the rest is open". REL was never tried with the P2.96 inputs, whose SOG memory inputs (`sog60_hl*`,
+`lm_sog60`) carry the same shot volume. Reused here, not rebuilt. Extends `research_nhl_points_mem_role_lineup.py`.
+
+- Shortfall: actual minus expected goals and assists per row, PROD and PROD_MRL, each test window (2025-10..12, 2026-01..04,
+  2026-10..11-30).
+- (A) Attribution: on test rows, map one input group at a time onto the training rows' distribution (quantile mapping, forwards
+  and defence apart) and re-predict with the same fitted model; report how much of the shortfall each group closes, goals and
+  assists apart. Groups: shot volume (P2.46 three plus `sog60_hl10/30/80`, `lm_sog60`, `att_share`); ice time (`mean_toi_last10`,
+  `mean_pp_toi_last10`, `toi_*`, `pp_*`); points history (`player_points_last10`, `current_season_*`, `own_*`, `goal_rate`,
+  `assist_rate`, `pts60_*`, `lm_pts60`); the rest. Also printed: each input's mean, training vs test. Descriptive only.
+- (B) Fix: PROD_MRL_REL, PROD_MRL with the P2.46 relative shot inputs, plus the SOG memory inputs `sog60_hl*` and `lm_sog60`
+  divided the same way (the league mean of earlier slates this season), if (A) shows shot volume closes a material part.
+- Success for (B) (stated before running): beats PROD_MRL on Poisson log loss of points by more than 2 SE in both 2025-26 windows
+  and is not worse in 2026, and its expected goals and assists move toward actual in every test month. Then the market gap at 0.5,
+  1.5 and 2.5 and the full EV band grid (negative bands included), October and November 2026, all books and the four. A consistent
+  direction short of 2 SE is a lean. Quantile mapping in (A) is a diagnostic, never a model or calibration step. Nothing changes in
+  production or the shadows without the operator.
+
 ### P2.101 Points: fit the model to the current scoring level (research only, pre-registered 2026-12-02)
 
 Operator 2026-12-02: "Yes, pre-register it." P2.99 found the Points model low on every row of every test month, assists more than
