@@ -3574,6 +3574,36 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     SOG 2.5 Under for players with 1-50 last-season games from 12-02; (b) removal rule for their 2.5 Overs, tested on the same new slates. Review 12-31.
   - Operator 2026-12-01 "Yes, track it": both rules pre-registered as P2.76.
 
+### P2.106 Points: train on 2017-18 onward (research only, pre-registered 2026-12-03)
+
+Operator 2026-12-03: "Yes, go ahead" (loaders and pre-registration after the P2.105 backfill). P2.101-P2.104: two or three training
+seasons cannot teach the model the current scoring level; in 2023-24/2024-25 conversion and scoring moved in opposite directions.
+Over 2016-17..2022-23 they rose together: shooting % 9.0 to 10.1, points per skater-game 0.405 to 0.469. Older seasons give the
+trees the range and the relationship. Extends `research_nhl_points_mem_role_lineup.py`.
+
+- Rows: `frames()` (2023-24 onward, unchanged) plus `frames_pre2023()`: 300,376 player-games 2016-17..2022-23 through the same
+  feature path (history from those seasons only, so 2023-24+ rows do not change). Labels are boxscore goals and assists (P2.105
+  parity 99.97% / 99.82%). PP TOI comes from the stats API (the source of record, as 2023-24+). Attempts follow the live seeder's
+  rule. Component inputs are recomputed with those seasons' own prior-season and league tables (2015-16 totals from the stats API,
+  `skater_totals_season=20152016.csv`). Input means run on into 2023-24 (2022-23 own rate 0.483, assist rate 0.303; 2023-24 0.483,
+  0.302). MRL inputs (`mrl_inputs_pre2023`: the SOG frame path on the backfill logs, play-by-play and shifts) cover 99.6-99.8% of
+  rows from 2017-18. 2016-17 has none (the SOG frame needs about 180 days of history), so 2016-17 is history only and training
+  starts in 2017-18.
+- Arms, PROD_MRL recipe (goals + assists HGB, fill zero, production hyperparameters unchanged):
+  - BASE: as now (fit 2023-24 + 2024-25; 2023-24..2025-26 for the 2026 window).
+  - LONG: fit from 2017-18 through the same last season.
+  - LONG_NOCOVID: LONG without 2019-20 (cut short) and 2020-21 (56 games, empty arenas).
+- Windows: 2025-10..12 and 2026-01..04 (fit through 2024-25), 2026-10..11-30 (fit through 2025-26). Forward check: fit through
+  2023-24, test 2024-25 (BASE = 2023-24 only).
+- Printed: expected vs actual goals and assists by test month, all arms. Which inputs the long fit leans on (permutation drop on
+  one test window) is printed beside it.
+- Success (stated before running): LONG (or LONG_NOCOVID) beats BASE on Poisson log loss of points by more than 2 SE in both
+  2025-26 windows and is not worse in 2026; expected goals and assists move toward actual in every test month; the forward check does
+  not over-shoot. Then the market gap at 0.5, 1.5 and 2.5 and the full EV band grid at the best 1 pm price (negative bands
+  included), October and November 2026, all books and the four. A consistent direction short of 2 SE is a lean. Known limit:
+  hyperparameters stay at production's (100 iterations, 15 leaves) for a like-for-like comparison, though four times the rows may
+  support more. A tuning arm would be a later, separate test. Nothing changes in production or the shadows without the operator.
+
 ### P2.105 Points: backfill 2016-17..2022-23 for training (data plan, awaiting operator go-ahead, 2026-12-02)
 
 Operator 2026-12-02: "Older seasons first" (after P2.104: two or three training seasons teach the wrong sign on conversion;
@@ -3621,8 +3651,11 @@ shooting % rose 9.0 to 11.1 from 2016-17 to 2025-26). Backfill before any model 
   - League totals from the built logs match the NHL team summaries: goals per team-game 2.73 / 2.93 / 2.98 / 2.98 / 2.90 /
     3.11 / 3.14, shooting % 9.02 / 9.17 / 9.48 / 9.49 / 9.67 / 9.82 / 10.06 (2016-17..2022-23). Points per skater-game 0.405 /
     0.437 / 0.444 / 0.442 / 0.432 / 0.465 / 0.469; PP minutes 1.32-1.40.
-  - Open: step 4 (Points frame loaders for these seasons: production inputs and P2.96 MRL inputs from these logs, play-by-play and
-    shifts; the attempts definition), then P2.106.
+  - Attempts settled 2026-12-03: the builder uses the live seeder's rule (`points_attempts_source.reconcile_attempts_per_skater`,
+    P2.37). It matches the stored 2023-24 attempts on 95.9% of rows (gate 95%, PASS); the stored 2023-24 values came from an earlier
+    source and run 2.2% lower.
+  - Step 4 DONE 2026-12-03: `frames_pre2023()` and `mrl_inputs_pre2023()` in `research_nhl_points_mem_role_lineup.py` (caches
+    `frames_pre2023.pkl`, `events_pre2023.pkl`, `mrl_pre2023.pkl`). Details under P2.106.
 
 ### P2.104 Points: conversion-aware inputs (research only, pre-registered 2026-12-02)
 

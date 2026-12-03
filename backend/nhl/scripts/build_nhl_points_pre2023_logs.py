@@ -2,7 +2,8 @@
 """Build player-game logs from the P2.105 raw backfill, and the 2023-24 parity gate (NHL Backlog P2.105; research only).
 
 Per regular-season game saved by ``backfill_nhl_points_pre2023_raw.py``: skaters from the boxscore (goals, assists, SOG, TOI,
-position, team, home/away), shot attempts from play-by-play (shots on goal, misses, blocks, goals by shooter), PP TOI from the
+position, team, home/away), shot attempts by the daily seeder's rule (``points_attempts_source.reconcile_attempts_per_skater``,
+P2.37; unresolved skaters missing), PP TOI from the
 NHL stats API `skater/timeonice` `ppTimeOnIce` (the source of record since P2.45; ev and sh time beside it). The shift-chart
 reconstruction (``recover_nhl_historical_pp_toi.validate_game``) is kept as ``pp_toi_shift_minutes`` for reference only.
 
@@ -43,13 +44,11 @@ def game_rows(d: Path) -> tuple[list[dict], dict]:
     from backend.nhl.scripts import recover_nhl_historical_pp_toi as rec
     gid = int(d.name.split("=")[1])
     box, pbp, shifts = _load(d, "boxscore"), _load(d, "pbp"), _load(d, "shifts")
-    attempts: dict[int, int] = {}
-    for p in pbp.get("plays", []):
-        if p.get("typeDescKey") in ATTEMPT_KINDS and p.get("periodDescriptor", {}).get("periodType") != "SO":
-            det = p.get("details") or {}
-            pid = det.get("shootingPlayerId") or det.get("scoringPlayerId")
-            if pid:
-                attempts[int(pid)] = attempts.get(int(pid), 0) + 1
+    from backend.nhl.points_attempts_source import reconcile_attempts_per_skater
+    try:   # the daily seeder's official attempts rule (P2.37); unresolved skaters stay missing
+        attempts = reconcile_attempts_per_skater(box, pbp, game_id=gid)["attempts"]
+    except Exception:
+        attempts = {}
     try:
         pp, _ = rec.validate_game(gid, pbp, box, shifts)
         status = "RECONCILED"
@@ -66,7 +65,7 @@ def game_rows(d: Path) -> tuple[list[dict], dict]:
                              "team_id": home if is_home else away, "opponent_id": away if is_home else home, "is_home": is_home,
                              "position": p.get("position"), "toi_minutes": _mmss(p["toi"]),
                              "pp_toi_shift_minutes": pp.get(pid, {}).get("reconstructed_pp_toi_minutes", np.nan),
-                             "shots_on_goal": p.get("sog"), "shot_attempts": attempts.get(pid, 0),
+                             "shots_on_goal": p.get("sog"), "shot_attempts": attempts.get(pid, np.nan),
                              "goals": p.get("goals"), "assists": p.get("assists"), "points": p.get("points")})
     return rows, {"game_id": gid, "pp_status": status}
 
@@ -117,7 +116,7 @@ def parity() -> int:
     m = m[m._merge.eq("both")]
     out = {}
     for c, tol, gate in (("goals", 0, .99), ("assists", 0, .99), ("shots_on_goal", 0, .99), ("toi_minutes", .1, .99),
-                         ("pp_toi_minutes", .25, .95), ("shot_attempts", 0, None)):
+                         ("pp_toi_minutes", .25, .95), ("shot_attempts", 0, .95)):
         a, b = pd.to_numeric(m[f"{c}_b"], errors="coerce"), pd.to_numeric(m[f"{c}_d"], errors="coerce")
         both = a.notna() & b.notna()
         share = float(((a - b).abs() <= tol + 1e-9)[both].mean())

@@ -97,6 +97,115 @@ def frames() -> tuple[pd.DataFrame, pd.DataFrame]:
     return out
 
 
+# P2.105 / P2.106: older seasons from the raw backfill (research files, no database rows)
+PRE_SEASONS = [2016, 2017, 2018, 2019, 2020, 2021, 2022]
+PRE_LOGS = ROOT / "artifacts/analysis/nhl/points_pre2023_backfill_2026-12-02/logs"
+SEASON_2015 = own.SEASON_2022.parent / "skater_totals_season=20152016.csv"
+
+
+def pre2023_logs() -> pd.DataFrame:
+    """Built logs 2016-17..2022-23 in ``refit.pull_history``'s shape (team IDs canonical; no stored start time)."""
+    L = pd.concat([pd.read_pickle(PRE_LOGS / f"season={s}.pkl") for s in PRE_SEASONS], ignore_index=True)
+    side = L.groupby("game_id").apply(lambda g: pd.Series({"home_team_id": g.loc[g.is_home, "team_id"].iloc[0],
+                                                           "away_team_id": g.loc[~g.is_home, "team_id"].iloc[0]}),
+                                      include_groups=False).reset_index()
+    L = L.merge(side, on="game_id").rename(columns={"season": "canonical_season"})
+    L["start_time_utc"] = pd.to_datetime(L.game_date).dt.tz_localize("UTC") + pd.Timedelta(hours=23)   # as 2023-24
+    L["pp_sog"], L["created_at"] = np.nan, pd.NaT
+    L["raw_team_id"] = L.team_id
+    for c in KEYS:
+        L[c] = L[c].astype("int64")
+    return L
+
+
+def frames_pre2023() -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Points rows 2016-17..2022-23 through the same path as ``frames()`` (history from these seasons only, so the
+    2023-24+ rows of ``frames()`` are unchanged). Labels: boxscore goals and assists (P2.105 parity 99.97% / 99.82%)."""
+    cache = OUT / "frames_pre2023.pkl"
+    if cache.is_file():
+        return pd.read_pickle(cache)
+    logs, _ = refit.apply_pp_zero_rule(pre2023_logs())
+    outcomes = logs[KEYS + ["game_date", "canonical_season", "goals", "assists"]].copy()
+    history, _ = refit.history_inputs(logs, outcomes)
+    games = logs[["game_id", "game_date", "start_time_utc", "home_team_id", "away_team_id"]].drop_duplicates("game_id")
+    played = logs[logs.toi_minutes.gt(0)].assign(realized_points=lambda d: (d.goals + d.assists).astype(int))
+    # build_features' component step reads the production contract's prior/league tables (2022 onward); the four
+    # component inputs are recomputed below by pcf.add_features with these seasons' own tables (it overwrites them)
+    from backend.nhl.scripts import export_nhl_points_hgb_features as exp
+    original = exp.add_component_features
+    exp.add_component_features = lambda result, history, slate: result.assign(**{c: np.nan for c in pcf.FEATURES})
+    try:
+        rebuilt = refit.build_targets(history, games, played[KEYS + ["canonical_season", "is_home"]])
+    finally:
+        exp.add_component_features = original
+    rebuilt = rebuilt.merge(played[KEYS + ["canonical_season", "realized_points"]], on=KEYS, validate="one_to_one")
+    rebuilt = rebuilt.merge(mer.extra_features(history, rebuilt[KEYS + ["game_date", "canonical_season"]]), on=KEYS,
+                            validate="one_to_one")
+    pos = mer.positions()
+    box = logs.drop_duplicates("player_id").assign(is_defense=lambda d: d.position.eq("D").astype(int))[["player_id", "is_defense"]]
+    pos = pd.concat([pos, box[~box.player_id.isin(pos.player_id)]], ignore_index=True)
+    rebuilt = rebuilt.drop(columns=["is_defense"], errors="ignore").merge(pos, on="player_id", how="left")
+    rebuilt["is_defense"] = rebuilt.is_defense.fillna(0).astype(int)
+    o = outcomes.rename(columns={"canonical_season": "season"})
+    api = pd.read_csv(SEASON_2015)
+    prior = pd.concat([pcf.season_totals(o), pd.DataFrame({"player_id": api.player_id, "season": 2015, "games": api.games,
+                       "points": api.points, "goals": api.goals, "assists": api.assists})], ignore_index=True)[pcf.TOTAL_COLUMNS]
+    hist = pcf.add_features(rebuilt.rename(columns={"canonical_season": "season"}), o, prior, pcf.league_rates(prior))
+    hist = hist.merge(o[KEYS + ["goals", "assists"]], on=KEYS, how="left", validate="one_to_one")
+    cols = ["slate_date", *KEYS, "season", *freeze.FEATURES, "goals", "assists", "realized_points"]
+    pm = logs[logs.toi_minutes.gt(0)][KEYS + ["goals", "assists", "game_date", "toi_minutes"]]
+    out = (hist[cols].reset_index(drop=True), pm)
+    pd.to_pickle(out, cache)
+    return out
+
+
+def pre2023_events() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """Attempts, faceoffs and shifts 2016-17..2022-23 from the raw backfill, parsed as ``research_nhl_sog_pbp_inputs.load``."""
+    import gzip
+    import json
+    from backend.nhl.scripts import research_nhl_points_onice_xg as ox
+    cache = OUT / "events_pre2023.pkl"
+    if cache.is_file():
+        return pd.read_pickle(cache)
+    raw = PRE_LOGS.parent / "raw"
+    att, fo, shifts = [], [], []
+    for season in PRE_SEASONS:
+        for d in sorted((raw / f"season={season}").glob("game=*")):
+            a, f = pbp.parse(json.load(gzip.open(d / "pbp.json.gz", "rt")))
+            att.extend(a); fo.extend(f)
+            shifts.append(ox.shifts_from_json(json.load(gzip.open(d / "shifts.json.gz", "rt"))))
+    out = (pd.DataFrame(att).drop_duplicates(["game_id", "t", "team", "shooter", "kind"]), pd.DataFrame(fo).drop_duplicates(),
+           pd.concat(shifts).drop_duplicates())
+    pd.to_pickle(out, cache)
+    return out
+
+
+def mrl_inputs_pre2023(pm: pd.DataFrame) -> pd.DataFrame:
+    """MRL for 2016-17..2022-23: the SOG research frame built from the backfill logs and events (the same code as
+    ``mrl_inputs``, with ``research.pull`` and ``pbp.load`` pointed at the older seasons for this call only)."""
+    from backend.nhl.scripts import research_nhl_sog_hgb_count_model as research
+    cache = OUT / "mrl_pre2023.pkl"
+    if cache.is_file():
+        return pd.read_pickle(cache)
+    L = pre2023_logs()
+    logs = L.rename(columns={"canonical_season": "season"}).assign(game_type="02", game_date=lambda d: pd.to_datetime(d.game_date))
+    logs = logs[["player_id", "game_id", "game_date", "season", "game_type", "is_home", "home_team_id", "away_team_id",
+                 "shots_on_goal", "toi_minutes", "pp_toi_minutes", "shot_attempts"]]
+    pos = L.drop_duplicates("player_id").assign(group=lambda d: np.where(d.position.eq("D"), "D", "F"))[["player_id", "group"]]
+    events = pre2023_events()
+    pull, load = research.pull, pbp.load
+    research.pull, pbp.load = (lambda: (logs, pos)), (lambda: events)
+    try:
+        sog = lineup_research.frame()[KEYS + MEM_ROLE + LINEUP].drop_duplicates(KEYS)
+    finally:
+        research.pull, pbp.load = pull, load
+    mem = points_memory(pm)
+    out = mem[KEYS + PTS_MEM].merge(linemate_points(mem, linemates(events[2])), on=KEYS, how="left")
+    out = out.merge(sog, on=KEYS, how="left")
+    pd.to_pickle(out, cache)
+    return out
+
+
 def mrl_inputs(pm: pd.DataFrame) -> pd.DataFrame:
     """MRL for every played player-game in ``pm`` (also the Points candidate freeze's training inputs)."""
     mem = points_memory(pm)
