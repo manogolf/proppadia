@@ -3574,6 +3574,30 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     SOG 2.5 Under for players with 1-50 last-season games from 12-02; (b) removal rule for their 2.5 Overs, tested on the same new slates. Review 12-31.
   - Operator 2026-12-01 "Yes, track it": both rules pre-registered as P2.76.
 
+### P2.103 Points: what makes the miss grow with time, and where the model learned low scoring (diagnostic, pre-registered 2026-12-02)
+
+Operator 2026-12-02: "let's take a step back and understand exactly what is causing the miss as time advances and where the model
+learned low scoring." Known (P2.46, P2.99-P2.102): the recipe is about right inside its own seasons (alternate weeks -0.9% assists)
+and low forward in time (-1.6% one season on, -3.4% 2025-26, -4.4% 2026-27). Shots per 60 fell each season while points did not.
+Matching every input to training leaves half the 2026 miss. No age in `nhl.players`, so experience stands in. Read-only. Scratch
+`tmp/roi/pts_time_miss.py`; frames and inputs from `research_nhl_points_mem_role_lineup.frames()`; PROD recipe; logs via
+`research_nhl_sog_hgb_count_model.pull()`.
+
+- (1) League conversion by season, 2023-24..2026-27: points, goals and assists per skater-game, per 60, per shot on goal
+  (shooting %), assists per goal, PP goals' share. Shows whether scoring per shot or per minute rose while volume fell.
+- (2) Same input, different season: actual points per game in fixed bins (pooled deciles) of the main inputs
+  (`player_points_last10`, `own_rate_k30`, `assist_rate`, `goal_rate`, `d10_sog_per60`, `mean_toi_last10`, `mean_pp_toi_last10`),
+  by season. A bin that scores more in later seasons is where the model learned a rate that is now low.
+- (3) Who carries the forward miss (fit 2023-24 + 2024-25, test 2025-26; fit three seasons, test 2026-27): shortfall (actual minus
+  expected, goals and assists) by player cohort: in the training seasons or new; experience (seasons seen since 2022-23); change
+  in the player's own points per game from last season (improvers / steady / decliners); forward / defence; PP unit.
+  Share of the total shortfall per cohort.
+- (4) Lag check: the same split fitted on 2023-24 predicting 2024-25 (one season forward), to see whether the cohort pattern repeats
+  and grows with the gap.
+- Reading fixed first: name the cohort(s) or input relationships that carry most of the forward miss. A cause counts as
+  established when it accounts for most of the shortfall in both test seasons and repeats one season forward (4). Descriptive
+  only; no model change, rule or calibration.
+
 ### P2.102 Points: which inputs read lower out of sample (diagnostic plus one input fix, research only, pre-registered 2026-12-02)
 
 Operator 2026-12-02: "Yes, pre-register it." P2.101: the model matches its training mean in sample (assists 0.2839) but predicts
