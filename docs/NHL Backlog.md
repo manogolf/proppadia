@@ -3574,6 +3574,36 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     SOG 2.5 Under for players with 1-50 last-season games from 12-02; (b) removal rule for their 2.5 Overs, tested on the same new slates. Review 12-31.
   - Operator 2026-12-01 "Yes, track it": both rules pre-registered as P2.76.
 
+### P2.104 Points: conversion-aware inputs (research only, pre-registered 2026-12-02)
+
+Operator 2026-12-02: "Pre-register a test of conversion-aware inputs next." P2.103: league points per SOG rose 0.272 / 0.285 /
+0.298 / 0.309 (2023-24..2026-27) while shots per 60 fell 10%. The same input scores 5-8% more now than in 2023-24, and trees
+cannot predict above the conversion they trained on. League context, NHL stats API team summaries (regular season, all teams):
+shooting % 8.9-9.0 in 2013-14..2015-16, 9.0 / 9.2 / 9.5 / 9.5 in 2016-17..2019-20, 9.7 / 9.8 / 10.1 / 10.2 / 10.7 / 11.1 in
+2020-21..2025-26. Goals per team-game 2.67 (2015-16) to 2.98 (2018-19) with shots also rising (29.7 to 31.5); since 2022-23 shots
+fall (31.2 to 27.8) and goals hold (3.14 / 3.08 / 3.01 / 3.08). The 2016-19 rise came with more shots; the current one comes from
+conversion. Shooting % has risen nine seasons in a row; after 2005-06 it fell from 10.1 to 8.9 over eight seasons, so the trend
+can turn. Searched first: P2.101 LVL (league goals and assists per game, failed), P2.46 / P2.102 REL (shots relative to the league
+mean, failed), P2.39 `research_nhl_points_hgb_month_end_refit.fit_offset` (Poisson GLM base times an HGB multiplier; the GLM part
+can carry a level beyond the training range). Reused, not rebuilt. Extends `research_nhl_points_mem_role_lineup.py` (same frames,
+windows and P2.96 inputs).
+
+- League conversion to date (strictly prior; season-to-date after 7 slates, else the previous season's value, as P2.46
+  `add_relative`): `lg_pts_per_sog`, `lg_sh_pct`, `lg_ast_per_goal`.
+- Arms (base PROD_MRL, goals + assists HGB, fill zero):
+  - XPTS: shot-volume inputs restated as points at today's conversion. `d10_sog_per60`, `sog60_hl10/30/80` and `lm_sog60`
+    multiplied by `lg_pts_per_sog`; `team_d10_sf_per_game` multiplied by `lg_pts_per_sog`. The rest unchanged.
+  - XPTS_LG: XPTS plus the three league conversion inputs.
+  - GLM_CONV: P2.39 `fit_offset` structure on PROD_MRL inputs plus log `lg_pts_per_sog` (the GLM part can extrapolate the
+    level). Totals, not goals + assists apart, as P2.39.
+- Printed first: the three league inputs by season and month (training vs test range).
+- Success (stated before running), each arm against PROD_MRL: better Poisson log loss of points by more than 2 SE in both
+  2025-26 windows and not worse in 2026; mean expected goals and assists move toward actual in every test month; one season
+  forward (fit 2023-24, test 2024-25) it does not add a miss in the other direction. Then the market gap at 0.5, 1.5 and 2.5 and the
+  full EV band grid at the best 1 pm price (negative bands included), October and November 2026, all books and the four. A
+  consistent direction short of 2 SE is a lean. GLM_CONV learns its level coefficient from data; no fixed level step
+  (that would need operator approval). Nothing changes in production or the shadows without the operator.
+
 ### P2.103 Points: what makes the miss grow with time, and where the model learned low scoring (diagnostic, pre-registered 2026-12-02)
 
 Operator 2026-12-02: "let's take a step back and understand exactly what is causing the miss as time advances and where the model
