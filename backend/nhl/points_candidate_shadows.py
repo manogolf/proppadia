@@ -50,7 +50,10 @@ PRIOR_SEASON_PP = CONTRACT_ROOT / "prior_season_pp_units.csv"
 MRL_ARM = "TOTALS_PPU_3S_MRL"
 # same inputs; 2023-24 training rows built from the P2.105 backfill (operator 2026-12-03, "Refit the shadow on Backfill 2023")
 MRL_B23_ARM = "TOTALS_PPU_3S_MRL_B23"
-MRL_ARMS = (MRL_ARM, MRL_B23_ARM)
+# the long fit (P2.106/P2.108): production inputs + MRL, no PP-unit or game-line inputs, every regular season 2016-17..2025-26
+# (2016-17..2023-24 from the P2.105 backfill); operator 2026-12-03, "regardless of missing bar add the missing seasons"
+MRL_LONG_ARM = "PROD_MRL_LONG"
+MRL_ARMS = (MRL_ARM, MRL_B23_ARM, MRL_LONG_ARM)
 MRL_HISTORY = CONTRACT_ROOT / f"arm={MRL_ARM}" / "points_history_2023_2025.csv.gz"
 TEAM_IDS = {"ANA": 24, "BOS": 6, "BUF": 7, "CAR": 12, "CBJ": 29, "CGY": 20, "CHI": 16, "COL": 21, "DAL": 25,
             "DET": 17, "EDM": 22, "FLA": 13, "LAK": 26, "MIN": 30, "MTL": 8, "NJD": 1, "NSH": 18, "NYI": 2,

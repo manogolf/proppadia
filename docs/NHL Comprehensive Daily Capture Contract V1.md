@@ -246,6 +246,11 @@ Fourth arm `TOTALS_PPU_3S_MRL_B23` (2026-12-03, P2.107 follow-up; operator "Refi
 SOG memory and lineup inputs (training coverage 99%, was 66%). Same features, hyperparameters, live inputs, shared points history file
 and live parity as `TOTALS_PPU_3S_MRL`, which keeps running unchanged with its own record. First slate 2026-12-03 (both pregame
 captures scored before puck drop).
+Fifth arm `PROD_MRL_LONG` (2026-12-03, P2.105/P2.106/P2.108; operator "regardless of missing bar add the missing seasons", all
+2016-17 to 2025-26; identity `a02b2ee4…`): the research long fit, production inputs + MRL (no PP-unit or game-line inputs), trained
+on every regular season 2016-17..2025-26 (440,837 rows; 2016-17..2023-24 from the P2.105 backfill with 2015-16 as warm-up,
+2024-25 on from the research build; MRL coverage 97.6%+). Same live MRL inputs, shared points history and parity as
+`TOTALS_PPU_3S_MRL`. First slate 2026-12-03 (both pregame captures scored before puck drop).
 
 SOG candidate shadows (2026-11-20, P2.60; operator "SOG PP-unit shadow"). Arms frozen under
 `artifacts/analysis/nhl/sog_candidate_shadows_2026-11-20/arm=<name>/` (contract + HGB Poisson artifact;

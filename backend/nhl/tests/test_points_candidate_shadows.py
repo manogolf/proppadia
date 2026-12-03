@@ -81,11 +81,17 @@ class GameLineTests(unittest.TestCase):
 class ArmTests(unittest.TestCase):
     def test_frozen_arms_match_their_contracts(self):
         names = [a.name for a in sh.arms()]
-        self.assertEqual(names, ["arm=TOTALS_PPU_2S", "arm=TOTALS_PPU_3S", "arm=TOTALS_PPU_3S_MRL"])
+        self.assertEqual(names, ["arm=PROD_MRL_LONG", "arm=TOTALS_PPU_2S", "arm=TOTALS_PPU_3S", "arm=TOTALS_PPU_3S_MRL",
+                                 "arm=TOTALS_PPU_3S_MRL_B23"])
         for a in sh.arms():
             contract, model = sh.load_arm(a)
-            mrl = pml.MRL if a.name.endswith(sh.MRL_ARM) else []
-            self.assertEqual(contract["feature_columns"][-6 - len(mrl):], sh.PPU + sh.TOT + mrl)
+            name = a.name.split("=", 1)[1]
+            if name == sh.MRL_LONG_ARM:   # the research long fit: production inputs + MRL, 2016-17..2025-26
+                self.assertEqual(contract["feature_columns"][-len(pml.MRL):], pml.MRL)
+                self.assertEqual(contract["training_seasons"], list(range(2016, 2026)))
+            else:
+                mrl = pml.MRL if name in sh.MRL_ARMS else []
+                self.assertEqual(contract["feature_columns"][-6 - len(mrl):], sh.PPU + sh.TOT + mrl)
             self.assertEqual(contract["calibration_layer"], "NONE")
             self.assertEqual(contract["live_parity"]["pp_rank_last_game_equal_share"], 1.0)
 

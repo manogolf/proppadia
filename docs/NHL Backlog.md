@@ -3618,6 +3618,11 @@ one older season like today (shots down, conversion up); LONG_NOCOVID leaves it 
   -2.2, FROM2016_WITH2021 -2.3; four books -3.8 (1.3), -2.5, -3.4, -3.0, -3.2. Full grid `tmp/pts_p2108_grade.log`; predictions
   `predictions_p2_108.pkl`. Reading: 2020-21 and 2016-17 change the long fit by less than noise; the long fit (2017-18 on) is the
   gain, and with clean 2023-24 rows it beats BASE everywhere. The 2026 level gap remains.
+- Shadow 2026-12-03 (operator: "regardless of missing bar add the missing seasons"; asked which, "All 2016-17 to 2025-26", 2019-20
+  included): `PROD_MRL_LONG` (identity `a02b2ee4…`, 440,837 rows, refit exact, MRL live parity as the MRL arm). First slate 12-03;
+  on the 16:30 capture expected points 0.400 (MRL 0.409, MRL_B23 0.402). Open question raised the same day: Points has never been
+  tested with the current season in training (P2.83 tested it for SOG only); that is the one model-side route to the 2026 level not
+  yet tried.
 
 ### P2.107 Points: tune the long fit (research only, pre-registered 2026-12-03)
 

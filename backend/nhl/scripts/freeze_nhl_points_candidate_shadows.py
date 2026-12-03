@@ -13,6 +13,9 @@ morning game lines, `backend/nhl/points_candidate_shadows.py`):
   TOTALS_PPU_3S_MRL_B23  TOTALS_PPU_3S_MRL with its 2023-24 training rows' MRL inputs from the P2.105 backfill build
                  (the database build has no 2023-24 SOG memory or lineup, so those rows carried zeros; P2.107 follow-up;
                  operator 2026-12-03, "Refit the shadow on Backfill 2023"). Same live inputs and points history file.
+  PROD_MRL_LONG  production inputs + MRL (the P2.106/P2.108 research recipe; no PP-unit or game-line inputs), trained on
+                 every regular season 2016-17..2025-26: 2016-17..2023-24 from the P2.105 backfill (2015-16 warm-up), 2024-25 on
+                 from the research build (operator 2026-12-03, "regardless of missing bar add the missing seasons").
 
 Arms that already have a contract are left as they are (and the prior-season PP file is not rewritten).
 
@@ -123,6 +126,19 @@ def mrl_training_b23(built: pd.DataFrame) -> pd.DataFrame:
     return pd.concat([built[~built.game_id.isin(b23.game_id)][KEYS + pml.MRL], b23], ignore_index=True)
 
 
+def long_training() -> pd.DataFrame:
+    """PROD_MRL_LONG training rows: production inputs + MRL, 2016-17..2025-26 (P2.108 build)."""
+    from backend.nhl.scripts import research_nhl_points_mem_role_lineup as rs
+    seasons = [2015] + rs.PRE_SEASONS + [2023]
+    old, pm_old = rs.frames_pre2023(seasons)
+    old = old.merge(rs.mrl_inputs_pre2023(pm_old, seasons), on=KEYS, how="left")
+    old = old[old.season.between(2016, 2023)]
+    f, pm = rs.frames()
+    f = f.merge(rs.mrl_inputs(pm), on=KEYS, how="left")
+    f = f[f.season.isin([2024, 2025])]
+    return pd.concat([old, f[old.columns.intersection(f.columns)]], ignore_index=True)
+
+
 def mrl_parity(built: pd.DataFrame, history: pd.DataFrame) -> dict:
     cap = shadow.captures_for(MRL_PARITY_DAY)[-1]
     frame = pd.read_csv(cap / "features.csv")
@@ -174,7 +190,8 @@ def main() -> int:
     arms = {"TOTALS_PPU_2S": (train2, [2023, 2024], FEATURES),
             "TOTALS_PPU_3S": (pd.concat([train2, s25], ignore_index=True), [2023, 2024, 2025], FEATURES),
             shadow.MRL_ARM: (None, [2023, 2024, 2025], FEATURES + pml.MRL),
-            shadow.MRL_B23_ARM: (None, [2023, 2024, 2025], FEATURES + pml.MRL)}
+            shadow.MRL_B23_ARM: (None, [2023, 2024, 2025], FEATURES + pml.MRL),
+            shadow.MRL_LONG_ARM: (None, list(range(2016, 2026)), list(freeze.FEATURES) + pml.MRL)}
     for name, (train, seasons, features) in arms.items():
         d = shadow.CONTRACT_ROOT / f"arm={name}"
         if (d / "contract.json").is_file():
@@ -189,7 +206,10 @@ def main() -> int:
                 raise SystemExit(f"POINTS_CANDIDATE_MRL_PARITY_FAILED:{json.dumps(check_mrl)}")
             if name == shadow.MRL_B23_ARM:
                 built = mrl_training_b23(built)
-            train = pd.concat([train2, s25], ignore_index=True).merge(built, on=KEYS, how="left", validate="one_to_one")
+            if name == shadow.MRL_LONG_ARM:
+                train = long_training()
+            else:
+                train = pd.concat([train2, s25], ignore_index=True).merge(built, on=KEYS, how="left", validate="one_to_one")
             d.mkdir(parents=True, exist_ok=False)
             if not shadow.MRL_HISTORY.is_file():   # shared by both MRL arms; the frozen file is never rewritten
                 history.to_csv(shadow.MRL_HISTORY, index=False)
@@ -198,7 +218,8 @@ def main() -> int:
                      "mrl_training_coverage": {c: float(train[c].notna().mean()) for c in pml.MRL},
                      "mrl_input_module": "backend/nhl/points_mem_role_lineup.py",
                      "mrl_input_module_sha256": shadow.sha256(ROOT / "backend/nhl/points_mem_role_lineup.py")}
-            s25_eval = s25.merge(built, on=KEYS, how="left")
+            s25_eval = (train[train.season.eq(2025)] if name == shadow.MRL_LONG_ARM
+                        else s25.merge(built, on=KEYS, how="left"))
         else:
             d.mkdir(parents=True, exist_ok=False)
             s25_eval = s25
@@ -211,7 +232,8 @@ def main() -> int:
             raise SystemExit(f"POINTS_CANDIDATE_NOT_REPRODUCIBLE:{name}")
         contract = {
             "schema_version": "NHL_POINTS_CANDIDATE_SHADOW_CONTRACT_V1", "arm": name, "role": "SHADOW",
-            "production_unchanged": True, "approved": ("operator 2026-12-03 (\"Refit the shadow on Backfill 2023\")" if name == shadow.MRL_B23_ARM
+            "production_unchanged": True, "approved": ("operator 2026-12-03 (\"regardless of missing bar add the missing seasons\"; all 2016-17 to 2025-26)" if name == shadow.MRL_LONG_ARM
+                                                         else "operator 2026-12-03 (\"Refit the shadow on Backfill 2023\")" if name == shadow.MRL_B23_ARM
                                                          else "operator 2026-12-02 (\"Yes, shadow it\")" if name == shadow.MRL_ARM
                                                          else "operator 2026-11-16 (\"proceed with building points shadows\")"),
             "structure": "GOALS_PLUS_ASSISTS", "feature_columns": features, "added_inputs": features[len(freeze.FEATURES):],
@@ -225,9 +247,9 @@ def main() -> int:
             "research_inputs": {"pp_unit": str(PPU_INPUTS.relative_to(ROOT)), "pp_unit_sha256": shadow.sha256(PPU_INPUTS),
                                 "game_lines": str((TOT_DIR / "game_inputs.csv.gz").relative_to(ROOT)),
                                 "game_lines_sha256": shadow.sha256(TOT_DIR / "game_inputs.csv.gz")},
-            "reproducibility": {"refit_runs": 2, "status": "PASS", "scored_rows": int(len(s25))},
+            "reproducibility": {"refit_runs": 2, "status": "PASS", "scored_rows": int(len(s25_eval))},
             "live_parity": check, "prior_season_pp_units": {"path": str(shadow.PRIOR_SEASON_PP.relative_to(ROOT)), **prior_pp},
-            "evidence": ("NHL Backlog P2.96, P2.107 follow-up" if name == shadow.MRL_B23_ARM else "NHL Backlog P2.96" if name == shadow.MRL_ARM else "NHL Backlog P2.55 (game totals + PP unit) and P2.58"),
+            "evidence": ("NHL Backlog P2.105, P2.106, P2.108" if name == shadow.MRL_LONG_ARM else "NHL Backlog P2.96, P2.107 follow-up" if name == shadow.MRL_B23_ARM else "NHL Backlog P2.96" if name == shadow.MRL_ARM else "NHL Backlog P2.55 (game totals + PP unit) and P2.58"),
             **extra,
         }
         contract["model_identity_sha256"] = identity(contract)
