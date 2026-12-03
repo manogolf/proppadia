@@ -3587,6 +3587,13 @@ rate, and 2023-24 rows read the P2.96 inputs as zero; SOG's HGB takes missing va
   and is not worse in 2026; then log loss against the market on Points 0.5 and the full EV band grid at the best 1 pm price, October
   and November 2026, all books and the four. A consistent direction short of 2 SE is a lean. A live version would need the scorer
   to keep missing values (production unchanged without the operator).
+- Result 2026-12-02: FAILED; keep filling with 0. PROD_MRL_NA minus PROD_MRL x1000: -0.08 (0.41) 2025-10..12, +0.51 (0.47)
+  2026-01..04, +0.41 (0.46) 2026-10..11-30 (worse in two of three). On PROD alone, leaving values missing is a small consistent
+  lean (-0.27 (0.25), -0.28 (0.30), -0.53 (0.34)) that disappears once the P2.96 inputs are in. Against the market at 0.5
+  (n 6,813): PROD +7.7, PROD_NA +7.4, PROD_MRL +5.8, PROD_MRL_NA +6.2. EV 0+ ROI, Oct+Nov, all books: PROD -3.9, PROD_NA -3.9,
+  PROD_MRL -2.4, PROD_MRL_NA -4.1; four books -4.8 / -4.9 / -3.9 / -4.1. Full band grid (negative bands included, Oct, Nov and both,
+  all and four books) printed by `tmp/roi/pts_na_grade.py`; no band changes the reading. Predictions
+  `artifacts/analysis/nhl/points_mem_role_lineup_2026-12-02/predictions_p2_99_p2_100.pkl` (goals and assists stored apart).
 
 ### P2.99 Points: where the improved model still trails the market (diagnostic, research only, pre-registered 2026-12-02)
 
@@ -3601,6 +3608,18 @@ Scratch `tmp/roi/pts_gap.py`; predictions from P2.96's script (2026-10..11-30 wi
 - Bias beside it: actual against expected goals and assists apart, by the same segments (which component misses).
 - Reading fixed first: a segment is a target if its gap per row is above the overall gap by 2+ SE or it holds a large share of the
   total gap; the report names the largest and what input would address it. Descriptive only; no rule or model change.
+- Result 2026-12-02: the gap is a LEVEL miss, not a segment. The model expects too few points, mostly assists. On the 0.5 lines
+  (n 6,813, 50 slates) the mean expected points are 0.623 for PROD_MRL, 0.656 for the market and 0.670 actual; gap PROD +7.7 (1.3),
+  PROD_MRL +5.8 (1.2). 84% of the PROD_MRL gap sits where the model is below the market (Under lean, +7.3; Over lean +2.8), and there
+  players beat the model by +0.034 goals and +0.061 assists per game. On every row of every test window the model is low:
+  assists 0.281 expected vs 0.294 actual in October 2026 and 0.283 vs 0.296 in November; 0.273-0.282 vs 0.278-0.298 in every
+  month of 2025-26. Goals are low by less (0.168 vs 0.175, 0.167 vs 0.173). No segment is 2 SE above the overall gap. The largest
+  shares: PP1-level last game 49% (assists +0.046), expected 0.80+ stars 38% (+9.5, assists +0.052), `toi_up` top quartile 38%
+  (+8.7), 21+ minutes (assists +0.063). Small groups with large gaps: no NHL games last season (n 214, +15.1, goals +0.105),
+  no PP last game (n 827, +10.3). Forwards +6.5, defence +3.6, new team +6.7 (same as the rest).
+  Next input (model side, not a calibration layer): the scoring level the model is fitted to. Candidates: this season's league
+  points or assists per game to date as an input, or weighting recent seasons in training. Then assists for top-unit and
+  top-minute players (their teammates' finishing). Scratch `tmp/roi/pts_gap.py`.
 
 ### P2.98 Skip plays the market moved 1+ point against, SOG and Points (forward test, pre-registered 2026-12-02)
 

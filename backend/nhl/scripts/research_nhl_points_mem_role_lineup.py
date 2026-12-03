@@ -38,6 +38,9 @@ OUT = ROOT / "artifacts/analysis/nhl/points_mem_role_lineup_2026-12-02"
 KEYS = ["game_id", "player_id"]
 LAST_2026 = pbp.LAST_2026_PBP
 ARMS = {"PROD": list(freeze.FEATURES), "PROD_MRL": list(freeze.FEATURES) + MRL}
+# P2.100: the same inputs with missing values left missing (the production recipe reads them as 0)
+NA_ARMS = {"PROD_NA": ARMS["PROD"], "PROD_MRL_NA": ARMS["PROD_MRL"]}
+DIAG = ["is_defense", "mean_toi_last10", "mean_pp_toi_last10", "own_games", "current_season_games_prior", "goals", "assists"]
 
 
 def frames() -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -95,10 +98,33 @@ def mrl_inputs(pm: pd.DataFrame) -> pd.DataFrame:
     return out.merge(sog, on=KEYS, how="left")
 
 
+def x_na(frame: pd.DataFrame, features: list[str]) -> np.ndarray:
+    """``x_matrix`` without the fill-zero step (attempts imputation kept)."""
+    from backend.nhl.scripts import score_nhl_points_hgb_shadow as scorer
+    x = frame[features].apply(pd.to_numeric, errors="coerce").replace([np.inf, -np.inf], np.nan)
+    x["attempts_d10_per60"] = scorer.impute_unknown_attempts(x)
+    return x.astype(float).to_numpy()
+
+
+def fit_na(train: pd.DataFrame, features: list[str], target: str) -> dict:
+    from sklearn.ensemble import HistGradientBoostingRegressor
+    from sklearn.preprocessing import StandardScaler
+    x = x_na(train, features)
+    scaler = StandardScaler().fit(x)
+    model = HistGradientBoostingRegressor(**mer.HGB_KW).fit(scaler.transform(x), train[target].to_numpy(float))
+    return {"features": features, "scaler": scaler, "model": model}
+
+
+def predict_na(m: dict, frame: pd.DataFrame) -> np.ndarray:
+    return np.maximum(m["model"].predict(m["scaler"].transform(x_na(frame, m["features"]))), 1e-8)
+
+
 def main() -> int:
     f, pm = frames()
     print("rows by season", f.season.value_counts().sort_index().to_dict(), flush=True)
     f = f.merge(mrl_inputs(pm), on=KEYS, how="left")
+    f = f.merge(mer.positions(), on="player_id", how="left")   # position for P2.99 segments (not a model input)
+    f["is_defense"] = f.is_defense.fillna(0).astype(int)
     f["date"] = pd.to_datetime(f.slate_date).dt.strftime("%Y-%m-%d")
     out = []
     for window, train, test in (
@@ -108,12 +134,18 @@ def main() -> int:
         a, b = f[train], f[test].copy()
         for arm, cols in ARMS.items():
             g = ga.fit_count(a, cols, "goals"); s = ga.fit_count(a, cols, "assists")
-            b[arm] = ga.predict_count(g, b) + ga.predict_count(s, b)
+            b[f"{arm}_g"], b[f"{arm}_a"] = ga.predict_count(g, b), ga.predict_count(s, b)
+            b[arm] = b[f"{arm}_g"] + b[f"{arm}_a"]
+        for arm, cols in NA_ARMS.items():
+            g = fit_na(a, cols, "goals"); s = fit_na(a, cols, "assists")
+            b[f"{arm}_g"], b[f"{arm}_a"] = predict_na(g, b), predict_na(s, b)
+            b[arm] = b[f"{arm}_g"] + b[f"{arm}_a"]
         out.append(b.assign(window=window))
         print(window, "train", len(a), "test", len(b), "coverage", {c: round(float(b[c].notna().mean()), 2) for c in
                                                                    ("toi_hl30", "lm_sog60", "pts60_hl30", "lm_pts60")}, flush=True)
-    cols = ["window", "date", "game_id", "player_id", "realized_points", *ARMS, *MRL]
-    pd.concat(out)[cols].to_pickle(OUT / "predictions.pkl")
+    arms = [*ARMS, *NA_ARMS]
+    cols = ["window", "date", "game_id", "player_id", "realized_points", *arms, *[f"{a}_{c}" for a in arms for c in "ga"], *MRL, *DIAG]
+    pd.concat(out)[cols].loc[:, lambda d: ~d.columns.duplicated()].to_pickle(OUT / "predictions_p2_99_p2_100.pkl")   # P2.96's file kept
     return 0
 
 
