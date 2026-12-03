@@ -3574,6 +3574,26 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     SOG 2.5 Under for players with 1-50 last-season games from 12-02; (b) removal rule for their 2.5 Overs, tested on the same new slates. Review 12-31.
   - Operator 2026-12-01 "Yes, track it": both rules pre-registered as P2.76.
 
+### P2.111 Points: which window for the league scale (research only, pre-registered 2026-12-03)
+
+Operator 2026-12-03: "is one month too long of a window? should it be 7 days, or daily? ... the level step also retracts, correct?
+test them." P2.110 (30-day window, 12,000 player-games) reached the 2026 level but chased month-to-month swings about 30 days late
+(over-shot 2024-25, lost ROI). Same structure as P2.110 (target / rate with weight = rate, prediction x rate; goals and assists
+apart; rate updated daily from games before the slate); only the window changes. Extends `league_rolling` in
+`research_nhl_points_mem_role_lineup.py`.
+
+- Windows, fixed in advance: W7 (most recent 2,800 player-games, about 7 days), W30 (12,000, P2.110), W100 (40,000, about 100
+  days), and STD (season to date anchored on last season: (12,000 x last season's full-season rate + this season's totals) /
+  (12,000 + this season's player-games); starts at last season's level, not its last 30 days).
+- Selection on older seasons only: for each test season 2018-19..2023-24, a static fit on the seasons before it (from 2016-17) per
+  window and plain; the window with the lowest total Poisson log loss of points over those six seasons is chosen.
+- Grading on 2024-25, 2025-26, 2026-27 (to 11-30): WEEKLY_LONG_LG with the chosen window against WEEKLY_LONG (P2.109 scheme). The other
+  windows are reported with static fits on the same seasons (log loss and level by month), so every window's behaviour is shown.
+- Success (stated before running): P2.110's bar for the chosen window: beats WEEKLY_LONG in all three seasons (lean), by more than
+  2 SE in 2025-26 or 2026-27, and no 2024-25 month over-shoots actual by more than WEEKLY_LONG's. Then level by month, log loss
+  against the market at 0.5, 1.5, 2.5, and the full EV band grid (negative bands included), October and November 2026, all books and
+  the four. A pass still needs operator approval before any shadow (level-steering structure).
+
 ### P2.110 Points: scale by the league's rolling scoring rate (research only, pre-registered 2026-12-03)
 
 Operator 2026-12-03: "one player compared to another is league scoring. is there a solution that uses rolling stats?" then "test it".
