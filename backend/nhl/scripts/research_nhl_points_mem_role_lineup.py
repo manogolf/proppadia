@@ -14,6 +14,7 @@ LAST_2026) by the same path with official outcomes from the reconciliation packa
     ./bin/python backend/nhl/scripts/research_nhl_points_mem_role_lineup.py --drift    # P2.102 input drift, relative shots
     ./bin/python backend/nhl/scripts/research_nhl_points_mem_role_lineup.py --conversion   # P2.104 conversion-aware inputs
     ./bin/python backend/nhl/scripts/research_nhl_points_mem_role_lineup.py --long         # P2.106 training from 2017-18
+    ./bin/python backend/nhl/scripts/research_nhl_points_mem_role_lineup.py --tune         # P2.107 tuning the long fit
 """
 from __future__ import annotations
 
@@ -467,6 +468,79 @@ def main_long(f: pd.DataFrame) -> int:
     return 0
 
 
+# P2.107: settings fixed in advance (learning rate 0.05, l2 1.0; leaves x minimum rows per leaf), rounds up to 1,000
+TUNE_GRID = [{"max_leaf_nodes": l, "min_samples_leaf": m} for l in (15, 31) for m in (20, 200)]
+TUNE_KW = {"loss": "poisson", "learning_rate": 0.05, "l2_regularization": 1.0, "early_stopping": False, "random_state": 42}
+MAX_ROUNDS = 1000
+
+
+def fit_kw(train: pd.DataFrame, cols: list[str], target: str, kw: dict) -> dict:
+    from sklearn.ensemble import HistGradientBoostingRegressor
+    from sklearn.preprocessing import StandardScaler
+    x = mer.x_matrix(train, cols)
+    scaler = StandardScaler().fit(x)
+    model = HistGradientBoostingRegressor(**kw).fit(scaler.transform(x), train[target].to_numpy(float))
+    return {"feature_columns": cols, "scaler": scaler, "model": model}
+
+
+def select(train: pd.DataFrame, hold: pd.DataFrame, cols: list[str], target: str) -> tuple[dict, list]:
+    """Best setting and round count by Poisson deviance on the held-out last training season (training data only)."""
+    y = hold[target].to_numpy(float)
+    dev = lambda p: float(np.mean(p - y * np.log(np.clip(p, 1e-9, None))))  # noqa: E731
+    xh = None
+    table = []
+    ref = fit_kw(train, cols, target, {**mer.HGB_KW})
+    table.append(("production (0.1, 15 leaves, 100)", 100, 1000 * dev(ga.predict_count(ref, hold))))
+    best = None
+    for g in TUNE_GRID:
+        m = fit_kw(train, cols, target, {**TUNE_KW, **g, "max_iter": MAX_ROUNDS})
+        if xh is None:
+            xh = m["scaler"].transform(mer.x_matrix(hold, cols))
+        xs = m["scaler"].transform(mer.x_matrix(hold, cols))
+        curve = [dev(np.maximum(p, 1e-8)) for p in m["model"].staged_predict(xs)]
+        i = int(np.argmin(curve))
+        table.append((f"0.05, {g['max_leaf_nodes']} leaves, min {g['min_samples_leaf']}", i + 1, 1000 * curve[i]))
+        if best is None or curve[i] < best[1]:
+            best = ({**TUNE_KW, **g, "max_iter": i + 1}, curve[i])
+    return best[0], table
+
+
+def main_tune(f: pd.DataFrame) -> int:
+    """P2.107: TUNED against LONG_NOCOVID (production settings) and BASE, P2.106 rows and windows."""
+    old, pm_old = frames_pre2023()
+    old = old.merge(mrl_inputs_pre2023(pm_old), on=KEYS, how="left")
+    old["date"] = pd.to_datetime(old.slate_date).dt.strftime("%Y-%m-%d")
+    f = pd.concat([old, f[old.columns.intersection(f.columns)]], ignore_index=True)
+    cols = ARMS["PROD_MRL"]
+    long_rows = lambda last: f.season.between(2017, last) & ~f.season.isin([2019, 2020])  # noqa: E731
+    windows = (("2024-25 fwd", 2023, f.season.eq(2024)),
+               ("2025-10..12", 2024, f.season.eq(2025) & f.date.lt("2026-01-01")),
+               ("2026-01..04", 2024, f.season.eq(2025) & f.date.ge("2026-01-01")),
+               ("2026-10..", 2025, f.season.eq(2026)))
+    chosen, out = {}, []
+    for window, last, test in windows:
+        b = f[test].copy()
+        tr = long_rows(last)
+        if last not in chosen:
+            chosen[last] = {}
+            for t in ("goals", "assists"):
+                kw, table = select(f[tr & f.season.lt(last)], f[f.season.eq(last)], cols, t)
+                chosen[last][t] = kw
+                print(f"selection (fit through {last - 1}, held out {last}) {t}:",
+                      [(n, r, round(d, 3)) for n, r, d in table], "-> chosen", {k: kw[k] for k in ("max_leaf_nodes", "min_samples_leaf", "max_iter")}, flush=True)
+        for arm, rows, kw in (("BASE", f.season.between(2023, last), None), ("LONG_NOCOVID", tr, None), ("TUNED", tr, "tuned")):
+            a = f[rows]
+            m = {t: (fit_kw(a, cols, t, chosen[last][t]) if kw else ga.fit_count(a, cols, t)) for t in ("goals", "assists")}
+            b[f"{arm}_g"], b[f"{arm}_a"] = ga.predict_count(m["goals"], b), ga.predict_count(m["assists"], b)
+            b[arm] = b[f"{arm}_g"] + b[f"{arm}_a"]
+        out.append(b.assign(window=window))
+        print(window, "done", flush=True)
+    arms = ["BASE", "LONG_NOCOVID", "TUNED"]
+    keep = ["window", "date", "game_id", "player_id", "realized_points", "goals", "assists", *arms, *[f"{a}_{c}" for a in arms for c in "ga"]]
+    pd.concat(out)[keep].to_pickle(OUT / "predictions_p2_107.pkl")
+    return 0
+
+
 def WINDOWS(f: pd.DataFrame):
     return (("2025-10..12", f.season.isin([2023, 2024]), f.season.eq(2025) & f.date.lt("2026-01-01")),
             ("2026-01..04", f.season.isin([2023, 2024]), f.season.eq(2025) & f.date.ge("2026-01-01")),
@@ -480,6 +554,8 @@ def main() -> int:
     f = f.merge(mer.positions(), on="player_id", how="left")   # position for P2.99 segments (not a model input)
     f["is_defense"] = f.is_defense.fillna(0).astype(int)
     f["date"] = pd.to_datetime(f.slate_date).dt.strftime("%Y-%m-%d")
+    if "--tune" in sys.argv:
+        return main_tune(f)
     if "--long" in sys.argv:
         return main_long(f)
     if "--conversion" in sys.argv:

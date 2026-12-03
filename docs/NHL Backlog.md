@@ -3596,6 +3596,16 @@ Searched first: P2.46 (2026-11-16) tried more capacity on two seasons. 300 round
   at 0.5, 1.5 and 2.5, and the full EV band grid (negative bands included), October and November 2026, all books and the four.
   Expected: tuning changes shape, not level. The 2026-27 level gap (P2.103) and the 2024-25 over-shoot are not tuning problems
   and are reported, not counted against TUNED. Nothing changes in production or the shadows without the operator.
+- Result 2026-12-03: FAILED. TUNED minus LONG_NOCOVID (x1000, SE by slate): +2.97 (0.37) 2024-25 fwd, -0.31 (0.24) Oct-Dec 2025,
+  +0.16 (0.24) Jan-Apr 2026, +0.23 (0.29) 2026-27, so it beats the untuned long fit in one window of four. TUNED minus BASE: +0.76
+  (0.59), -1.24 (0.49), -1.70 (0.50), -0.55 (0.55), no better than LONG_NOCOVID minus BASE (-2.21 / -0.93 / -1.86 / -0.78).
+  Selection: on the 2024 and 2025 held-out seasons every setting, production's included, scored within 0.5 x1000 of the others,
+  so production's settings are already near the best for this data. On the 2023 held-out season (fit through 2022-23) selection
+  stopped goals at 23 rounds and assists at 12 to 469, which cost 2024-25 +2.97. Level unchanged (2026-27 Oct/Nov expected 0.458
+  vs actual 0.469; LONG_NOCOVID 0.455). Market gap: 0.5 +5.7 (LONG_NOCOVID +5.3, BASE +5.8); 1.5 +2.6 (2.0, 2.7); 2.5 +4.1 (4.2,
+  6.8). EV 0+ ROI Oct+Nov 2026: all books -3.7 (1.6) n9637 (LONG_NOCOVID -2.9, BASE -2.4); four books -4.2 (1.7) n7973 (-3.5,
+  -3.9). Full grids in `tmp/pts_tune.log`. Conclusion: the model's settings are not what holds the long fit back; keep production
+  settings for any long-fit candidate. Predictions `predictions_p2_107.pkl` beside P2.106's.
 
 ### P2.106 Points: train on 2017-18 onward (research only, pre-registered 2026-12-03)
 
