@@ -547,6 +547,64 @@ def main_tune(f: pd.DataFrame) -> int:
     return 0
 
 
+LG_WINDOW = 12000   # P2.110: player-games in the league's rolling rate (about 30 days of games), fixed in advance
+
+
+def league_rolling(rows: pd.DataFrame) -> pd.DataFrame:
+    """P2.110: league goals and assists per played player-game over the most recent LG_WINDOW player-games before each date
+    (whole game dates; carries over the season break)."""
+    day = rows.groupby("date").agg(n=("goals", "size"), g=("goals", "sum"), a=("assists", "sum")).sort_index()
+    cn, cg, ca = (np.concatenate([[0], np.cumsum(day[c].to_numpy(float))]) for c in ("n", "g", "a"))
+    out = []
+    for i, d in enumerate(day.index):
+        j = max(int(np.searchsorted(cn, cn[i] - LG_WINDOW, side="right")) - 1, 0)
+        n = cn[i] - cn[j]
+        out.append((d, (cg[i] - cg[j]) / n if n else np.nan, (ca[i] - ca[j]) / n if n else np.nan))
+    return pd.DataFrame(out, columns=["date", "lg_g_roll", "lg_a_roll"])
+
+
+def main_lg(f: pd.DataFrame) -> int:
+    """P2.110: STATIC/WEEKLY_LONG with and without the league's rolling rate as a fixed one-for-one scale."""
+    from backend.nhl.scripts.research_nhl_sog_weekly_refit import weeks
+    seasons = [2015] + PRE_SEASONS + [2023]
+    old, pm_old = frames_pre2023(seasons)
+    old = old.merge(mrl_inputs_pre2023(pm_old, seasons), on=KEYS, how="left")
+    old["date"] = pd.to_datetime(old.slate_date).dt.strftime("%Y-%m-%d")
+    f = pd.concat([old, f[f.season.ge(2024)][old.columns.intersection(f.columns)]], ignore_index=True)
+    f = f[f.season.lt(2026) | f.date.le(LAST_2026)]
+    f = f.merge(league_rolling(f), on="date", how="left")
+    f = f[f.season.ge(2016)].reset_index(drop=True)
+    f["g_rel"], f["a_rel"] = f.goals / f.lg_g_roll, f.assists / f.lg_a_roll
+    cols = ARMS["PROD_MRL"]
+    d = pd.to_datetime(f.date)
+    plain = lambda a: {k: ga.fit_count(a, cols, k) for k in ("goals", "assists")}  # noqa: E731
+    scaled = lambda a: {"goals": fit_weighted(a, cols, "g_rel", a.lg_g_roll.to_numpy(float)),  # noqa: E731
+                        "assists": fit_weighted(a, cols, "a_rel", a.lg_a_roll.to_numpy(float))}
+    out = []
+    for season, label in ((2024, "2024-25"), (2025, "2025-26"), (2026, "2026-27")):
+        test = f.season.eq(season)
+        static = {"STATIC_LONG": plain(f[f.season.between(2016, season - 1)]),
+                  "STATIC_LONG_LG": scaled(f[f.season.between(2016, season - 1)])}
+        for mon in weeks(d[test].dt.normalize()):
+            b = f[test & d.ge(mon) & d.lt(mon + pd.Timedelta(days=7))].copy()
+            if b.empty:
+                continue
+            a = f[d.lt(mon)]
+            models = {**static, "WEEKLY_LONG": plain(a), "WEEKLY_LONG_LG": scaled(a)}
+            for arm, m in models.items():
+                g, s_ = ga.predict_count(m["goals"], b), ga.predict_count(m["assists"], b)
+                if arm.endswith("_LG"):
+                    g, s_ = g * b.lg_g_roll.to_numpy(float), s_ * b.lg_a_roll.to_numpy(float)
+                b[f"{arm}_g"], b[f"{arm}_a"], b[arm] = g, s_, g + s_
+            out.append(b.assign(window=label, week=mon.strftime("%Y-%m-%d")))
+            print(label, mon.date(), "test", len(b), "rolling g/a %.4f/%.4f" % (b.lg_g_roll.iloc[0], b.lg_a_roll.iloc[0]), flush=True)
+    arms = ["STATIC_LONG", "STATIC_LONG_LG", "WEEKLY_LONG", "WEEKLY_LONG_LG"]
+    keep = ["window", "week", "date", "game_id", "player_id", "realized_points", "goals", "assists", "lg_g_roll", "lg_a_roll", *arms,
+            *[f"{a}_{c}" for a in arms for c in "ga"]]
+    pd.concat(out)[keep].to_pickle(OUT / "predictions_p2_110.pkl")
+    return 0
+
+
 def main_weekly(f: pd.DataFrame) -> int:
     """P2.109: the current season in training. Each test week (Monday to Sunday) predicted by a fit on every game before that
     Monday (P2.83's scheme, ``research_nhl_sog_weekly_refit.weeks``); static comparators fit once per season as P2.108."""
@@ -664,6 +722,8 @@ def main() -> int:
     f = f.merge(mer.positions(), on="player_id", how="left")   # position for P2.99 segments (not a model input)
     f["is_defense"] = f.is_defense.fillna(0).astype(int)
     f["date"] = pd.to_datetime(f.slate_date).dt.strftime("%Y-%m-%d")
+    if "--lg" in sys.argv:
+        return main_lg(f)
     if "--weekly" in sys.argv:
         return main_weekly(f)
     if "--p2108" in sys.argv:

@@ -3597,6 +3597,16 @@ scheme).
   and the full EV band grid (negative bands included), October and November 2026, all books and the four.
 - A pass would still need operator approval before any shadow, as a level-steering structure. Nothing changes in production or the
   shadows.
+- Result 2026-12-03: FAILED. It reaches the 2026 level but follows the league with a lag, over-shoots, and loses money. Log loss
+  x1000, SE by slate (2024-25 | 2025-26 | 2026-27): WEEKLY_LONG_LG minus WEEKLY_LONG +0.53 (0.20) | -0.16 (0.21) | -0.16 (0.35);
+  STATIC_LONG_LG minus STATIC_LONG +0.42 (0.21) | -0.25 (0.20) | -0.23 (0.39). Level, expected vs actual: November 2026 0.467 vs
+  0.469 (WEEKLY_LONG 0.447), October 0.462 vs 0.469. But 2024-25 over-shoots more than WEEKLY_LONG: October 0.496 vs 0.481 (0.475),
+  November 0.467 vs 0.436 (0.457), because the rate carried 2023-24's late-season level into a season that started lower; and
+  February 2026 0.482 vs 0.466. Market gap: 0.5 WEEKLY_LONG +5.1, WEEKLY_LONG_LG +4.9; 1.5 +1.7 / +1.2; 2.5 +3.2 / +3.1. EV 0+ ROI
+  Oct+Nov 2026: all books WEEKLY_LONG -1.9 (1.4), WEEKLY_LONG_LG -3.9 (1.9) (October -2.6 vs -6.8); four books -3.3 vs -3.5. Full
+  grid `tmp/pts_p2110_grade.log`; predictions `predictions_p2_110.pkl`. Reading: a one-for-one rolling scale fixes the average
+  but also passes month-to-month swings in league scoring into every player, about 30 days late; the model's added Overs in October
+  2026 lost. Not shadowed.
 
 ### P2.109 Points: the current season in training (research only, pre-registered 2026-12-03)
 
