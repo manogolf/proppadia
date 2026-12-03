@@ -3574,6 +3574,18 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     SOG 2.5 Under for players with 1-50 last-season games from 12-02; (b) removal rule for their 2.5 Overs, tested on the same new slates. Review 12-31.
   - Operator 2026-12-01 "Yes, track it": both rules pre-registered as P2.76.
 
+### P2.98 Skip plays the market moved 1+ point against, SOG and Points (forward test, pre-registered 2026-12-02)
+
+Operator 2026-12-02: "Yes, count it forward for points in SOG." Rule from P2.86 (SOG, reversed between months) and P2.97 (Points,
+held in both months, lean). Counted only on slates neither study saw: SOG from 2026-12-01, Points from 2026-12-02 (12-01 was in P2.97).
+Points "toward 3+" is counted beside it. Same definitions and plays as P2.97 (EV 0+, best 1 pm price, 2+ other two-sided books).
+Run `./bin/python tmp/roi/toward.py <last graded slate>` (also P2.90).
+
+- Success (stated before running), each market, all books: the skipped group (moved against 1+) loses more than the kept group, and
+  kept ROI is above all-play ROI, judged at the 2026-12-31 review; four books reported beside it. A consistent direction short of
+  2 SE is a lean. Nothing changes in searches without the operator.
+- Status 2026-12-02: RUNNING. SOG 12-01 (not judged): skip +10.8 n26, kept +8.9 n135. Points starts with 12-02.
+
 ### P2.97 Points skip layers: market moves and players whose plays keep losing (research only, pre-registered 2026-12-02)
 
 Operator 2026-12-02: "Test the points skip layers next." The two SOG skip layers (P2.86/P2.90 market movement, P2.95 player record)
