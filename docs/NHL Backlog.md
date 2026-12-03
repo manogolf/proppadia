@@ -3574,6 +3574,29 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     SOG 2.5 Under for players with 1-50 last-season games from 12-02; (b) removal rule for their 2.5 Overs, tested on the same new slates. Review 12-31.
   - Operator 2026-12-01 "Yes, track it": both rules pre-registered as P2.76.
 
+### P2.101 Points: fit the model to the current scoring level (research only, pre-registered 2026-12-02)
+
+Operator 2026-12-02: "Yes, pre-register it." P2.99 found the Points model low on every row of every test month, assists more than
+goals (October-November 2026: assists 0.281-0.283 expected vs 0.294-0.296 actual; goals 0.167-0.168 vs 0.173-0.175; the same in
+every month of 2025-26), and 84% of the 0.5 gap on lines where the model sits below the market. Model-side fix, not a calibration
+layer. Searched first: `points_component_features.league_rates` (prior full-season league goals, assists and points per game,
+used to shrink `goal_rate` / `assist_rate`) exists; no in-season trailing league rate and no season weighting in Points training.
+Extends `research_nhl_points_mem_role_lineup.py` (same frames, windows, P2.96 inputs, fill-zero recipe).
+
+- Base: PROD_MRL (P2.96).
+- LVL: PROD_MRL plus `lg_goals_pg` and `lg_assists_pg`: league goals and assists per skater-game over the 400 regular-season games
+  before the slate date (strictly prior; crosses into the previous season early in a season). Reuses `league_rates`' per-game
+  definition.
+- RECENT: PROD_MRL inputs, training rows weighted 0.5 per season back from the newest training season (1, 0.5, 0.25).
+- LVL_RECENT: both.
+- Also printed first: league goals and assists per skater-game by season, 2023-24..2026-27, to show whether the level moved.
+- Success (stated before running): an arm beats PROD_MRL on Poisson log loss of points by more than 2 SE in both 2025-26 windows and
+  is not worse in 2026; and its mean expected assists and goals move toward actual in every test month. Then log loss against the
+  market on Points 0.5, 1.5 and 2.5, and the full EV band grid at the best 1 pm price (negative bands included), October and
+  November 2026, all books and the four. A consistent direction short of 2 SE is a lean. Known limit: LVL varies only a little
+  across three training seasons, so the trees may barely use it; RECENT does not depend on that. Nothing changes in production or
+  the shadows without the operator.
+
 ### P2.100 Points: let the model handle missing inputs instead of reading them as zero (research only, pre-registered 2026-12-02)
 
 Operator 2026-12-02: "Yes, start both" (with P2.99). The Points recipe fills every missing input with 0 before fitting and scoring
