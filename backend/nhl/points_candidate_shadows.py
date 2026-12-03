@@ -46,6 +46,9 @@ MORNING_CUTOFF_PT = "06:30"
 # Each player's last five regular-season games of the previous season (pp1, pp_rank), frozen with the
 # arms, so players with few games this season see the same history as in training.
 PRIOR_SEASON_PP = CONTRACT_ROOT / "prior_season_pp_units.csv"
+# TOTALS_PPU_3S_MRL (operator 2026-12-02, "Yes, shadow it"; P2.96): + memory, role and lineup (points_mem_role_lineup)
+MRL_ARM = "TOTALS_PPU_3S_MRL"
+MRL_HISTORY = CONTRACT_ROOT / f"arm={MRL_ARM}" / "points_history_2023_2025.csv.gz"
 TEAM_IDS = {"ANA": 24, "BOS": 6, "BUF": 7, "CAR": 12, "CBJ": 29, "CGY": 20, "CHI": 16, "COL": 21, "DAL": 25,
             "DET": 17, "EDM": 22, "FLA": 13, "LAK": 26, "MIN": 30, "MTL": 8, "NJD": 1, "NSH": 18, "NYI": 2,
             "NYR": 3, "OTT": 9, "PHI": 4, "PIT": 5, "SEA": 55, "SJS": 28, "STL": 19, "TBL": 14, "TOR": 10,
@@ -230,15 +233,29 @@ def score_capture(capture_dir: Path, *, output_root: Path = OUTPUT_ROOT, contrac
         return {"status": "EXISTS", "path": str(capture_dir)}
     stamp = pd.Timestamp(re.search(r"captured_at=(\d{8}T\d{6})", str(capture_dir)).group(1), tz="UTC")
     frame, meta = capture_inputs(capture_dir, now=stamp + pd.Timedelta(minutes=10))
+    mrl_cols: list[str] = []
+    if any(a.name.endswith(f"={MRL_ARM}") for a in todo):
+        from backend.nhl import points_mem_role_lineup as pml
+        try:
+            mi, mmeta = pml.live_inputs(capture_dir, frame, str(frame.slate_date.iloc[0]), pd.read_csv(MRL_HISTORY),
+                                        now=stamp + pd.Timedelta(minutes=10))
+            frame = frame.merge(mi, on=KEYS, how="left", validate="one_to_one")
+            mrl_cols = pml.MRL
+            meta = {**meta, "mrl": {**mmeta, "coverage": {c: float(frame[c].notna().mean()) for c in pml.MRL}}}
+        except Exception as exc:   # never holds up the other arms
+            meta = {**meta, "mrl": {"error": f"{type(exc).__name__}: {exc}"[:300]}}
     scored = []
     for arm_dir in todo:
         name = arm_dir.name.split("=", 1)[1]
         contract, model = load_arm(arm_dir)
         missing = sorted(set(contract["feature_columns"]) - set(frame.columns))
         if missing:
+            if name == MRL_ARM:   # its inputs unavailable: the other arms still score
+                continue
             return {"status": "SKIPPED_INPUTS_MISSING", "missing": missing, "path": str(capture_dir)}
         out = output_dir(capture_dir, name, output_root)
-        preds = frame[KEYS + ["game_date"] + PPU + TOT].merge(scorer.score(frame, model), on=KEYS, how="left",
+        extra = mrl_cols if name == MRL_ARM else []
+        preds = frame[KEYS + ["game_date"] + PPU + TOT + extra].merge(scorer.score(frame, model), on=KEYS, how="left",
                                                               validate="one_to_one")
         out.mkdir(parents=True, exist_ok=False)
         preds.to_csv(out / "predictions.csv", index=False, float_format="%.10g")
@@ -249,6 +266,8 @@ def score_capture(capture_dir: Path, *, output_root: Path = OUTPUT_ROOT, contrac
                    "production_unchanged": True, "database_writes": 0}
         (out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
         scored.append(name)
+    if not scored:
+        return {"status": "SKIPPED_INPUTS_MISSING", "missing": ["MRL"], "path": str(capture_dir)}
     return {"status": "SCORED", "arms": scored, "rows": int(len(frame)), "path": str(capture_dir)}
 
 

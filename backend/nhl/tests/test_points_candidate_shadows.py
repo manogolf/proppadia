@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 
 from backend.nhl import points_candidate_shadows as sh
+from backend.nhl import points_mem_role_lineup as pml
 
 
 def logs(rows):
@@ -80,12 +81,24 @@ class GameLineTests(unittest.TestCase):
 class ArmTests(unittest.TestCase):
     def test_frozen_arms_match_their_contracts(self):
         names = [a.name for a in sh.arms()]
-        self.assertEqual(names, ["arm=TOTALS_PPU_2S", "arm=TOTALS_PPU_3S"])
+        self.assertEqual(names, ["arm=TOTALS_PPU_2S", "arm=TOTALS_PPU_3S", "arm=TOTALS_PPU_3S_MRL"])
         for a in sh.arms():
             contract, model = sh.load_arm(a)
-            self.assertEqual(contract["feature_columns"][-6:], sh.PPU + sh.TOT)
+            mrl = pml.MRL if a.name.endswith(sh.MRL_ARM) else []
+            self.assertEqual(contract["feature_columns"][-6 - len(mrl):], sh.PPU + sh.TOT + mrl)
             self.assertEqual(contract["calibration_layer"], "NONE")
             self.assertEqual(contract["live_parity"]["pp_rank_last_game_equal_share"], 1.0)
+
+
+
+class MemoryTests(unittest.TestCase):
+    def test_points_memory_is_strictly_prior(self):
+        pm = pd.DataFrame({"player_id": [1, 1, 1], "game_id": [10, 11, 12], "game_date": ["2026-10-01", "2026-10-03", "2026-10-05"],
+                           "goals": [1, 0, 5], "assists": [1, 0, 5], "toi_minutes": [20.0, 20.0, 20.0]})
+        f = pml.points_memory(pm)
+        self.assertTrue(np.isnan(f.pts60_hl10.iloc[0]))
+        self.assertAlmostEqual(f.pts60_hl10.iloc[1], 6.0)        # only the first game: 2 points in 20 minutes
+        self.assertLess(f.pts60_hl10.iloc[2], 6.0)                # the 10-point game is not in its own input
 
 
 if __name__ == "__main__":

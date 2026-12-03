@@ -229,7 +229,17 @@ parity (2026-11-15 post-correction capture, 180 player-games): every input equal
 `06_points_candidate_shadows` scores every capture once per arm (non-blocking; output
 `artifacts/operational/nhl/points_candidate_shadows/.../arm=<name>/`); captures before the PP TOI
 correction are not scored (first slate 2026-11-16). Grader:
-`scripts/grade_nhl_points_candidate_shadows.py`. Production is unchanged; promotion follows route A.
+`scripts/grade_nhl_points_candidate_shadows.py` (each arm graded on the player-games it scored, production and the market on
+the same rows). Production is unchanged; promotion follows route A.
+Third arm `TOTALS_PPU_3S_MRL` (2026-12-02, P2.96; operator "Yes, shadow it"; identity `d4b46203…`): `TOTALS_PPU_3S` + memory, role
+and lineup (`backend/nhl/points_mem_role_lineup.py`): SOG's memory and role and shift-chart lineup inputs, built by the SOG candidate
+shadow's path for the same daily run (database research login, read-only; lineup cache), points per 60 decayed (half-lives 10/30/80)
+and the previous game's linemates' points per 60, from the arm's frozen 2023-25 points history (`points_history_2023_2025.csv.gz`),
+this season's official outcomes in the reconciliation packages and the capture's skater logs. Training 2023-24..2025-26 (140,461
+rows; SOG memory and lineup start in 2024-25, so 2023-24 rows carry them as zero, as in the research). Live parity (2026-11-30, 180
+player-games): points memory, SOG memory, linemate stability, ice-time rank and attempt share equal; linemates' rates 92-93%;
+opponent defence differs (live uses tonight's list). A failure is recorded in the summary (`mrl`) and never holds up the other arms.
+First slate 2026-12-02.
 
 SOG candidate shadows (2026-11-20, P2.60; operator "SOG PP-unit shadow"). Arms frozen under
 `artifacts/analysis/nhl/sog_candidate_shadows_2026-11-20/arm=<name>/` (contract + HGB Poisson artifact;

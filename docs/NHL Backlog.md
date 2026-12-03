@@ -3601,6 +3601,10 @@ model) found nothing; memory and role were never tried on Points. Script `backen
   still negative but better: all books Oct -4.1 / -3.0, Nov -3.8 / -1.9; four books Oct -5.0 / -4.1, Nov -4.7 / -3.8; by line 0.5
   -3.9 / -2.3, 1.5 -3.1 / -1.6. Reading: the SOG memory/role/lineup gain carries to Points and is largest this season, but Points still
   loses at EV 0+, so it stays off the search list. Next candidate (operator's call): a Points shadow with these inputs.
+- SHADOW RUNNING (operator 2026-12-02, "Yes, shadow it"): arm `TOTALS_PPU_3S_MRL` (`d4b46203…`) in the Points candidate shadows from
+  slate 2026-12-02 (contract "Points candidate shadows"); live inputs `backend/nhl/points_mem_role_lineup.py`, shared with the research
+  script. First day: 3 captures scored, inputs on 92% of rows (players without NHL history have none). The Points grader now grades
+  each arm on its own rows. Review with the other shadows on 2026-12-31.
 
 ### P2.95 SOG: players whose disagreements with the market keep losing (research only, pre-registered 2026-12-02)
 

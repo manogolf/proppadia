@@ -6,6 +6,12 @@ morning game lines, `backend/nhl/points_candidate_shadows.py`):
 
   TOTALS_PPU_2S  trained on 2023-24 + 2024-25 (rebuilt frames, Utah included)
   TOTALS_PPU_3S  trained on 2023-24 .. 2025-26
+  TOTALS_PPU_3S_MRL  TOTALS_PPU_3S + memory, role and lineup (`points_mem_role_lineup`; operator 2026-12-02,
+                 "Yes, shadow it"; P2.96). Parity on MRL_PARITY_DAY: the live path against the research build
+                 (points memory 99%+ equal, linemates' points 90%+, SOG memory 99%+, lineup stability, ice-time rank
+                 and attempt share 98%+; opponent defence reported). Writes the frozen 2023-25 points history.
+
+Arms that already have a contract are left as they are (and the prior-season PP file is not rewritten).
 
 Training inputs come from the research builders (research_nhl_points_ppunit_game_scoring.py,
 research_nhl_points_game_totals.py; historical lines from fetch_nhl_historical_game_lines.py).
@@ -30,6 +36,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 from backend.nhl import points_candidate_shadows as shadow  # noqa: E402
+from backend.nhl import points_mem_role_lineup as pml  # noqa: E402
 from backend.nhl.scripts import freeze_nhl_points_goals_assists as freeze  # noqa: E402
 from backend.nhl.scripts import score_nhl_points_hgb_shadow as scorer  # noqa: E402
 
@@ -52,10 +59,13 @@ def research_inputs() -> pd.DataFrame:
     return pp.merge(team, on=KEYS, how="left").merge(gi, on=["game_id", "team_id"], how="left")
 
 
-def fit(train: pd.DataFrame) -> dict:
-    g = freeze.research.fit_count(train, FEATURES, "goals")
-    a = freeze.research.fit_count(train, FEATURES, "assists")
-    return {"structure": "GOALS_PLUS_ASSISTS", "feature_columns": FEATURES, "fill_zero": True,
+MRL_PARITY_DAY = "2026-11-30"
+
+
+def fit(train: pd.DataFrame, features: list[str] = FEATURES) -> dict:
+    g = freeze.research.fit_count(train, features, "goals")
+    a = freeze.research.fit_count(train, features, "assists")
+    return {"structure": "GOALS_PLUS_ASSISTS", "feature_columns": features, "fill_zero": True,
             "scaler": g["scaler"], "goals": g, "assists": a}
 
 
@@ -93,6 +103,32 @@ def parity(ri: pd.DataFrame) -> dict:
     return out
 
 
+def mrl_training() -> tuple[pd.DataFrame, pd.DataFrame]:
+    """MRL inputs for every played player-game 2023-24 onward (research build) and the points history."""
+    from backend.nhl.scripts import research_nhl_points_mem_role_lineup as rs
+    _, pm = rs.frames()
+    return rs.mrl_inputs(pm), pm
+
+
+def mrl_parity(built: pd.DataFrame, history: pd.DataFrame) -> dict:
+    cap = shadow.captures_for(MRL_PARITY_DAY)[-1]
+    frame = pd.read_csv(cap / "features.csv")
+    stamp = pd.Timestamp(cap.name.split("=", 1)[1][:15], tz="UTC") + pd.Timedelta(minutes=10)
+    live, meta = pml.live_inputs(cap, frame, MRL_PARITY_DAY, history, now=stamp)
+    m = live.merge(built[KEYS + pml.MRL], on=KEYS, suffixes=("", "_r"))
+    out = {"capture": str(cap.relative_to(ROOT)), "rows_compared": int(len(m)), **meta}
+    for c in pml.MRL:
+        a, b = m[c], m[f"{c}_r"]
+        out[f"{c}_equal_share"] = float((np.isclose(a, b, rtol=1e-6, atol=1e-6) | (a.isna() & b.isna())).mean())
+    return out
+
+
+def mrl_ok(c: dict) -> bool:
+    return (c["rows_compared"] >= 150 and min(c[f"{x}_equal_share"] for x in pml.PTS_MEM) >= 0.99
+            and c["lm_pts60_equal_share"] >= 0.90 and min(c[f"{x}_equal_share"] for x in pml.MEM_ROLE) >= 0.99
+            and min(c[f"{x}_equal_share"] for x in ("lm_stable", "toi_rank_last", "att_share")) >= 0.98)
+
+
 def identity(contract: dict) -> str:
     body = {k: v for k, v in contract.items() if k != "model_identity_sha256"}
     return hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
@@ -111,7 +147,8 @@ def write_prior_season_pp() -> dict:
 
 
 def main() -> int:
-    prior_pp = write_prior_season_pp()
+    prior_pp = (write_prior_season_pp() if not shadow.PRIOR_SEASON_PP.is_file()
+                else {"sha256": shadow.sha256(shadow.PRIOR_SEASON_PP), "kept": True})
     ri = research_inputs()
     train2 = pd.read_csv(REBUILT / "training_frame_2023_2024.csv.gz", float_precision="round_trip").merge(ri, on=KEYS, how="left")
     s25 = pd.read_csv(REBUILT / "season_frame_2025.csv.gz", float_precision="round_trip").merge(ri, on=KEYS, how="left")
@@ -121,21 +158,45 @@ def main() -> int:
     if not ok:
         raise SystemExit(f"POINTS_CANDIDATE_PARITY_FAILED:{json.dumps(check)}")
     production = json.loads(scorer.CONTRACT_PATH.read_text())
-    arms = {"TOTALS_PPU_2S": (train2, [2023, 2024]), "TOTALS_PPU_3S": (pd.concat([train2, s25], ignore_index=True), [2023, 2024, 2025])}
-    for name, (train, seasons) in arms.items():
+    arms = {"TOTALS_PPU_2S": (train2, [2023, 2024], FEATURES),
+            "TOTALS_PPU_3S": (pd.concat([train2, s25], ignore_index=True), [2023, 2024, 2025], FEATURES),
+            shadow.MRL_ARM: (None, [2023, 2024, 2025], FEATURES + pml.MRL)}
+    for name, (train, seasons, features) in arms.items():
         d = shadow.CONTRACT_ROOT / f"arm={name}"
-        d.mkdir(parents=True, exist_ok=False)
-        first, second = fit(train), fit(train.copy())
+        if (d / "contract.json").is_file():
+            print(name, "exists; left as is")
+            continue
+        extra: dict = {}
+        if name == shadow.MRL_ARM:
+            built, pm = mrl_training()
+            history = pm[pd.to_datetime(pm.game_date) < pd.Timestamp("2026-07-01")][pml.HISTORY_COLUMNS]
+            check_mrl = mrl_parity(built, history)
+            if not mrl_ok(check_mrl):
+                raise SystemExit(f"POINTS_CANDIDATE_MRL_PARITY_FAILED:{json.dumps(check_mrl)}")
+            train = pd.concat([train2, s25], ignore_index=True).merge(built, on=KEYS, how="left", validate="one_to_one")
+            d.mkdir(parents=True, exist_ok=False)
+            history.to_csv(shadow.MRL_HISTORY, index=False)
+            extra = {"mrl_live_parity": check_mrl, "points_history": {"path": str(shadow.MRL_HISTORY.relative_to(ROOT)),
+                     "rows": int(len(history)), "sha256": shadow.sha256(shadow.MRL_HISTORY)},
+                     "mrl_training_coverage": {c: float(train[c].notna().mean()) for c in pml.MRL},
+                     "mrl_input_module": "backend/nhl/points_mem_role_lineup.py",
+                     "mrl_input_module_sha256": shadow.sha256(ROOT / "backend/nhl/points_mem_role_lineup.py")}
+            s25_eval = s25.merge(built, on=KEYS, how="left")
+        else:
+            d.mkdir(parents=True, exist_ok=False)
+            s25_eval = s25
+        first, second = fit(train, features), fit(train.copy(), features)
         art = f"nhl_points_candidate_{name.lower()}.joblib"
         joblib.dump(first, d / art)
         frozen = joblib.load(d / art)
-        p1, p2, pf = (scorer.score(s25, m).expected_points.to_numpy() for m in (first, second, frozen))
+        p1, p2, pf = (scorer.score(s25_eval, m).expected_points.to_numpy() for m in (first, second, frozen))
         if not (np.array_equal(p1, p2) and np.array_equal(p1, pf)):
             raise SystemExit(f"POINTS_CANDIDATE_NOT_REPRODUCIBLE:{name}")
         contract = {
             "schema_version": "NHL_POINTS_CANDIDATE_SHADOW_CONTRACT_V1", "arm": name, "role": "SHADOW",
-            "production_unchanged": True, "approved": "operator 2026-11-16 (\"proceed with building points shadows\")",
-            "structure": "GOALS_PLUS_ASSISTS", "feature_columns": FEATURES, "added_inputs": shadow.PPU + shadow.TOT,
+            "production_unchanged": True, "approved": ("operator 2026-12-02 (\"Yes, shadow it\")" if name == shadow.MRL_ARM
+                                                         else "operator 2026-11-16 (\"proceed with building points shadows\")"),
+            "structure": "GOALS_PLUS_ASSISTS", "feature_columns": features, "added_inputs": features[len(freeze.FEATURES):],
             "hyperparameters": production["hyperparameters"], "calibration_layer": "NONE",
             "training_seasons": seasons, "training_rows": int(len(train)),
             "fitted_artifact": art, "fitted_artifact_sha256": shadow.sha256(d / art),
@@ -148,7 +209,8 @@ def main() -> int:
                                 "game_lines_sha256": shadow.sha256(TOT_DIR / "game_inputs.csv.gz")},
             "reproducibility": {"refit_runs": 2, "status": "PASS", "scored_rows": int(len(s25))},
             "live_parity": check, "prior_season_pp_units": {"path": str(shadow.PRIOR_SEASON_PP.relative_to(ROOT)), **prior_pp},
-            "evidence": "NHL Backlog P2.55 (game totals + PP unit) and P2.58",
+            "evidence": ("NHL Backlog P2.96" if name == shadow.MRL_ARM else "NHL Backlog P2.55 (game totals + PP unit) and P2.58"),
+            **extra,
         }
         contract["model_identity_sha256"] = identity(contract)
         (d / "contract.json").write_text(json.dumps(contract, indent=2) + "\n")

@@ -94,23 +94,29 @@ def main() -> int:
         print("NHL_POINTS_CANDIDATE_GRADES=" + json.dumps({"status": "NO_GRADED_ROWS", "days": days}))
         return 0
     names = ["PRODUCTION"] + [a.name.split("=", 1)[1] for a in shadow.arms() if a.name.split("=", 1)[1] in frame]
-    frame = frame.dropna(subset=names)
+    frame = frame.dropna(subset=["PRODUCTION"])
     rows = []
+    # each arm on the player-games it scored (a later arm starts later), production on the same rows
     for line in LINES:
-        y = (frame.official_points > line).astype(float).to_numpy()
-        base = log_loss(poisson.sf(int(line), frame.PRODUCTION.to_numpy()), y)
         for k in names:
-            ll = log_loss(poisson.sf(int(line), frame[k].to_numpy()), y)
-            rows.append({"set": "all player-games", "line": line, "model": k, "n": len(frame), "log_loss": ll.mean(),
-                         "diff_vs_production_x1000": 1e3 * (ll - base).mean()})
+            g = frame[frame[k].notna()]
+            y = (g.official_points > line).astype(float).to_numpy()
+            base = log_loss(poisson.sf(int(line), g.PRODUCTION.to_numpy()), y)
+            ll = log_loss(poisson.sf(int(line), g[k].to_numpy()), y)
+            rows.append({"set": "all player-games", "line": line, "model": k, "n": len(g), "slates": int(g.slate_date.nunique()),
+                         "log_loss": ll.mean(), "diff_vs_production_x1000": 1e3 * (ll - base).mean()})
     mk = frame.merge(market(sorted(frame.slate_date.unique())), on=KEYS, how="inner")
     for line, g in mk.groupby("line"):
         y = (g.official_points > line).astype(float).to_numpy()
         rows.append({"set": "two-sided lines", "line": line, "model": "MARKET", "n": len(g),
                      "log_loss": log_loss(g.market_p_over.to_numpy(), y).mean()})
         for k in names:
-            rows.append({"set": "two-sided lines", "line": line, "model": k, "n": len(g),
-                         "log_loss": log_loss(poisson.sf(int(line), g[k].to_numpy()), y).mean()})
+            h = g[g[k].notna()]
+            yh = (h.official_points > line).astype(float).to_numpy()
+            rows.append({"set": "two-sided lines", "line": line, "model": k, "n": len(h),
+                         "log_loss": log_loss(poisson.sf(int(line), h[k].to_numpy()), yh).mean(),
+                         "market_same_rows": log_loss(h.market_p_over.to_numpy(), yh).mean(),
+                         "production_same_rows": log_loss(poisson.sf(int(line), h.PRODUCTION.to_numpy()), yh).mean()})
     t = pd.DataFrame(rows)
     out = OUT / f"{args.start}_{args.end}"
     out.mkdir(parents=True, exist_ok=True)

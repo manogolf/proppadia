@@ -30,15 +30,13 @@ from backend.nhl.scripts import research_nhl_points_hgb_own_rate as own  # noqa:
 from backend.nhl.scripts import research_nhl_sog_lineup_inputs as lineup_research  # noqa: E402
 from backend.nhl.scripts import research_nhl_sog_pbp_inputs as pbp  # noqa: E402
 from backend.nhl.scripts import run_nhl_points_hgb_pp_corrected_refit as refit  # noqa: E402
+from backend.nhl.points_mem_role_lineup import MRL, PTS_MEM, linemate_points, points_memory  # noqa: E402
 from backend.nhl.sog_lineup_inputs import LINEUP, linemates  # noqa: E402
 from backend.nhl.sog_memory_role import MEM_ROLE  # noqa: E402
 
 OUT = ROOT / "artifacts/analysis/nhl/points_mem_role_lineup_2026-12-02"
 KEYS = ["game_id", "player_id"]
 LAST_2026 = pbp.LAST_2026_PBP
-HALF_LIVES = (10, 30, 80)
-PTS_MEM = [f"pts60_hl{h}" for h in HALF_LIVES]
-MRL = MEM_ROLE + LINEUP + PTS_MEM + ["lm_pts60"]
 ARMS = {"PROD": list(freeze.FEATURES), "PROD_MRL": list(freeze.FEATURES) + MRL}
 
 
@@ -88,41 +86,19 @@ def frames() -> tuple[pd.DataFrame, pd.DataFrame]:
     return out
 
 
-def points_memory(pm: pd.DataFrame) -> pd.DataFrame:
-    f = pm.assign(pts=pm.goals + pm.assists, game_date=pd.to_datetime(pm.game_date)).sort_values(["player_id", "game_date", "game_id"])
-    by = f.groupby("player_id", sort=False)
-    for h in HALF_LIVES:
-        toi = by.toi_minutes.transform(lambda s: s.shift(1).ewm(halflife=h).mean())
-        f[f"pts60_hl{h}"] = by.pts.transform(lambda s: s.shift(1).ewm(halflife=h).mean()) / toi * 60
-    return f
-
-
-def linemate_points(mem: pd.DataFrame) -> pd.DataFrame:
-    """Previous game's two linemates (shift charts) and their 30-game points per 60 as of tonight."""
+def mrl_inputs(pm: pd.DataFrame) -> pd.DataFrame:
+    """MRL for every played player-game in ``pm`` (also the Points candidate freeze's training inputs)."""
+    mem = points_memory(pm)
     _, _, shifts = pbp.load()
-    lm = linemates(shifts).drop_duplicates(KEYS).set_index(KEYS)[["lm1", "lm2"]]
-    f = mem[KEYS + ["game_date"]].sort_values(["player_id", "game_date", "game_id"]).reset_index(drop=True)
-    f["prev"] = f.groupby("player_id").game_id.shift(1)
-    p = lm.reindex(pd.MultiIndex.from_arrays([f.prev.fillna(-1).astype("int64"), f.player_id])).to_numpy()
-    rate = mem[["player_id", "game_date", "pts60_hl30"]].dropna().sort_values("game_date")
-    vals = []
-    for k in range(2):
-        q = pd.DataFrame({"player_id": p[:, k], "game_date": f.game_date, "row": np.arange(len(f))}).dropna()
-        q["player_id"] = q.player_id.astype("int64")
-        q = pd.merge_asof(q.sort_values("game_date"), rate, on="game_date", by="player_id", direction="backward")
-        v = np.full(len(f), np.nan); v[q.row.to_numpy()] = q.pts60_hl30.to_numpy(); vals.append(v)
-    with np.errstate(all="ignore"):
-        f["lm_pts60"] = np.nanmean(np.vstack(vals), axis=0)
-    return f[KEYS + ["lm_pts60"]]
+    out = mem[KEYS + PTS_MEM].merge(linemate_points(mem, linemates(shifts)), on=KEYS, how="left")
+    sog = lineup_research.frame()[KEYS + MEM_ROLE + LINEUP].drop_duplicates(KEYS)
+    return out.merge(sog, on=KEYS, how="left")
 
 
 def main() -> int:
     f, pm = frames()
     print("rows by season", f.season.value_counts().sort_index().to_dict(), flush=True)
-    mem = points_memory(pm)
-    sog = lineup_research.frame()[KEYS + MEM_ROLE + LINEUP]
-    f = (f.merge(mem[KEYS + PTS_MEM], on=KEYS, how="left").merge(linemate_points(mem), on=KEYS, how="left")
-          .merge(sog.drop_duplicates(KEYS), on=KEYS, how="left"))
+    f = f.merge(mrl_inputs(pm), on=KEYS, how="left")
     f["date"] = pd.to_datetime(f.slate_date).dt.strftime("%Y-%m-%d")
     out = []
     for window, train, test in (
