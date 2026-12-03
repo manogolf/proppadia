@@ -3615,6 +3615,13 @@ same pattern on the older model: shot-volume inputs fell season over season whil
   Attribution `artifacts/analysis/nhl/points_mem_role_lineup_2026-12-02/p2_102_attribution.csv`, predictions
   `predictions_p2_102.pkl`, grading `tmp/roi/pts_rel_grade.py`. `research_nhl_points_minutes_scaling.add_relative` takes an
   optional column list (default unchanged).
+- Training-mistake check 2026-12-02 (operator: "was there a mistake made when training the model?"; PROD recipe, read-only):
+  within the training seasons the recipe is close to unbiased. Fit on alternate weeks of 2023-24 + 2024-25 and predict the
+  other weeks: goals -0.7%, assists -0.9%; by predicted tenth, predicted vs actual within 0.01 except the ninth (0.739 vs 0.783)
+  and top (1.024 vs 0.995). Forward in time it falls short: 2023-24 fit predicting 2024-25 assists -1.6% (goals -0.4%);
+  backwards, 2024-25 predicting 2023-24, +0.6%; 2025-26 -3.4%; 2026-27 -4.4%. No sign of a fitting or labelling error. The miss
+  appears and grows when predicting later seasons. A fit on October-December only breaks on January-April (goals -17%) because
+  season-to-date counts leave their training range; production fits on full seasons, so this does not apply to it.
 
 ### P2.101 Points: fit the model to the current scoring level (research only, pre-registered 2026-12-02)
 
