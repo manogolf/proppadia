@@ -3598,6 +3598,23 @@ same pattern on the older model: shot-volume inputs fell season over season whil
   1.5 and 2.5 and the full EV band grid (negative bands included), October and November 2026, all books and the four. A consistent
   direction short of 2 SE is a lean. Quantile mapping in (A) is a diagnostic, never a model or calibration step. Nothing changes in
   production or the shadows without the operator.
+- Result 2026-12-02: shot volume is NOT the cause now; (B) FAILED. (A) Shortfall per row, assists (goals), PROD_MRL, as fitted |
+  shot volume mapped | all inputs mapped: 2025-10..12 0.0115 (0.0045) | 0.0110 (0.0038) | 0.0025 (-0.0016); 2026-01..04 0.0130
+  (0.0072) | 0.0133 (0.0064) | 0.0080 (0.0045); 2026-10..11-30 0.0126 (0.0060) | 0.0122 (0.0056) | 0.0063 (0.0033). Shot volume closes
+  at most 5% of the assists shortfall. Ice time closes nothing. Points history closes most of it only in 2025-10..12 (0.0046), and
+  nothing in the other two windows. That is the season-to-date counts: test rows in October-December sit early in a season (games
+  prior 16 vs 33 in training), so it is a window effect, not drift. "Rest" closes about 40% in both 2026 windows on PROD_MRL
+  (0.0077, 0.0077) but nothing on PROD, which has the same shortfall. Even with every input mapped onto training, about half the
+  assists shortfall stays in both 2026 windows. Players score more than training players with the same inputs. Input means,
+  2025-10..12 vs training: shots per 60 -4.4%, team shots -6.5%, P2.96 SOG memory -1.7 to -2.4%, minutes and points rates within
+  2%. (B) PROD_MRL_REL minus PROD_MRL x1000: +0.48 (0.40), +0.06 (0.35), +0.16 (0.45); expected assists unchanged (November 2026
+  0.283 vs 0.296 actual); market gap at 0.5 +5.5 vs +5.8; EV 0+ ROI Oct+Nov all books -3.4 vs -2.4, four books -4.4 vs -3.9.
+  Reading: the remaining miss is a scoring rate per input that the trees cannot reach from three training seasons (P2.101 LVL
+  could not use the league level either). Moving the level up means a level step (league points per game to date over the
+  training mean, P2.46 REL_LEVEL). P2.46 recorded that as measurement only, needing operator approval; it is not tested here.
+  Attribution `artifacts/analysis/nhl/points_mem_role_lineup_2026-12-02/p2_102_attribution.csv`, predictions
+  `predictions_p2_102.pkl`, grading `tmp/roi/pts_rel_grade.py`. `research_nhl_points_minutes_scaling.add_relative` takes an
+  optional column list (default unchanged).
 
 ### P2.101 Points: fit the model to the current scoring level (research only, pre-registered 2026-12-02)
 

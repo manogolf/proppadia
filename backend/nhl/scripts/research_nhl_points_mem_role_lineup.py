@@ -11,6 +11,7 @@ LAST_2026) by the same path with official outcomes from the reconciliation packa
 
     ./bin/python backend/nhl/scripts/research_nhl_points_mem_role_lineup.py            # P2.96 / P2.99 / P2.100
     ./bin/python backend/nhl/scripts/research_nhl_points_mem_role_lineup.py --level    # P2.101 scoring level
+    ./bin/python backend/nhl/scripts/research_nhl_points_mem_role_lineup.py --drift    # P2.102 input drift, relative shots
 """
 from __future__ import annotations
 
@@ -175,6 +176,82 @@ def main_level(f: pd.DataFrame, pm: pd.DataFrame) -> int:
     return 0
 
 
+# P2.102: input groups for the drift attribution; shot inputs made relative for PROD_MRL_REL
+SHOT_REL = ["d10_sog_per60", "attempts_d10_per60", "team_d10_sf_per_game", "sog60_hl10", "sog60_hl30", "sog60_hl80", "lm_sog60"]
+
+
+def drift_groups(cols: list[str]) -> dict[str, list[str]]:
+    shot = SHOT_REL + ["att_share"]
+    toi = [c for c in cols if c.startswith(("toi_", "pp_")) or c in ("mean_toi_last10", "mean_pp_toi_last10")]
+    pts = [c for c in cols if c.startswith(("current_season_", "own_", "pts60_")) or c in
+           ("player_points_last10", "goal_rate", "assist_rate", "lm_pts60")]
+    g = {"shot volume": [c for c in cols if c in shot], "ice time": toi, "points history": pts}
+    g["rest"] = [c for c in cols if not any(c in v for v in g.values())]
+    return g
+
+
+def quantile_map(test: pd.DataFrame, train: pd.DataFrame, cols: list[str]) -> pd.DataFrame:
+    """Test values moved onto the training distribution (same percentile), forwards and defence apart; NaN kept."""
+    out = test.copy()
+    for d in (0, 1):
+        ti, ri = test.is_defense.eq(d), train.is_defense.eq(d)
+        for c in cols:
+            ref = pd.to_numeric(train.loc[ri, c], errors="coerce").dropna().to_numpy()
+            v = pd.to_numeric(test.loc[ti, c], errors="coerce")
+            if len(ref) == 0 or v.notna().sum() == 0:
+                continue
+            out.loc[ti & v.notna(), c] = np.quantile(ref, v.rank(pct=True).dropna().to_numpy())
+    return out
+
+
+def main_drift(f: pd.DataFrame) -> int:
+    """P2.102: (A) shortfall attribution by input group; (B) PROD_MRL_REL."""
+    from backend.nhl.scripts import research_nhl_points_minutes_scaling as ms
+    from backend.nhl.scripts import research_nhl_points_per_minute_corrected as pmc
+    from backend.nhl.scripts import score_nhl_points_hgb_shadow as scorer
+    f = f.copy()
+    f["attempts_d10_per60"] = scorer.impute_unknown_attempts(f)
+    season = pmc.season_of(pd.to_datetime(f.slate_date))
+    means = {(s_, c): float(pd.to_numeric(f[c], errors="coerce")[season == s_].mean()) for s_ in set(season) for c in SHOT_REL}
+    fallback = {(s_ + 1, c): v for (s_, c), v in means.items()}
+    for c in SHOT_REL:
+        fallback.setdefault((2023, c), means[(2023, c)])
+    f = ms.add_relative(f, fallback, columns=tuple(SHOT_REL))
+    rel = f.assign(**{c: f[f"{c}_rel"] for c in SHOT_REL})
+    out, rows = [], []
+    for window, train, test in WINDOWS(f):
+        a, b = f[train], f[test].copy()
+        cols_all = ARMS["PROD_MRL"]
+        print(f"\n== {window}: input means, training vs test ==", flush=True)
+        for c in cols_all:
+            x, y = pd.to_numeric(a[c], errors="coerce"), pd.to_numeric(b[c], errors="coerce")
+            print(f"  {c:28s} {x.mean():9.4f} {y.mean():9.4f} {100 * (y.mean() / x.mean() - 1) if x.mean() else np.nan:+7.1f}%", flush=True)
+        for arm, cols in (("PROD", ARMS["PROD"]), ("PROD_MRL", cols_all)):
+            m = {t: ga.fit_count(a, cols, t) for t in ("goals", "assists")}
+            base_g, base_a = ga.predict_count(m["goals"], b), ga.predict_count(m["assists"], b)
+            b[f"{arm}_g"], b[f"{arm}_a"] = base_g, base_a
+            b[arm] = base_g + base_a
+            rows.append((window, arm, "none", b.goals.mean() - base_g.mean(), b.assists.mean() - base_a.mean()))
+            for grp, gc in {**drift_groups(cols), "all inputs": cols}.items():
+                q = quantile_map(b, a, gc)
+                rows.append((window, arm, grp, b.goals.mean() - ga.predict_count(m["goals"], q).mean(),
+                             b.assists.mean() - ga.predict_count(m["assists"], q).mean()))
+        ra, rb = rel[train], rel[test]
+        m = {t: ga.fit_count(ra, cols_all, t) for t in ("goals", "assists")}
+        b["PROD_MRL_REL_g"], b["PROD_MRL_REL_a"] = ga.predict_count(m["goals"], rb), ga.predict_count(m["assists"], rb)
+        b["PROD_MRL_REL"] = b.PROD_MRL_REL_g + b.PROD_MRL_REL_a
+        out.append(b.assign(window=window))
+        print(window, "train", len(a), "test", len(b), flush=True)
+    r = pd.DataFrame(rows, columns=["window", "arm", "mapped", "goals_short", "assists_short"])
+    print("\n== shortfall per row (actual minus expected) after mapping each group onto training ==")
+    print(r.round(4).to_string(index=False))
+    r.to_csv(OUT / "p2_102_attribution.csv", index=False)
+    arms = ["PROD", "PROD_MRL", "PROD_MRL_REL"]
+    cols = ["window", "date", "game_id", "player_id", "realized_points", "goals", "assists", *arms, *[f"{x}_{c}" for x in arms for c in "ga"]]
+    pd.concat(out)[cols].to_pickle(OUT / "predictions_p2_102.pkl")
+    return 0
+
+
 def WINDOWS(f: pd.DataFrame):
     return (("2025-10..12", f.season.isin([2023, 2024]), f.season.eq(2025) & f.date.lt("2026-01-01")),
             ("2026-01..04", f.season.isin([2023, 2024]), f.season.eq(2025) & f.date.ge("2026-01-01")),
@@ -188,6 +265,8 @@ def main() -> int:
     f = f.merge(mer.positions(), on="player_id", how="left")   # position for P2.99 segments (not a model input)
     f["is_defense"] = f.is_defense.fillna(0).astype(int)
     f["date"] = pd.to_datetime(f.slate_date).dt.strftime("%Y-%m-%d")
+    if "--drift" in sys.argv:
+        return main_drift(f)
     if "--level" in sys.argv:
         return main_level(f, pm)
     out = []

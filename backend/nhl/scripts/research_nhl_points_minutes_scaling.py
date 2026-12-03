@@ -52,13 +52,13 @@ SHOTS = ("d10_sog_per60", "attempts_d10_per60", "team_d10_sf_per_game")
 REL = {c: f"{c}_rel" for c in SHOTS}
 
 
-def add_relative(frame: pd.DataFrame, fallback: dict[str, float]) -> pd.DataFrame:
+def add_relative(frame: pd.DataFrame, fallback: dict[str, float], columns: tuple[str, ...] = SHOTS) -> pd.DataFrame:
     """Each shot input divided by the league mean of strictly earlier slates this season
     (all rows of those slates), or by the fallback (previous season's mean) before any."""
     f = frame.copy()
     f["_day"] = pd.to_datetime(f.slate_date if "slate_date" in f else f.game_date)
     f["_season"] = pmc.season_of(f._day)
-    for c in SHOTS:
+    for c in columns:
         v = pd.to_numeric(f[c], errors="coerce")
         daily = f.assign(_v=v).groupby(["_season", "_day"])._v.agg(["sum", "count"]).reset_index()
         daily = daily.sort_values(["_season", "_day"])
@@ -67,7 +67,7 @@ def add_relative(frame: pd.DataFrame, fallback: dict[str, float]) -> pd.DataFram
         daily["_mean"] = daily._mean.where(g.cumcount() >= 7)  # at least a week of slates
         daily["_mean"] = daily._mean.fillna(daily._season.map(lambda s: fallback.get((s, c))))
         f = f.merge(daily[["_season", "_day", "_mean"]], on=["_season", "_day"], how="left")
-        f[REL[c]] = v / f._mean
+        f[f"{c}_rel"] = v / f._mean
         f = f.drop(columns="_mean")
     return f.drop(columns=["_day", "_season"])
 
