@@ -3574,6 +3574,28 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     SOG 2.5 Under for players with 1-50 last-season games from 12-02; (b) removal rule for their 2.5 Overs, tested on the same new slates. Review 12-31.
   - Operator 2026-12-01 "Yes, track it": both rules pre-registered as P2.76.
 
+### P2.115 Novig making: the model chooses which orders to post (research only, pre-registered 2026-12-03)
+
+Operator 2026-12-03: "Use the model to choose which markets to make." The paper maker (P2.65) posts both sides of every market at
+Novig fair minus a margin with no model; replay margin 1 point +2.6% (SE 1.3), daily ledger 11-22..12-02 +1.4% (1.8). Earlier model
+checks against Novig (P2.65, 11-22) found the published Points and SOG models add nothing to Novig's close as takers; a maker's
+question differs: whether the model can say which of our resting orders are the ones that lose when filled. Reused: the replay
+(`backend/nhl/scripts/research_nhl_novig_paper_maker.py`, shared fill rule), the market-to-player join of
+`tmp/novig_probe/model_vs_close.py` (normalised name + ET slate date + lane), published model rows from the weekly-evaluation cache
+(as `tmp/roi/_toward_build.py`). Scratch `tmp/roi/maker_model.py`.
+
+- Orders: the replay at margin 1 point, posted 3h before start, resting to start, 2026-09-25..12-02, Points 0.5, SOG 1.5 and 2.5,
+  Saves. Model: the published model that slate (Points and SOG from the weekly-evaluation cache, Saves from `graded_saves.csv`),
+  reported by generation (SOG baseline to 10-24, HGB V1 10-25..11-14, V2 from 11-15; Points HGB V1/OFFSET 10-10..10-31, 8cda6061
+  11-01..11-14, c940ae2f 11-15..11-16, 2f0824cf from 11-17) and pooled. Anytime goals have no published model; left out.
+- Rule fixed before running: post an order only when the model's probability for our side is at least our maker price (model EV
+  >= 0 at our price). Report kept, skipped and all: fills, fill rate, ROI with SE by slate, by lane, side, month (Oct, Nov) and
+  generation; and the full grid of filled orders by the model's EV for our side.
+- Success (stated before running): for a lane, kept ROI above all-order ROI in both October and November, skipped ROI below kept, and
+  kept ROI not negative; the current generation (SOG V2, Points 2f0824cf) reported apart. A consistent direction short of 2 SE is a
+  lean. Second check on the daily ledger 11-22..12-02 (book midpoint fair). Nothing posts for real; no change to the ledger without
+  the operator.
+
 ### P2.114 Points: power-play scoring for top power-play players, on the weekly long fit (research only, pre-registered 2026-12-03)
 
 Operator 2026-12-03: "Pre-register it" (the model-side fix for P2.113's error: WEEKLY_LONG's Unders on high-PP players, pp_hl30 >
