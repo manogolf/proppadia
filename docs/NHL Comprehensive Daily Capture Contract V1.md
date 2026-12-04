@@ -530,7 +530,9 @@ the capture. Season replay with the same fill rule:
 Novig live maker (operator 2026-12-03: "let's set up a live trading"; P2.116; real money, operator-run only). The pipeline never
 runs it. `backend/nhl/scripts/novig_live_maker.py` builds orders by the paper maker's rules (`build_orders`, its skip flags)
 for one line, SOG 2.5 Under at fair minus 1 point. Each order pays $10 (1,000 contracts) and is post-only (`tif` PO), with a
-`ttl` that expires it at puck drop. The day's total stake is capped at $100, counting orders already sent that slate.
+`ttl` that expires it at puck drop. The day's total stake is capped at $100, counting orders already sent that slate, and
+split evenly across the slate's games (operator 2026-12-04, "spread evenly": $100 / games; within a game, markets in Novig
+market-ID order until its share is used).
 - The operator runs it, sees the list, and nothing is sent until they type `yes`.
 - The trading private key is given at run time (a path to the operator's .pem, or pasted with echo off). It is held in memory
   only and never written to disk, `backend/.env`, logs or the ledger.

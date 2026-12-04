@@ -3607,7 +3607,8 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
   pricing try per game, cap and skip flags as before; simulated-day tests. Not yet run with real money.
 - Noted 2026-12-04 (operator decision open): the cap fills earliest games first. 12-04 lists 15-18 SOG 2.5 markets per game at
   about $6 stake each, so the $100 cap is reached inside the first game or two and later games get no orders (true for the
-  plain run too).
+  plain run too). Decided 2026-12-04 (operator: "spread evenly seems appropriate for first run"): each game gets $100 / the
+  slate's games (12-04: $25, about 4 orders of the 15-18 markets per game, taken in Novig market-ID order).
 - Open, in order:
   1. Optional `--paper` run to check signing and order acceptance on Novig's paper exchange (a paper key may differ from the
      live one).

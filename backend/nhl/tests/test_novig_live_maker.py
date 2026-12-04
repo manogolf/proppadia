@@ -92,3 +92,13 @@ def test_approve_day_declined_sends_nothing(monkeypatch, tmp_path):
     monkeypatch.setattr(live, "pasted_key", lambda: (_ for _ in ()).throw(AssertionError("key asked")))
     assert live.approve_day("2026-12-04", "live", "host") == 0
     assert not live.ledger_path("2026-12-04").exists()
+
+
+def test_select_splits_cap_evenly_by_game():
+    o = _orders()
+    o["event_id"] = ["g1"] * 15 + ["g2"] * 15 + ["g1"] * 4        # 30 Unders over two games, $6 each
+    pick = live.select(o, pd.DataFrame(columns=live.LEDGER_FIELDS), per_game=live.game_share([{}, {}, {}, {}]))   # 4 games: $25
+    assert pick.groupby("event_id").stake_usd.sum().to_dict() == {"g1": 24.0, "g2": 24.0}
+    sent = pd.DataFrame([{**{k: "" for k in live.LEDGER_FIELDS}, "event_id": "g1", "market_id": "x", "order_id": "x", "stake_usd": 20.0}])
+    pick = live.select(o, sent, per_game=25.0)
+    assert pick.groupby("event_id").stake_usd.sum().to_dict() == {"g2": 24.0}    # g1 has $5 left, below one $6 order

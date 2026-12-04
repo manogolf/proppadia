@@ -2,7 +2,7 @@
 """Operator-run live maker on Novig, one line (NHL Backlog P2.116; real money, run by the operator only).
 
 Operator 2026-12-03: "Instead of paper trading, let's set up a live trading." Answers: a script the operator runs with their
-own trading key pasted at run time, and one line at $10 orders with a $100-a-day cap. The line is SOG 2.5 Under, the one
+own trading key pasted at run time, and one line at $10 orders with a $100-a-day cap, split evenly across the day's games (2026-12-04). The line is SOG 2.5 Under, the one
 positive in the replay (+4.0%, SE 3.2), the paper ledger (+5.1%) and real makers' last three weeks (+8.3%, SE 4.8).
 
 Orders follow the paper maker exactly (``novig_paper_maker.build_orders``: fair = midpoint of the best bids, dust levels
@@ -74,8 +74,10 @@ def sent_today(slate_date: str, environment: str) -> pd.DataFrame:
     return d[d.environment.eq(environment)]
 
 
-def select(orders: pd.DataFrame, sent: pd.DataFrame, *, payout: float = PAYOUT_USD, cap: float = DAILY_CAP_USD) -> pd.DataFrame:
-    """The line's orders not yet sent, skip-flagged ones dropped, earliest games first, within the day's cap."""
+def select(orders: pd.DataFrame, sent: pd.DataFrame, *, payout: float = PAYOUT_USD, cap: float = DAILY_CAP_USD,
+           per_game: float | None = None) -> pd.DataFrame:
+    """The line's orders not yet sent, skip-flagged ones dropped, earliest games first, within the day's cap and, when
+    ``per_game`` is given, within each game's even share of it (operator 2026-12-04: "spread evenly")."""
     o = orders[orders.market_type.eq(LINE["market_type"]) & (pd.to_numeric(orders.strike) == LINE["strike"])
                & orders.side.eq(LINE["side"]) & (pd.to_numeric(orders.margin).round(3) == MARGIN)]
     if "skip_reason" in o:
@@ -85,8 +87,16 @@ def select(orders: pd.DataFrame, sent: pd.DataFrame, *, payout: float = PAYOUT_U
     o["contracts"] = int(round(payout * 100))
     o["payout_usd"] = payout
     o["stake_usd"] = (o.maker_price * payout).round(2)
+    if per_game is not None and len(o):
+        used = pd.to_numeric(sent_ok.get("stake_usd", pd.Series(dtype=float))).groupby(sent_ok.get("event_id", pd.Series(dtype=str))).sum()
+        o = o[o.groupby("event_id").stake_usd.cumsum() + o.event_id.map(used).fillna(0) <= per_game + 1e-9]
     room = cap - float(pd.to_numeric(sent_ok.get("stake_usd", pd.Series(dtype=float))).sum())
     return o[o.stake_usd.cumsum() <= room + 1e-9]
+
+
+def game_share(events: list[dict], cap: float = DAILY_CAP_USD) -> float:
+    """Each game's even share of the day's cap (all of the slate's games)."""
+    return cap / max(len(events), 1)
 
 
 def order_body(row, now_ms: int) -> dict:
@@ -192,7 +202,8 @@ def approve_day(slate_date: str, env: str, host: str, dry_run: bool = False) -> 
     later = sorted((e for e in events if int(e["startsTs"]) - now_ms > MIN_LEAD_HOURS * 3600_000), key=lambda e: e["startsTs"])
     sent = sent_today(slate_date, env)
     print(f"{env}, {slate_date}: {len(later)} games still to come. Line {LINE['market_type']} {LINE['strike']} {LINE['side']}, "
-          f"margin {MARGIN * 100:.0f} point, ${PAYOUT_USD:.0f} payout per order, cap ${DAILY_CAP_USD:.0f} for the day "
+          f"margin {MARGIN * 100:.0f} point, ${PAYOUT_USD:.0f} payout per order, cap ${DAILY_CAP_USD:.0f} for the day, "
+          f"${game_share(events):.2f} per game ({len(events)} games) "
           f"(already sent ${pd.to_numeric(sent.stake_usd).sum() if len(sent) else 0:.2f}).")
     for e in later:
         start = datetime.fromtimestamp(int(e["startsTs"]) / 1000, timezone.utc)
@@ -225,7 +236,7 @@ def approve_day(slate_date: str, env: str, host: str, dry_run: bool = False) -> 
             due = due_events(remaining, now_ms, done)
             if due:
                 orders = current_orders(slate_date, events, now, only_events=due)
-                pick = select(orders, sent) if len(orders) else orders
+                pick = select(orders, sent, per_game=game_share(events)) if len(orders) else orders
                 print(f"{now.astimezone():%H:%M} {len(due)} game(s) due: {len(pick)} orders, "
                       f"${pick.stake_usd.sum() if len(pick) else 0:.2f}")
                 if len(pick):
@@ -255,10 +266,11 @@ def main() -> int:
     events = slate_events(a.slate_date)
     orders = current_orders(a.slate_date, events, now)
     sent = sent_today(a.slate_date, env)
-    pick = select(orders, sent) if len(orders) else orders
+    pick = select(orders, sent, per_game=game_share(events)) if len(orders) else orders
     run = orders.watch_run.iloc[0] if len(orders) else ""
     print(f"{env}: {len(pick)} orders, staked ${pick.stake_usd.sum() if len(pick) else 0:.2f} "
-          f"(already sent today ${pd.to_numeric(sent.stake_usd).sum() if len(sent) else 0:.2f}, cap ${DAILY_CAP_USD:.0f}); input watch {run or 'none'}")
+          f"(already sent today ${pd.to_numeric(sent.stake_usd).sum() if len(sent) else 0:.2f}, cap ${DAILY_CAP_USD:.0f}, "
+          f"${game_share(events):.2f} per game); input watch {run or 'none'}")
     if not len(pick):
         return 0
     show(pick)
