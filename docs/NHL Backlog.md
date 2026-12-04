@@ -3596,6 +3596,17 @@ candidate. Scratch `tmp/roi/pts_differences.py`.
 - Success (stated before running): a group is a piece the market misses when b > 0 in both seasons and pooled b is 2+ SE above 0,
   with EV 0+ ROI not negative in either season; a consistent direction short of 2 SE is a lean. Groups with b < 0 in both seasons
   are model error to fix on the model side. Nothing changes in models or searches without the operator.
+- Result 2026-12-03: no piece the market misses (bar not met); one model error found in both seasons. Points 0.5, 2025-26 10,922
+  rows (124 slates, 7 pm US books) and 2026-27 6,813 (50 slates, 1 pm). Overall b +0.10 (0.12) / +0.06 (0.15), pooled +0.08 (0.10):
+  the model's slate-centred differences carry almost nothing beyond the market. No group has b > 0 in both seasons at 2 SE with ROI
+  not negative; closest leans: low shot rate b +0.23 / +0.23 (pooled z 1.8, ROI -2.2 / +0.2), market P(Over) under 0.35 +0.10 /
+  +0.44 (z 1.5), under 10 games +0.30 / +0.14 (z 1.3). Model error: high PP time (pp_hl30 > 2.90) b -0.01 / -0.61, EV 0+ ROI -9.5
+  (3.1) / -6.6 (3.0); its Under plays -12.4 (3.9) n1,079 / -10.4 (4.7) n1,040, and the rest of the EV 0+ plays -3.4 (1.6) / +0.3
+  (1.7) against all -5.0 / -1.6. Same for market P(Over) 0.50+ (EV 0+ -8.1 / -6.1). In those groups the market itself is low on
+  Overs (high PP hit 0.582 vs market 0.560; 0.604 vs 0.582) but the best Over price's break-even (0.589 / 0.592) takes it: every
+  high-PP Over at best price -1.1 (1.8) / +1.8 (2.4). Points 1.5: b +0.19 (0.40) / +0.22 (0.13), 2025-26 has only 870 rows. Reading:
+  the model's Unders on top power-play players are model error (it under-rates their scoring, as the market does a little less);
+  fix on the model side. Log `tmp/pts_differences.log`; rows `tmp/roi/pts_differences.pkl`; 2025-26 quotes `tmp/roi/pts_q25.pkl`.
 
 ### P2.112 Points: drop October and April from every season (research only, pre-registered 2026-12-03)
 
