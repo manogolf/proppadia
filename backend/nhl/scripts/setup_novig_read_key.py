@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import base64
 import json
+import re
 import sys
 import termios
 from pathlib import Path
@@ -59,7 +60,13 @@ def _pkcs8(key) -> bytes:
 def pem_from_text(text: str) -> bytes | None:
     """A loadable PKCS#8 PEM from pasted key text, else None. Accepts the full PEM (one or several
     lines), only its base64 body, or a raw Ed25519 key (32-byte seed or 64-byte seed+public) in
-    base64, base64url or hex."""
+    base64, base64url or hex. When the paste holds a BEGIN/END block, only that block is used, so a key ID or a note
+    saved beside the key in the password manager is ignored."""
+    block = re.search(r"-----BEGIN PRIVATE KEY-----.*?-----END PRIVATE KEY-----", text, re.S)
+    if block:
+        text = block.group(0)
+    elif "-----BEGIN PRIVATE KEY-----" in text:
+        return None   # END line not pasted yet; keep reading
     body = "".join(text.replace("-----BEGIN PRIVATE KEY-----", "").replace("-----END PRIVATE KEY-----", "").split())
     if not body:
         return None
