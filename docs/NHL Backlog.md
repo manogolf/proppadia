@@ -3595,6 +3595,14 @@ question differs: whether the model can say which of our resting orders are the 
   kept ROI not negative; the current generation (SOG V2, Points 2f0824cf) reported apart. A consistent direction short of 2 SE is a
   lean. Second check on the daily ledger 11-22..12-02 (book midpoint fair). Nothing posts for real; no change to the ledger without
   the operator.
+- Result 2026-12-03: FAILED in every lane. Replay 09-29..12-02: 8,181 markets, 91% with a published model row (Points 0.895, SOG
+  0.909, Saves 0.978); 5,835 filled orders; the rule keeps about 56% of orders. Filled ROI % (SE by slate) all / kept / skipped, Oct
+  then Nov: Points 0.5 -5.2 / -3.8 / -7.4 and +7.2 / +3.3 / +12.8; SOG 1.5 +4.0 / +12.0 / -5.9 and -0.8 / -3.1 / +1.5; SOG 2.5 +2.5 /
+  +6.1 / -1.5 and +1.2 / -2.2 / +5.2; Saves +4.1 / +11.5 / -3.7 and +4.8 / -5.5 / +16.6. All lanes: Oct +2.3 / +7.9 / -4.4, Nov +1.9 /
+  -1.6 / +5.9. The October help is the retired SOG baseline (SOG 1.5 kept +12.8 (4.5) vs skipped -6.9 (5.3)), as in P2.65's
+  model-vs-close check; the HGB generations do not sort fills (SOG 1.5 V2 kept -2.6 vs skipped -3.5; Points 2f0824cf +4.1 (11.1) vs
+  +0.1 (8.9)). Also seen: replay making on SOG since 11-15 (V2 period) is -3.0 (1.5) and -2.9 (2.5), matching the daily ledger's
+  SOG 1.5 -3.6%. Script `tmp/roi/maker_model.py`, log `tmp/maker_model.log` (grids by model EV), rows `tmp/roi/maker_model_rows.pkl`.
 
 ### P2.114 Points: power-play scoring for top power-play players, on the weekly long fit (research only, pre-registered 2026-12-03)
 
