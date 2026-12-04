@@ -3574,6 +3574,28 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     SOG 2.5 Under for players with 1-50 last-season games from 12-02; (b) removal rule for their 2.5 Overs, tested on the same new slates. Review 12-31.
   - Operator 2026-12-01 "Yes, track it": both rules pre-registered as P2.76.
 
+### P2.116 Novig live maker, one line (operator-run, real money, 2026-12-03)
+
+Operator 2026-12-03: "Instead of paper trading, let's set up a live trading" (after asking whether the paper results reflect what
+we would provide). Answers to the setup questions:
+- "Script you run": Claude never places orders or holds the trading key.
+- "One line, $10 orders": $100 a day cap.
+
+Line: SOG 2.5 Under. It is the only line positive in all three sources: the season replay (+4.0%, SE 3.2), the daily paper ledger
+(+5.1%), and real Novig makers in the last three weeks (Under +8.3%, SE 4.8; `tmp/roi/maker_conditions.py`).
+
+- Done:
+  - `backend/nhl/scripts/novig_live_maker.py` and tests `test_novig_live_maker.py` (4 pass).
+  - Contract "Novig live maker" and the README entry.
+  - Paper-maker rules reused unchanged (`build_orders`, skip flags).
+  - Dry run 2026-12-03 ~23:00 ET: 0 orders. Every game had started, so the 1-6h window was empty, as expected.
+- Open, in order:
+  1. The operator creates a trading key on a small, separately funded subaccount. A first run with `--paper` checks signing and
+     order acceptance on Novig's paper exchange; a paper key may differ from the live one.
+  2. The first live run, inside a game's 1-6h window.
+  3. A `trading::read` key on that subaccount, so fills and settlements can be read back. With it, a grader compares live fills
+     with the paper ledger's same-market orders (fill rate, ROI): the paper ledger's accuracy for what we provide.
+
 ### P2.115 Novig making: the model chooses which orders to post (research only, pre-registered 2026-12-03)
 
 Operator 2026-12-03: "Use the model to choose which markets to make." The paper maker (P2.65) posts both sides of every market at

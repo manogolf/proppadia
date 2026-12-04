@@ -527,6 +527,19 @@ the capture. Season replay with the same fill rule:
 `backend/nhl/scripts/research_nhl_novig_paper_maker.py`. Market listings carry Novig's fee terms
 (`fee.charged: WHEN_LIVE`): pregame trades are not charged.
 
+Novig live maker (operator 2026-12-03: "let's set up a live trading"; P2.116; real money, operator-run only). The pipeline never
+runs it. `backend/nhl/scripts/novig_live_maker.py` builds orders by the paper maker's rules (`build_orders`, its skip flags)
+for one line, SOG 2.5 Under at fair minus 1 point. Each order pays $10 (1,000 contracts) and is post-only (`tif` PO), with a
+`ttl` that expires it at puck drop. The day's total stake is capped at $100, counting orders already sent that slate.
+- The operator runs it, sees the list, and nothing is sent until they type `yes`.
+- The trading key is pasted at run time (key ID, then the PEM base64 on one line). It is held in memory only and never written
+  to disk, `backend/.env`, logs or the ledger.
+- `--dry-run` lists the orders with no key. `--paper` uses Novig's paper exchange.
+- Retries happen only on 429/503. A connection error after sending stops the run, so a retry can't place a second order.
+- Ledger: `artifacts/operational/nhl/novig/live_maker/season=<s>/slate_date=<d>/orders.csv`, one row per order sent, with
+  Novig's order ID or its refusal code. It holds no key.
+- Fills and results need a `trading::read` key on the trading subaccount; that step is not built yet.
+
 06:00 PT odds-only trial (operator-approved 2026-10-22; slates 2026-10-23 to
 2026-10-29). `backend/nhl/scripts/run_nhl_early_prop_odds_trial.py`
 (LaunchAgent `com.proppadia.nhl.early-prop-odds-trial`, 06:00 and 06:15 PT,
