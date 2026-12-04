@@ -537,7 +537,7 @@ for one line, SOG 2.5 Under at fair minus 1 point. Each order pays $10 (1,000 co
 - Setup (one time, operator-run): `backend/nhl/scripts/setup_novig_maker_account.py`. It opens subaccount `proppadia-maker-live`
   with the public half of a keypair the operator made with OpenSSL 3, and issues a `trading::read` key on it. It writes
   `NOVIG_MAKER_SUBACCOUNT_ID`, `NOVIG_MAKER_READ_KEY_ID` and `NOVIG_MAKER_READ_PRIVATE_KEY_B64` to `backend/.env`, and
-  optionally funds the subaccount from the cash wallet (amount typed, `yes`; `--fund` for top-ups). The management key is
+  optionally funds the subaccount from the cash wallet (amount typed, `yes`; `--fund` for top-ups; `--check-transfer <ID>` reads a transfer's status and moves nothing). The management key is
   asked for each run and never saved.
 - `--dry-run` lists the orders with no key. `--paper` uses Novig's paper exchange.
 - Retries happen only on 429/503. A connection error after sending stops the run, so a retry can't place a second order.

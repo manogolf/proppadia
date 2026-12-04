@@ -48,7 +48,7 @@ def post(mgmt_id: str, mgmt_key, path: str, payload: dict) -> dict:
     body = json.dumps(payload).encode()
     headers = nv.signed_headers(mgmt_id, mgmt_key, "POST", path, "", body)
     response = requests.post(nv.HOST + path, data=body, headers=headers, timeout=60)
-    if response.status_code not in (200, 201):
+    if response.status_code not in (200, 201, 202):   # 202: accepted, still processing (transfers)
         raise SystemExit(f"Novig refused {path}: HTTP {response.status_code} {response.text[:300]}")
     return response.json()
 

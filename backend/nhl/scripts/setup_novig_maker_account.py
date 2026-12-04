@@ -19,6 +19,7 @@ Save ``novig-maker-live.pem`` in your password manager. Then, from the repositor
 
     ./bin/python backend/nhl/scripts/setup_novig_maker_account.py            # open the subaccount, read key, optional funding
     ./bin/python backend/nhl/scripts/setup_novig_maker_account.py --fund     # later top-ups only
+    ./bin/python backend/nhl/scripts/setup_novig_maker_account.py --check-transfer <ID>   # status only
 
 The management key is asked for each run (file path, or paste with echo off) and never saved.
 """
@@ -77,24 +78,35 @@ def fund(mgmt: tuple[str, object], sub_id: str) -> None:
     client_id = f"{LABEL}-fund-{uuid.uuid4().hex[:12]}"
     t = rk.post(mgmt[0], mgmt[1], f"/v3/account/subaccounts/{sub_id}/transfer",
                 {"direction": "fund", "amount": f"{amount:.5f}", "clientTransferId": client_id})
-    print(f"Transfer requested ({t.get('status')}); checking.")
+    print(f"Transfer requested ({t.get('status')}, transfer ID {t['transferId']}); checking.")
+    check_transfer(mgmt, sub_id, t["transferId"])
+
+
+def check_transfer(mgmt: tuple[str, object], sub_id: str, transfer_id: str) -> None:
+    status = ""
     for _ in range(10):
-        time.sleep(3)
-        path = f"/v3/account/subaccounts/{sub_id}/transfers/{t['transferId']}"
+        path = f"/v3/account/subaccounts/{sub_id}/transfers/{transfer_id}"
         r = requests.get(nv.HOST + path, headers=nv.signed_headers(mgmt[0], mgmt[1], "GET", path), timeout=60)
         status = r.json().get("status") if r.ok else f"HTTP {r.status_code}"
         if status in ("Applied", "Rejected"):
             print(f"Transfer {status}." + (" Your cash wallet held less than the amount." if status == "Rejected" else ""))
             return
+        time.sleep(3)
     print(f"Transfer still {status}. Don't resend under a new ID; check the Novig app or contact Novig support.")
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--fund", action="store_true", help="top up the existing maker subaccount only")
+    ap.add_argument("--check-transfer", metavar="TRANSFER_ID", help="status of an earlier transfer (moves nothing)")
     a = ap.parse_args()
     env = dotenv_values(nv.ENV_FILE)
     sub_id = env.get("NOVIG_MAKER_SUBACCOUNT_ID")
+    if a.check_transfer:
+        if not sub_id:
+            raise SystemExit("No maker subaccount in backend/.env yet.")
+        check_transfer(management_key(), sub_id, a.check_transfer)
+        return 0
     if a.fund:
         if not sub_id:
             raise SystemExit("No maker subaccount in backend/.env yet. Run without --fund first.")
