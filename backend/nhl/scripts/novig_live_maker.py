@@ -10,8 +10,8 @@ ignored, spread at most 6 points, games starting 1-6 hours out, margin 1 point, 
 flags (input watch: unexplained gap). Each order is post-only (``tif`` PO) and expires at puck drop (``ttl``), so it can
 only rest and never takes. Nothing is sent until the operator types ``yes`` after seeing the list.
 
-The trading key is pasted at run time (key ID, then the PKCS#8 PEM base64 on one line), held in memory only, and never
-written to disk, ``backend/.env``, logs or the ledger. The pipeline never runs this script.
+The trading key is given at run time (a path to your .pem, or pasted with echo off), held in memory only, and never
+written to disk, ``backend/.env``, logs or the ledger. Its ID comes from ``setup_novig_maker_account.py`` (backend/.env). The pipeline never runs this script.
 
     ./bin/python backend/nhl/scripts/novig_live_maker.py --dry-run      # list today's orders; no key, nothing sent
     ./bin/python backend/nhl/scripts/novig_live_maker.py --paper        # Novig's paper exchange (paper key)
@@ -23,8 +23,6 @@ Novig's order ID or the refusal). Fills and results need a read key on the tradi
 from __future__ import annotations
 
 import argparse
-import base64
-import getpass
 import json
 import sys
 import time
@@ -109,10 +107,15 @@ def send(host: str, key: tuple, body: dict) -> tuple[int | None, str, str]:
 
 
 def pasted_key() -> tuple[str, object]:
+    """The trading key ID (NOVIG_MAKER_SUBACCOUNT_ID from setup, else typed) and the private key: a .pem path, or pasted
+    with echo off (``setup_novig_read_key.pasted_key_pem``). Never saved."""
     from cryptography.hazmat.primitives.serialization import load_pem_private_key
-    key_id = getpass.getpass("Novig trading key ID (hidden): ").strip()
-    pem_b64 = getpass.getpass("Private key, PEM base64 on one line (hidden): ").strip()
-    return key_id, load_pem_private_key(base64.b64decode(pem_b64), None)
+    from dotenv import dotenv_values
+    from backend.nhl.scripts import setup_novig_read_key as rk
+    key_id = dotenv_values(novig_api.ENV_FILE).get("NOVIG_MAKER_SUBACCOUNT_ID") or input("Trading key ID: ").strip()
+    where = input("Path to the trading .pem file, or press Enter to paste the key: ").strip().strip("'\"")
+    pem = Path(where).expanduser().read_bytes() if where else rk.pasted_key_pem()
+    return key_id, load_pem_private_key(pem, None)
 
 
 def main() -> int:

@@ -532,13 +532,18 @@ runs it. `backend/nhl/scripts/novig_live_maker.py` builds orders by the paper ma
 for one line, SOG 2.5 Under at fair minus 1 point. Each order pays $10 (1,000 contracts) and is post-only (`tif` PO), with a
 `ttl` that expires it at puck drop. The day's total stake is capped at $100, counting orders already sent that slate.
 - The operator runs it, sees the list, and nothing is sent until they type `yes`.
-- The trading key is pasted at run time (key ID, then the PEM base64 on one line). It is held in memory only and never written
-  to disk, `backend/.env`, logs or the ledger.
+- The trading private key is given at run time (a path to the operator's .pem, or pasted with echo off). It is held in memory
+  only and never written to disk, `backend/.env`, logs or the ledger.
+- Setup (one time, operator-run): `backend/nhl/scripts/setup_novig_maker_account.py`. It opens subaccount `proppadia-maker-live`
+  with the public half of a keypair the operator made with OpenSSL 3, and issues a `trading::read` key on it. It writes
+  `NOVIG_MAKER_SUBACCOUNT_ID`, `NOVIG_MAKER_READ_KEY_ID` and `NOVIG_MAKER_READ_PRIVATE_KEY_B64` to `backend/.env`, and
+  optionally funds the subaccount from the cash wallet (amount typed, `yes`; `--fund` for top-ups). The management key is
+  asked for each run and never saved.
 - `--dry-run` lists the orders with no key. `--paper` uses Novig's paper exchange.
 - Retries happen only on 429/503. A connection error after sending stops the run, so a retry can't place a second order.
 - Ledger: `artifacts/operational/nhl/novig/live_maker/season=<s>/slate_date=<d>/orders.csv`, one row per order sent, with
   Novig's order ID or its refusal code. It holds no key.
-- Fills and results need a `trading::read` key on the trading subaccount; that step is not built yet.
+- Fills and results: the setup's `trading::read` key can read them; the reader is not built yet.
 
 06:00 PT odds-only trial (operator-approved 2026-10-22; slates 2026-10-23 to
 2026-10-29). `backend/nhl/scripts/run_nhl_early_prop_odds_trial.py`

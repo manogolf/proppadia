@@ -3589,12 +3589,16 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
   - Contract "Novig live maker" and the README entry.
   - Paper-maker rules reused unchanged (`build_orders`, skip flags).
   - Dry run 2026-12-03 ~23:00 ET: 0 orders. Every game had started, so the 1-6h window was empty, as expected.
+- Setup script added the same day: `setup_novig_maker_account.py`. Novig opens subaccounts only through the API, signed by the
+  management key. The operator makes the trading keypair with OpenSSL 3, keeps the private half, and gives the script the public
+  half. The script opens the subaccount, issues a `trading::read` key into `backend/.env`, and funds the subaccount on a typed
+  amount and `yes`.
 - Open, in order:
-  1. The operator creates a trading key on a small, separately funded subaccount. A first run with `--paper` checks signing and
-     order acceptance on Novig's paper exchange; a paper key may differ from the live one.
+  1. The operator runs the setup and funds the subaccount. A first run with `--paper` checks signing and order acceptance on
+     Novig's paper exchange; a paper key may differ from the live one.
   2. The first live run, inside a game's 1-6h window.
-  3. A `trading::read` key on that subaccount, so fills and settlements can be read back. With it, a grader compares live fills
-     with the paper ledger's same-market orders (fill rate, ROI): the paper ledger's accuracy for what we provide.
+  3. A reader for the subaccount's fills and settlements (read key from setup). It compares live fills with the paper ledger's
+     same-market orders (fill rate, ROI): the paper ledger's accuracy for what we provide.
 
 ### P2.115 Novig making: the model chooses which orders to post (research only, pre-registered 2026-12-03)
 
