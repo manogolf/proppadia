@@ -3574,6 +3574,29 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     SOG 2.5 Under for players with 1-50 last-season games from 12-02; (b) removal rule for their 2.5 Overs, tested on the same new slates. Review 12-31.
   - Operator 2026-12-01 "Yes, track it": both rules pre-registered as P2.76.
 
+### P2.113 Points: where the model's differences from the market are right (research only, pre-registered 2026-12-03)
+
+Operator 2026-12-03: "beating the market is done from finding a piece the market is missing ... proceed with differences." The level
+measurement (P2.112) showed the market gap is player differences, not level. Earlier: P2.56 (retired models, 177 big Points
+disagreements: market closer), P2.95 (SOG skip layer). This grades every difference, not just the biggest, with the current best
+candidate. Scratch `tmp/roi/pts_differences.py`.
+
+- Model: WEEKLY_LONG (P2.109/P2.111 predictions, out of sample). Seasons: 2025-26 (prices from the daily 2025 prop snapshots,
+  `backend/nhl/exports/odds_history`, about 7 pm ET, unstarted events, US books) and 2026-27 Oct-Nov (1 pm prices,
+  `tmp/roi/toward_bands.pkl`). Market fair = median proportional no-vig over books quoting both sides (2+). Points 0.5 primary; 1.5
+  reported.
+- Difference D = logit(model P(Over)) - logit(market P(Over)), centred within each slate so the league level is removed (P2.112).
+  Statistic: b in a logistic fit of the Over result on logit(market) as offset plus D. b > 0: the model's differences carry
+  information the market lacks; b < 0: the market is right where they differ. SE by bootstrap over slates.
+- Groups fixed before running (cut points from 2025-26 thirds, applied to both seasons): forward / defence; PP time (pp_hl30) thirds;
+  TOI (toi_hl30) thirds; shot rate (sog60_hl30) thirds; scoring rate (pts60_hl30) thirds; linemates (lm_pts60) thirds; games this
+  season under 10 / 10-29 / 30+; TOI rising (toi_up) yes / no; home / away; market P(Over) under 0.35 / 0.35-0.50 / 0.50+; model
+  above / below market.
+- Also per group: EV 0+ ROI of the model as bet (uncentred), all books, both seasons.
+- Success (stated before running): a group is a piece the market misses when b > 0 in both seasons and pooled b is 2+ SE above 0,
+  with EV 0+ ROI not negative in either season; a consistent direction short of 2 SE is a lean. Groups with b < 0 in both seasons
+  are model error to fix on the model side. Nothing changes in models or searches without the operator.
+
 ### P2.112 Points: drop October and April from every season (research only, pre-registered 2026-12-03)
 
 Operator 2026-12-03: "try removing october and april from every season." P2.110/P2.111: every league-scale window over-shot October
