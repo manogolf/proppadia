@@ -3593,10 +3593,20 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
   management key. The operator makes the trading keypair with OpenSSL 3, keeps the private half, and gives the script the public
   half. The script opens the subaccount, issues a `trading::read` key into `backend/.env`, and funds the subaccount on a typed
   amount and `yes`.
+- Setup done 2026-12-03 (evening): subaccount `proppadia-maker-live` opened, read key in `backend/.env` (it lists the
+  subaccount's orders; balance needs a wider scope), $100 fund transfer accepted by Novig (HTTP 202, `Requested`; Applied not yet
+  confirmed). Fixes during setup: Novig's 202 treated as success, `--check-transfer`, key ID taken from copies with labels or
+  typographic dashes, hidden key prompt that never echoes, pasted key read from its BEGIN/END block only. The trading key stays in
+  a file at a location the operator confirmed (not in the repository).
+- Proposed 2026-12-03, review with the operator 2026-12-04 ("the morning approve suggestion could work"): the operator is often
+  away at 2 pm PT. Morning approval, later sending: one run about 9 am PT lists the day's games, the operator types `yes`, and the
+  process stays running and sends each game's order when it is 1-6h away, priced from the book at send time (same skip flags and
+  cap). Needs the Mac awake; stops for the day if interrupted, never sends twice. Morning-posted orders (7-10h resting) were
+  rejected: untested and exposed to lineup and goalie news. Not built yet.
 - Open, in order:
-  1. The operator runs the setup and funds the subaccount. A first run with `--paper` checks signing and order acceptance on
-     Novig's paper exchange; a paper key may differ from the live one.
-  2. The first live run, inside a game's 1-6h window.
+  1. Optional `--paper` run to check signing and order acceptance on Novig's paper exchange (a paper key may differ from the
+     live one).
+  2. The first live run, inside a game's 1-6h window (or the morning-approval mode, if the operator approves it).
   3. A reader for the subaccount's fills and settlements (read key from setup). It compares live fills with the paper ledger's
      same-market orders (fill rate, ROI): the paper ledger's accuracy for what we provide.
 
