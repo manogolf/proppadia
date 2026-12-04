@@ -809,6 +809,76 @@ def WINDOWS(f: pd.DataFrame):
             ("2026-10..", f.season.isin([2023, 2024, 2025]), f.season.eq(2026)))
 
 
+def pp_history() -> pd.DataFrame:
+    """P2.114: PP minutes and points per player-game, 2015-16 on, with the P2.52 PP inputs (prior 160 PP minutes).
+    2015-16..2022-23 from the backfill (PP points from play-by-play, gate 100% on 2023-24; PP minutes from the stats API);
+    2023-24 on from the official skater/powerplay report. Teams keyed by abbreviation throughout."""
+    from backend.nhl.scripts import research_nhl_points_pp_component as ppc
+    cache = OUT / "pp_history_p2_114.pkl"
+    if cache.is_file():
+        return pd.read_pickle(cache)
+    off = ppc.pp_table()
+    L23 = pd.read_pickle(PRE_LOGS / "season=2023.pkl")[["game_id", "player_id", "team_id"]].astype("int64")
+    abbr = L23.merge(off[["game_id", "player_id", "team"]], on=KEYS).drop_duplicates("team_id").set_index("team_id").team
+    old = []
+    for s_ in range(2015, 2023):
+        L = pd.read_pickle(PRE_LOGS / f"season={s_}.pkl")
+        L[KEYS] = L[KEYS].astype("int64")
+        pp = pd.read_pickle(PRE_LOGS / f"pp_season={s_}.pkl")
+        L = L.merge(pp, on=KEYS, how="left")
+        old.append(pd.DataFrame({"game_id": L.game_id, "player_id": L.player_id, "game_date": pd.to_datetime(L.game_date),
+                                 "team": L.team_id.astype("int64").map(abbr), "group": np.where(L.position.eq("D"), "D", "F"),
+                                 "pp_min": L.pp_toi_minutes.fillna(0), "pp_points": L.pp_points.fillna(0),
+                                 "pp_goals": L.pp_goals.fillna(0), "season": s_}))
+    t = pd.concat([*old, off], ignore_index=True)
+    print("PP history rows by season", t.season.value_counts().sort_index().to_dict(), "teams unmapped", int(t.team.isna().sum()), flush=True)
+    t = ppc.add_pp_features(t, 160.0)
+    t = t[[*KEYS, "pp_min", "pp_points", "pp_goals", *ppc.PP_FEATURES]]
+    t.to_pickle(cache)
+    return t
+
+
+def main_pp(f: pd.DataFrame) -> int:
+    """P2.114: WEEKLY_LONG (BASE), + the P2.52 PP inputs (PPI), and the PP points component form (PPC), weekly refit."""
+    from backend.nhl.scripts.research_nhl_sog_weekly_refit import weeks
+    from backend.nhl.scripts import research_nhl_points_pp_component as ppc
+    seasons = [2015] + PRE_SEASONS + [2023]
+    old, pm_old = frames_pre2023(seasons)
+    old = old.merge(mrl_inputs_pre2023(pm_old, seasons), on=KEYS, how="left")
+    old["date"] = pd.to_datetime(old.slate_date).dt.strftime("%Y-%m-%d")
+    f = pd.concat([old, f[f.season.ge(2024)][old.columns.intersection(f.columns)]], ignore_index=True)
+    f = f[f.season.lt(2026) | f.date.le(LAST_2026)]
+    f[KEYS] = f[KEYS].astype("int64")
+    f = f.merge(pp_history(), on=KEYS, how="left")
+    f = f[f.season.ge(2016)].reset_index(drop=True)
+    print("PP known share by season", f.groupby("season").pp_min.apply(lambda x: round(float(x.notna().mean()), 4)).to_dict(), flush=True)
+    f[["pp_points", "pp_goals"]] = f[["pp_points", "pp_goals"]].fillna(0)
+    f["nonpp_goals"] = (f.goals - f.pp_goals).clip(lower=0)
+    f["nonpp_assists"] = (f.assists - (f.pp_points - f.pp_goals)).clip(lower=0)
+    cols = ARMS["PROD_MRL"]
+    d = pd.to_datetime(f.date)
+    out = []
+    for season, label in ((2024, "2024-25"), (2025, "2025-26"), (2026, "2026-27")):
+        test = f.season.eq(season)
+        for mon in weeks(d[test].dt.normalize()):
+            b = f[test & d.ge(mon) & d.lt(mon + pd.Timedelta(days=7))].copy()
+            if b.empty:
+                continue
+            a = f[d.lt(mon)]
+            for arm, feats, tg, ta in (("WEEKLY_LONG", cols, "goals", "assists"),
+                                       ("PPI", cols + ppc.PP_FEATURES, "goals", "assists"),
+                                       ("PPC_NONPP", cols, "nonpp_goals", "nonpp_assists")):
+                g, s_ = ga.predict_count(ga.fit_count(a, feats, tg), b), ga.predict_count(ga.fit_count(a, feats, ta), b)
+                b[f"{arm}_g"], b[f"{arm}_a"], b[arm] = g, s_, g + s_
+            b["PPC"] = b.PPC_NONPP + b.exp_pp_points.fillna(0).clip(lower=0)
+            out.append(b.assign(window=label, week=mon.strftime("%Y-%m-%d")))
+            print(label, mon.date(), "test", len(b), flush=True)
+    keep = ["window", "week", "date", *KEYS, "realized_points", "goals", "assists", "pp_points", "pp_min", *ppc.PP_FEATURES,
+            "WEEKLY_LONG", "PPI", "PPC", "PPC_NONPP", "pp_hl30"]
+    pd.concat(out)[[c for c in keep if c in out[0].columns]].to_pickle(OUT / "predictions_p2_114.pkl")
+    return 0
+
+
 def main() -> int:
     f, pm = frames()
     print("rows by season", f.season.value_counts().sort_index().to_dict(), flush=True)
@@ -816,6 +886,8 @@ def main() -> int:
     f = f.merge(mer.positions(), on="player_id", how="left")   # position for P2.99 segments (not a model input)
     f["is_defense"] = f.is_defense.fillna(0).astype(int)
     f["date"] = pd.to_datetime(f.slate_date).dt.strftime("%Y-%m-%d")
+    if "--pp" in sys.argv:   # P2.114
+        return main_pp(f)
     if "--no-oct-apr" in sys.argv:   # P2.112
         return main_window(f, drop_months=(9, 10, 4, 5), tag="p2_112")
     if "--window" in sys.argv:

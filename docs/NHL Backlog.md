@@ -3599,6 +3599,18 @@ league by position, 160 PP minutes) and tonight's PP minutes (share of team PP t
 - Success (stated before running): an arm passes when (1) high-PP log loss beats BASE in each graded season, (2) all-row log loss
   is not worse than BASE by more than 1 SE in any season, and (3) high-PP Under EV 0+ ROI improves in both 2025-26 and 2026-27 with
   total EV 0+ ROI not lower in either. A consistent direction short of 2 SE is a lean. Operator approval before any shadow.
+- Data 2026-12-03: the stats API now returns at most 100 rows per call and pages overlap without a sort, so
+  `research_nhl_sog_situation_ablation.fetch` pages with `start` and a fixed playerId/gameId sort (earlier captures unchanged);
+  2026-11-15..12-02 added (4,392 rows, every page unique). Backfill PP points (`build_nhl_points_pre2023_logs.py --pp`): 2023-24 gate
+  100% exact on 47,221 player-games (4,823 PP points both ways); 2015-16..2022-23 built. BASE equals P2.111 WEEKLY_LONG exactly.
+- Result 2026-12-03: FAILED, both arms. Log loss x1000 against BASE, high PP (2024-25 / 2025-26 / 2026-27): PPI +0.22 (0.45) / +0.26
+  (0.38) / +0.57 (0.69); PPC +1.20 (1.25) / +3.05 (1.03) / +1.15 (1.95). All rows: PPI +0.23 (0.14) / -0.17 (0.12) / -0.06 (0.21);
+  PPC +0.41 / +0.64 (0.32) / +0.13. High-PP Under EV 0+ ROI at Points 0.5 (2025-26 / 2026-27): BASE -12.4 / -10.4, PPI -11.4 / -11.0,
+  PPC -11.9 / -7.7; total EV 0+ BASE -5.0 / -1.6, PPI -5.3 / -2.3, PPC -6.6 / -2.4. Diagnosis: the count shape is right for top PP
+  players (variance/mean 1.00-1.04; Poisson P(1+) matches once the mean matches); their mean is what misses, and the miss changes
+  sign by season: 2024-25 model 0.923 vs actual 0.880 (high), 2025-26 0.888 vs 0.914 and 2026-27 0.893 vs 0.934 (low). PP inputs
+  from past games cannot see a season's change in top-unit scoring; PPC's PP rate, shrunk to last season's league rate, lags it
+  further. Predictions `predictions_p2_114.pkl`; grader `tmp/roi/pts_p2114_grade.py`, log `tmp/pts_p2114_grade.log` (full grids).
 
 ### P2.113 Points: where the model's differences from the market are right (research only, pre-registered 2026-12-03)
 
