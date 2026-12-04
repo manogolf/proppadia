@@ -3574,6 +3574,32 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     SOG 2.5 Under for players with 1-50 last-season games from 12-02; (b) removal rule for their 2.5 Overs, tested on the same new slates. Review 12-31.
   - Operator 2026-12-01 "Yes, track it": both rules pre-registered as P2.76.
 
+### P2.114 Points: power-play scoring for top power-play players, on the weekly long fit (research only, pre-registered 2026-12-03)
+
+Operator 2026-12-03: "Pre-register it" (the model-side fix for P2.113's error: WEEKLY_LONG's Unders on high-PP players, pp_hl30 >
+2.90, lost -12.4% / -10.4% in 2025-26 / 2026-27). Existing work reused, not rebuilt: P2.52 step 1
+(`backend/nhl/scripts/research_nhl_points_pp_component.py`, 2026-11-15) built P1 (production + PP inputs) and P2 (non-PP model + PP
+points component) on the old production recipe and 2023-25 rows; P2 narrowed the top-unit miss (live 54.5% -> 56.6% vs 59.2%) but
+over-predicted the 1-2 minute band, and neither moved live log loss beyond noise (P2.52 stage 2). Not tried: either form on the
+long, weekly-refit fit, or graded on the high-PP group against the market. This extends that script's PP rate (shrunk to the
+league by position, 160 PP minutes) and tonight's PP minutes (share of team PP time x drawn/conceded) unchanged.
+
+- Data: official `skater/powerplay` per player-game (ppPoints, ppGoals, ppTimeOnIce) as captured by
+  `research_nhl_sog_situation_ablation.py --fetch`, extended from 2026-11-15 to 2026-12-02 (public NHL stats API). Training seasons
+  2016-17..2022-23 have no official PP points saved: derive them from the saved backfill play-by-play (goal events: scorer and
+  assists, PP when the scoring team has more skaters on the ice by `situationCode`). Gate before any fit: built 2023-24 (backfill)
+  against official ppPoints, 99% of player-games exact; if it fails, stop and report.
+- Arms, same training seasons, recipe and weekly refit weeks as WEEKLY_LONG (P2.111): BASE = WEEKLY_LONG; PPI = + the three P1
+  inputs (shrunk PP points per PP minute, tonight's PP minutes, their product); PPC = the P2 form (goals and assists models fitted
+  to non-PP goals and assists, plus expected PP points as a Poisson component).
+- Grading on 2024-25, 2025-26 and 2026-27 to 12-02: Poisson log loss x1000 against BASE, all rows and by PP third (P2.113 cut points
+  1.93 / 2.90); level by month for high PP; P2.113's market check at Points 0.5 in both seasons (difference slope overall and high
+  PP, EV 0+ ROI of high-PP Unders and of all plays); the full EV band grid for 2025-26 (all books) and Oct-Nov 2026 (all books and
+  the four).
+- Success (stated before running): an arm passes when (1) high-PP log loss beats BASE in each graded season, (2) all-row log loss
+  is not worse than BASE by more than 1 SE in any season, and (3) high-PP Under EV 0+ ROI improves in both 2025-26 and 2026-27 with
+  total EV 0+ ROI not lower in either. A consistent direction short of 2 SE is a lean. Operator approval before any shadow.
+
 ### P2.113 Points: where the model's differences from the market are right (research only, pre-registered 2026-12-03)
 
 Operator 2026-12-03: "beating the market is done from finding a piece the market is missing ... proceed with differences." The level
