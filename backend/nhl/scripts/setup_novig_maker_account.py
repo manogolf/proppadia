@@ -26,6 +26,7 @@ The management key is asked for each run (file path, or paste with echo off) and
 from __future__ import annotations
 
 import argparse
+import re
 import base64
 import sys
 import time
@@ -49,11 +50,14 @@ LABEL = "proppadia-maker-live"
 
 def management_key() -> tuple[str, object]:
     mgmt_id = input("Management key ID (shown next to the key on Novig, like 1a2b3c4d-....-....-....-............): ").strip()
-    try:
-        uuid.UUID(mgmt_id)
-    except ValueError:
+    # Notes apps turn hyphens into other dashes and copies can carry a label or spaces: keep the ID itself.
+    found = re.search(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}",
+                      re.sub(r"[‐-―−﹘﹣－]", "-", re.sub(r"\s+", "", mgmt_id)))
+    if found:
+        mgmt_id = found.group(0).lower()
+    else:
         raise SystemExit("That is not a key ID: Novig's key IDs look like 8-4-4-4-12 letters and digits with dashes "
-                         "(not the key's name or the key itself). Nothing sent.")
+                         f"(not the key's name or the key itself). Received {len(mgmt_id)} characters. Nothing sent.")
     pem = rk.key_pem("Management key")
     try:
         return mgmt_id, load_pem_private_key(pem, None)
