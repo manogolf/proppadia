@@ -47,7 +47,12 @@ LABEL = "proppadia-maker-live"
 
 
 def management_key() -> tuple[str, object]:
-    mgmt_id = input("Management key ID (shown next to the key on Novig): ").strip()
+    mgmt_id = input("Management key ID (shown next to the key on Novig, like 1a2b3c4d-....-....-....-............): ").strip()
+    try:
+        uuid.UUID(mgmt_id)
+    except ValueError:
+        raise SystemExit("That is not a key ID: Novig's key IDs look like 8-4-4-4-12 letters and digits with dashes "
+                         "(not the key's name or the key itself). Nothing sent.")
     where = input("Path to the management .pem file, or press Enter to paste the key: ").strip().strip("'\"")
     pem = Path(where).expanduser().read_bytes() if where else rk.pasted_key_pem()
     try:
