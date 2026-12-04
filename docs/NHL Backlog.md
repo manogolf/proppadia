@@ -3594,7 +3594,7 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
   half. The script opens the subaccount, issues a `trading::read` key into `backend/.env`, and funds the subaccount on a typed
   amount and `yes`.
 - Setup done 2026-12-03 (evening): subaccount `proppadia-maker-live` opened, read key in `backend/.env` (it lists the
-  subaccount's orders; balance needs a wider scope), $100 fund transfer accepted by Novig (HTTP 202, `Requested`; Applied not yet
+  subaccount's orders; balance needs a wider scope), $100 fund transfer accepted by Novig (HTTP 202, `Requested`; `--check-transfer` 2026-12-04: Applied,
   confirmed). Fixes during setup: Novig's 202 treated as success, `--check-transfer`, key ID taken from copies with labels or
   typographic dashes, hidden key prompt that never echoes, pasted key read from its BEGIN/END block only. The trading key stays in
   a file at a location the operator confirmed (not in the repository).
