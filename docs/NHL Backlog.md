@@ -3574,6 +3574,16 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     SOG 2.5 Under for players with 1-50 last-season games from 12-02; (b) removal rule for their 2.5 Overs, tested on the same new slates. Review 12-31.
   - Operator 2026-12-01 "Yes, track it": both rules pre-registered as P2.76.
 
+### P2.117 Automatic station upload (P3 NHL), 2026-12-04
+
+Operator 2026-12-04: received a station Model Upload API token; asked "Command I start" or "Automatic", chose "Automatic".
+- **DONE:** token stored by the operator as `8rain_Station_API_TOKEN` in `backend/.env`. Model list: P3 NHL is ID 588. Dry run of
+  the 11:35 file through the API: 2,906 of 2,906 rows accepted, nothing changed.
+- **DONE:** `backend/nhl/scripts/upload_nhl_8rain_station.py` (dry run, then strict upload; newest file only; guide retries) is
+  step 04 of the scheduled daily; tests `backend/nhl/tests/test_upload_nhl_8rain_station.py`. Contract and command deck updated.
+- **OPEN:** first scheduled publish is the 2026-12-05 05:45 run; confirm `outcome: published` and `cacheRefresh: refreshed` in
+  `station_uploads.jsonl`, and that the station shows the new file.
+
 ### P2.116 Novig live maker, one line (operator-run, real money, 2026-12-03)
 
 Operator 2026-12-03: "Instead of paper trading, let's set up a live trading" (after asking whether the paper results reflect what

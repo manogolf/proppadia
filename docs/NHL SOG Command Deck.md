@@ -39,12 +39,17 @@ Detailed commands for each step remain below.
 ## Current 8rain Operator Sequence
 
 This is the current operational path; it is separate from the historical SOG
-grading/book-upload workflow below. The upload remains manual.
+grading/book-upload workflow below. Since 2026-12-04 the scheduled runs also
+upload the file to the station (P3 NHL) automatically; see below.
 
 Since 2026-11-03 steps 1, 2 and 5 run automatically at 05:45, 08:30 and 11:30
 local (`com.proppadia.nhl.scheduled-daily`, `run_nhl_scheduled_daily.py`; NHL
-Backlog P2.33): upload the newest CSV in
-`artifacts/operational/nhl/8rain_uploads/YYYY-MM-DD/`. Each run's result is in
+Backlog P2.33), and step 04 uploads the newest CSV in
+`artifacts/operational/nhl/8rain_uploads/YYYY-MM-DD/` to the station's P3 NHL
+model (`upload_nhl_8rain_station.py`, dry run first, strict; NHL Backlog
+P2.117). After a manual export, upload with
+`./bin/python backend/nhl/scripts/upload_nhl_8rain_station.py` (`--check` for a
+dry run only). Each run's result is in
 `artifacts/operational/nhl/scheduled_daily/YYYY-MM-DD/<run>/summary.json`.
 The manual steps below still work at any other time.
 
@@ -89,10 +94,11 @@ The manual steps below still work at any other time.
    For reproducibility or a manual override, pass the exact immutable package
    directory with `--package`. The legacy SOG/Points/Saves selectors and policy
    files remain available for explicit filtered research.
-6. Review the lineage report and manually upload the immutable CSV under
-  `artifacts/operational/nhl/8rain_uploads/YYYY-MM-DD/`. Its filename includes
-  the ET export timestamp and cross-market state prefix. The command never
-  uploads externally.
+6. Review the lineage report, then upload the immutable CSV under
+  `artifacts/operational/nhl/8rain_uploads/YYYY-MM-DD/` with
+  `upload_nhl_8rain_station.py` (scheduled runs do this as step 04). Its
+  filename includes the ET export timestamp and cross-market state prefix. The
+  export command itself never uploads externally.
 
 ## Morning Postgame Learning
 
@@ -123,7 +129,7 @@ capture, and duplicate captures remain blocking.
 No separate morning `bin/nhl_postgame_reconcile.sh` or `grade-capture` step is
 required. Intraday REFRESH snapshots remain append-only and retain their
 observation IDs, timestamps, books, lines, prices, and capture identity. 8rain
-is downstream export and manual upload tooling; it is not an outcome or grading
+is downstream export and upload tooling; it is not an outcome or grading
 authority.
 
 8rain importer acceptance note:
@@ -949,8 +955,9 @@ package/use mode before exporting. It writes raw decision ledgers for SOG,
 Points, and Saves without candidate filters, then builds and validates one
 current-slate Moneyline/Puck Line/SOG/Points/Saves reference CSV. It prints the
 immutable CSV and lineage paths. Current slate is required. Challenger rows
-remain excluded, and the workflow never uploads externally. The operator
-performs manual upload only after reviewing the CSV and lineage report.
+remain excluded, and the export never uploads externally. Scheduled runs
+upload the newest file afterwards (step 04, P2.117); after a manual export, run
+`upload_nhl_8rain_station.py` once the CSV and lineage report are reviewed.
 
 ## Source Control Noise Control (Local Only)
 

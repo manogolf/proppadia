@@ -8,8 +8,11 @@ Runs the operator's 8rain sequence (docs/NHL SOG Command Deck.md, "Current
 2. the current-slate mainline cross-market capture (AUTO when today has no
    package yet, otherwise REFRESH)
 3. ``run_nhl_8rain_export.py --latest-refresh``
+4. ``upload_nhl_8rain_station.py``: publishes that file to the station's P3 NHL model
+   (dry run first, strict; operator chose automatic upload 2026-12-04). A failed upload
+   warns and leaves the station's predictions as they were.
 
-Uploading the CSV to 8rain stays manual. launchd does not wake a sleeping Mac,
+launchd does not wake a sleeping Mac,
 so after a wake the 05:30 morning prep and this job can start together; this
 job first waits (up to 20 minutes) for a running morning prep to finish. A
 run is skipped (exit 0) when another
@@ -134,6 +137,9 @@ def main(argv: list[str] | None = None) -> int:
         ("02_cross_market_capture", [PYTHON, ROOT / "backend/nhl/scripts/run_nhl_mainline_cross_market_capture_warn_only.py",
                                      "--slate-date", slate, "--phase", phase, "--env-file", ENV_FILE]),
         ("03_8rain_export", [PYTHON, ROOT / "backend/nhl/scripts/run_nhl_8rain_export.py", "--latest-refresh"]),
+        # Station upload (2026-12-04): newest file for the slate to P3 NHL; non-blocking (warns on failure).
+        ("04_station_upload", [PYTHON, ROOT / "backend/nhl/scripts/upload_nhl_8rain_station.py",
+                               "--slate-date", slate]),
         # Step 05 (Points per-minute shadow, P2.46) retired 2026-11-16: frozen on pre-correction PP TOI
         # and superseded; its history is kept and still gradable.
         # Shadows (P2.58): Points candidate arms (game lines + PP unit) on this slate's captures; non-blocking.
@@ -180,6 +186,8 @@ def main(argv: list[str] | None = None) -> int:
                 summary["status"] = "FAILED_EXPORT"
                 break
             summary["upload_csv"] = export_csv_path(ROOT / result["log"])
+        elif name == "04_station_upload" and result["exit_code"] != 0:
+            summary["station_upload_warning"] = f"upload exit {result['exit_code']}"
         elif name == "06_points_candidate_shadows" and result["exit_code"] != 0:
             summary["points_candidate_shadows_warning"] = f"shadow exit {result['exit_code']}"
         elif name == "07_sog_candidate_shadows" and result["exit_code"] != 0:
@@ -205,6 +213,7 @@ def main(argv: list[str] | None = None) -> int:
     write()
     print("NHL_SCHEDULED_DAILY=" + json.dumps({"status": summary["status"], "slate": slate,
                                                "upload_csv": summary["upload_csv"],
+                                               "station_upload_warning": summary.get("station_upload_warning"),
                                                "input_watch": summary.get("input_watch")}))
     return 0 if summary["status"] == "READY" else 1
 

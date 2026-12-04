@@ -187,7 +187,19 @@ Scheduled daily runs (operator-approved 2026-11-03, NHL Backlog P2.33):
   Mac). Because the active-daily check comes first, a prep still in its
   `daily` at 05:45 makes that run skip (2026-11-06; NHL Backlog P2.33). Step logs and `summary.json`
   (`upload_csv`) under `artifacts/operational/nhl/scheduled_daily/<date>/<run>/`.
-  The 8rain upload stays manual. Manual runs are unchanged and still allowed.
+  Step 04 (operator chose automatic upload 2026-12-04, NHL Backlog P2.117) then
+  publishes the slate's newest export file to the station's P3 NHL model (ID 588)
+  with `backend/nhl/scripts/upload_nhl_8rain_station.py`: a dry run first, then a
+  strict upload (never `allowPartial`), so any rejected row leaves the station's
+  predictions as they were. Each upload replaces the whole set, so only the
+  complete newest file is sent; an older file is refused, and retries (429, 5xx,
+  network; 30 s, 2 min, 5 min) stop if a newer file appears. 4xx is never
+  retried. A failed upload warns (`station_upload_warning`) and the run stays
+  READY. Answers go to `8rain_uploads/<date>/station_uploads.jsonl`. The token is
+  `8rain_Station_API_TOKEN` in `backend/.env`, sent only in the Authorization
+  header and never logged. `--check` runs the dry run only. Manual runs are
+  unchanged and still allowed; a manually exported file is not uploaded unless
+  the script is run.
 - Install or roll back with `bin/nhl_install_schedule.sh [--rollback]`
   (templates in `backend/nhl/launchagents/`).
 - `com.proppadia.nhl.mainline-cross-market-shadow` (every 15 minutes) runs
