@@ -3601,6 +3601,13 @@ against the NHL's season totals (0.4686 vs 0.4685). Extends `main_window` in `re
   X -1.7, LG -1.3 (SE about 2); four books -3.4 / -2.9 / -2.2. Differences within SE. Full grid `tmp/pts_p2112_grade.log`;
   predictions `artifacts/analysis/nhl/points_mem_role_lineup_2026-12-02/predictions_p2_112.pkl`. WEEKLY_LONG on all months
   (P2.109) stays the best Points candidate.
+- Measurement 2026-12-03 (operator "run the measurement"; no model change, no shadow): how much of the market gap is level. WEEKLY_LONG
+  (2026-27, P2.111) rescaled by its own season-to-date miss (actual/model, weight n/(n+2,250) toward 1.0; 2,250 = player-game
+  variance 0.50 over the squared season-to-season level change, 0.0149) and by the hindsight ratio (1.045, upper bound). Level in Nov
+  2026: 0.447 raw, 0.465 season-to-date, 0.468 hindsight (actual 0.469). Log loss minus market at Points 0.5: Oct +5.4 / +4.9 / +4.1,
+  Nov +4.9 / +4.3 / +4.1 (SE 1.3). Even a perfect level closes about a sixth of the gap; the rest is player differences. EV 0+ ROI
+  Oct+Nov all books -1.9 / -1.9 / -2.3, four books -3.3 / -2.8 / -3.0 (SE 1.4-1.8): no change. Script `tmp/roi/pts_level_measure.py`,
+  log `tmp/pts_level_measure.log`.
 
 ### P2.111 Points: which window for the league scale (research only, pre-registered 2026-12-03)
 
