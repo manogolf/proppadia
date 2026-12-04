@@ -273,9 +273,13 @@ def main() -> int:
     ap.add_argument("--dry-run", action="store_true", help="list the orders only; no key, nothing sent")
     ap.add_argument("--paper", action="store_true", help="Novig's paper exchange instead of live")
     ap.add_argument("--approve-day", action="store_true", help="approve the day now; each game's orders go out ~4.5h before it")
+    ap.add_argument("--check-key", action="store_true", help="only confirm the trading key with Novig; sends nothing")
     a = ap.parse_args()
     env = "paper" if a.paper else "live"
     host = PAPER_HOST if a.paper else LIVE_HOST
+    if a.check_key:
+        check_key(host, pasted_key())
+        return 0
     if a.approve_day:
         return approve_day(a.slate_date, env, host, dry_run=a.dry_run)
     now = datetime.now(timezone.utc)
