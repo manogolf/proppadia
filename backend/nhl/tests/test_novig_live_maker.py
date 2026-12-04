@@ -70,6 +70,7 @@ def test_approve_day_sends_each_game_once_when_due(monkeypatch, tmp_path):
     monkeypatch.setattr(live, "current_orders", orders_for)
     monkeypatch.setattr(live, "send", fake_send)
     monkeypatch.setattr(live, "pasted_key", lambda: ("kid", object()))
+    monkeypatch.setattr(live, "check_key", lambda host, key: None)
     monkeypatch.setattr(live.subprocess, "Popen", lambda *a, **k: type("P", (), {"terminate": lambda self: None})())
     monkeypatch.setattr(live.time, "time", lambda: clock["ms"] / 1000)
     monkeypatch.setattr(live.time, "sleep", tick)

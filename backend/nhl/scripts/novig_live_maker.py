@@ -218,6 +218,10 @@ def approve_day(slate_date: str, env: str, host: str, dry_run: bool = False) -> 
         print("Nothing approved.")
         return 0
     key = pasted_key()
+    check_key(host, key)
+    first = min(int(e["startsTs"]) - SEND_AT_HOURS * 3600_000 for e in later)
+    print(f"Approved. Waiting; the first orders go out about "
+          f"{datetime.fromtimestamp(max(first, time.time() * 1000) / 1000, timezone.utc).astimezone():%H:%M}. Leave this window open.")
     awake = subprocess.Popen(["caffeinate", "-i", "-w", str(os.getpid())])
     tried: set = set()   # games already priced once (sent, skip-flagged or over the cap): like the paper maker, one try each
     try:
@@ -251,6 +255,18 @@ def approve_day(slate_date: str, env: str, host: str, dry_run: bool = False) -> 
         awake.terminate()
 
 
+def check_key(host: str, key: tuple) -> None:
+    """Confirm the trading key with Novig before anything is sent: a signed read of the subaccount's orders (places nothing)."""
+    r = requests.get(host + "/v3/orders", headers=novig_api.signed_headers(key[0], key[1], "GET", "/v3/orders"), timeout=30)
+    if r.status_code != 200:
+        try:
+            code = r.json().get("code", "")
+        except ValueError:
+            code = ""
+        raise SystemExit(f"Novig did not accept the trading key (HTTP {r.status_code} {code}). Nothing sent.")
+    print(f"Trading key accepted by Novig (subaccount key ...{key[0][-4:]}).")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--slate-date", default=datetime.now(books.ET).strftime("%Y-%m-%d"))
@@ -280,6 +296,7 @@ def main() -> int:
         print("Nothing sent.")
         return 0
     key = pasted_key()
+    check_key(host, key)
     send_orders(pick, host, key, a.slate_date, env)
     del key
     print(f"Ledger {ledger_path(a.slate_date)}")

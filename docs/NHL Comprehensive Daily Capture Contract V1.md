@@ -536,6 +536,7 @@ market-ID order until its share is used).
 - The operator runs it, sees the list, and nothing is sent until they type `yes`.
 - The trading private key is given at run time (a path to the operator's .pem, or pasted with echo off). It is held in memory
   only and never written to disk, `backend/.env`, logs or the ledger.
+  Novig confirms it (a signed read of the subaccount's orders, which places nothing) before any order is sent.
 - Setup (one time, operator-run): `backend/nhl/scripts/setup_novig_maker_account.py`. It opens subaccount `proppadia-maker-live`
   with the public half of a keypair the operator made with OpenSSL 3, and issues a `trading::read` key on it. It writes
   `NOVIG_MAKER_SUBACCOUNT_ID`, `NOVIG_MAKER_READ_KEY_ID` and `NOVIG_MAKER_READ_PRIVATE_KEY_B64` to `backend/.env`, and
