@@ -35,3 +35,60 @@ def test_order_body_is_post_only_and_expires_at_start():
 
 def test_ledger_fields_hold_no_key():
     assert not any("key" in f or "signature" in f for f in live.LEDGER_FIELDS)
+
+
+H = 3600_000
+
+
+def test_due_events_window_and_already_done():
+    ev = [dict(eventId=k, startsTs=t) for k, t in [("soon", 30 * 60_000), ("due", 3 * H), ("edge", int(4.5 * H)), ("later", 6 * H), ("sent", 2 * H)]]
+    assert live.due_events(ev, 0, {"sent"}) == {"due", "edge"}
+
+
+def test_approve_day_sends_each_game_once_when_due(monkeypatch, tmp_path):
+    """Simulated day: two games; the loop sends each game's order once it is 4.5h out, never twice, then stops."""
+    clock = {"ms": 0}
+    events = [dict(eventId="g1", startsTs=6 * H, description="A @ B"), dict(eventId="g2", startsTs=8 * H, description="C @ D")]
+    sent_bodies, priced = [], []
+
+    def orders_for(slate, evs, now, only_events=None):
+        priced.append(set(only_events))
+        rows = [dict(event_id=e, market_id=f"m_{e}", outcome_id=f"o_{e}", market_type="SHOTS_ON_GOAL", strike=2.5, side="Under",
+                     margin=0.01, maker_price=0.6, starts_ts=next(x["startsTs"] for x in events if x["eventId"] == e),
+                     description=f"P {e}", skip_reason="", watch_run="", fair_over=0.39, american=-150) for e in only_events]
+        return pd.DataFrame(rows)
+
+    def fake_send(host, key, body):
+        sent_bodies.append(body)
+        return 201, f"id{len(sent_bodies)}", ""
+
+    def tick(seconds):
+        clock["ms"] += int(seconds * 1000)
+
+    monkeypatch.setattr(live, "OUT", tmp_path)
+    monkeypatch.setattr(live, "slate_events", lambda d: events)
+    monkeypatch.setattr(live, "current_orders", orders_for)
+    monkeypatch.setattr(live, "send", fake_send)
+    monkeypatch.setattr(live, "pasted_key", lambda: ("kid", object()))
+    monkeypatch.setattr(live.subprocess, "Popen", lambda *a, **k: type("P", (), {"terminate": lambda self: None})())
+    monkeypatch.setattr(live.time, "time", lambda: clock["ms"] / 1000)
+    monkeypatch.setattr(live.time, "sleep", tick)
+    monkeypatch.setattr("builtins.input", lambda prompt="": "yes")
+    assert live.approve_day("2026-12-04", "paper", "host") == 0
+    assert [b["outcomeId"] for b in sent_bodies] == ["o_g1", "o_g2"]
+    assert all(b["tif"] == "PO" for b in sent_bodies)
+    # each sent when about 4.5h out (first poll at or after that time), never inside 1h
+    ttl_h = [b["ttl"] / H for b in sent_bodies]
+    assert all(4.4 <= t <= 4.5 for t in ttl_h), ttl_h
+    assert priced == [{"g1"}, {"g2"}]
+    ledger = pd.read_csv(live.ledger_path("2026-12-04"), keep_default_na=False)
+    assert list(ledger.order_id) == ["id1", "id2"] and set(ledger.environment) == {"paper"}
+
+
+def test_approve_day_declined_sends_nothing(monkeypatch, tmp_path):
+    monkeypatch.setattr(live, "OUT", tmp_path)
+    monkeypatch.setattr(live, "slate_events", lambda d: [dict(eventId="g1", startsTs=int(live.time.time() * 1000) + 6 * H)])
+    monkeypatch.setattr("builtins.input", lambda prompt="": "no")
+    monkeypatch.setattr(live, "pasted_key", lambda: (_ for _ in ()).throw(AssertionError("key asked")))
+    assert live.approve_day("2026-12-04", "live", "host") == 0
+    assert not live.ledger_path("2026-12-04").exists()

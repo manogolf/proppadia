@@ -3602,7 +3602,12 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
   away at 2 pm PT. Morning approval, later sending: one run about 9 am PT lists the day's games, the operator types `yes`, and the
   process stays running and sends each game's order when it is 1-6h away, priced from the book at send time (same skip flags and
   cap). Needs the Mac awake; stops for the day if interrupted, never sends twice. Morning-posted orders (7-10h resting) were
-  rejected: untested and exposed to lineup and goalie news. Not built yet.
+  rejected: untested and exposed to lineup and goalie news. Built 2026-12-04 (operator: "Now build the morning approval mode"):
+  `--approve-day`, each game's orders at 4.5h before start (the paper maker's 12-03 posts: mean 4.6h, range 1.5-5.4h), one
+  pricing try per game, cap and skip flags as before; simulated-day tests. Not yet run with real money.
+- Noted 2026-12-04 (operator decision open): the cap fills earliest games first. 12-04 lists 15-18 SOG 2.5 markets per game at
+  about $6 stake each, so the $100 cap is reached inside the first game or two and later games get no orders (true for the
+  plain run too).
 - Open, in order:
   1. Optional `--paper` run to check signing and order acceptance on Novig's paper exchange (a paper key may differ from the
      live one).

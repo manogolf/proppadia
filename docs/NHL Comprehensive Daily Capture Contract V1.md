@@ -540,6 +540,13 @@ for one line, SOG 2.5 Under at fair minus 1 point. Each order pays $10 (1,000 co
   optionally funds the subaccount from the cash wallet (amount typed, `yes`; `--fund` for top-ups; `--check-transfer <ID>` reads a transfer's status and moves nothing). The management key is
   asked for each run and never saved.
 - `--dry-run` lists the orders with no key. `--paper` uses Novig's paper exchange.
+- Morning approval, `--approve-day` (operator 2026-12-04, for days away at the usual run time): run in the morning, it lists
+  the day's games and when each one's orders will go out. After one `yes` and the trading key, the process stays running
+  (`caffeinate -i` keeps the Mac awake) and sends each game's orders when the game is 4.5 hours away (`SEND_AT_HOURS`, the paper
+  maker's typical posting lead; never inside 1 hour), priced from the book at that moment with the same skip flags and cap.
+  Each game is priced once, as in the paper maker; a game with no priced market yet is tried again at the next 5-minute poll.
+  It stops when every game is handled or the cap is reached. If it is interrupted, nothing more is sent; running it again
+  resumes from the ledger without sending a market twice. `--approve-day --dry-run` shows the schedule only.
 - Retries happen only on 429/503. A connection error after sending stops the run, so a retry can't place a second order.
 - Ledger: `artifacts/operational/nhl/novig/live_maker/season=<s>/slate_date=<d>/orders.csv`, one row per order sent, with
   Novig's order ID or its refusal code. It holds no key.

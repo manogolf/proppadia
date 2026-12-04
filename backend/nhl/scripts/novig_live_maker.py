@@ -15,7 +15,14 @@ written to disk, ``backend/.env``, logs or the ledger. Its ID comes from ``setup
 
     ./bin/python backend/nhl/scripts/novig_live_maker.py --dry-run      # list today's orders; no key, nothing sent
     ./bin/python backend/nhl/scripts/novig_live_maker.py --paper        # Novig's paper exchange (paper key)
-    ./bin/python backend/nhl/scripts/novig_live_maker.py                # live
+    ./bin/python backend/nhl/scripts/novig_live_maker.py                # live, games 1-6h out now
+    ./bin/python backend/nhl/scripts/novig_live_maker.py --approve-day  # live, approve the day in the morning
+
+Morning approval (``--approve-day``, operator 2026-12-04): run it in the morning, check the day's games, type ``yes`` and give
+the trading key once. The process then stays running (keeping the Mac awake with ``caffeinate``) and sends each game's order
+when the game is about 4.5 hours away (``SEND_AT_HOURS``, the paper maker's typical posting time; never under 1 hour), priced
+from the book at that moment, with the same skip flags and the same daily cap. If it stops, nothing more is sent that day;
+running it again resumes without sending any market twice (the ledger).
 
 Ledger: ``artifacts/operational/nhl/novig/live_maker/season=<s>/slate_date=<d>/orders.csv`` (one row per order sent, with
 Novig's order ID or the refusal). Fills and results need a read key on the trading subaccount (not built yet).
@@ -24,6 +31,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import subprocess
 import sys
 import time
 import uuid
@@ -44,6 +53,9 @@ LINE = {"market_type": "SHOTS_ON_GOAL", "strike": 2.5, "side": "Under"}
 MARGIN = 0.01
 PAYOUT_USD = 10.0          # $10 payout per order = 1,000 contracts
 DAILY_CAP_USD = 100.0      # most staked (price x payout) per slate, counting orders already sent
+SEND_AT_HOURS = 4.5        # --approve-day: a game's order goes out once it is this close (paper maker posts ~4.5h out)
+MIN_LEAD_HOURS = 1.0       # the paper window's near edge; no order inside it
+POLL_SECONDS = 300
 OUT = books.OUT / "live_maker"
 LEDGER_FIELDS = ["slate_date", "environment", "sent_at_utc", "event_id", "starts_ts", "market_id", "description", "outcome_id",
                  "side", "best_bid_over", "best_bid_under", "fair_over", "margin", "maker_price", "american", "contracts",
@@ -117,65 +129,148 @@ def pasted_key() -> tuple[str, object]:
     return key_id, load_pem_private_key(pem, None)
 
 
-def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--slate-date", default=datetime.now(books.ET).strftime("%Y-%m-%d"))
-    ap.add_argument("--dry-run", action="store_true", help="list the orders only; no key, nothing sent")
-    ap.add_argument("--paper", action="store_true", help="Novig's paper exchange instead of live")
-    a = ap.parse_args()
-    env = "paper" if a.paper else "live"
-    now = datetime.now(timezone.utc)
+def slate_events(slate_date: str) -> list[dict]:
     events = books.paged("/v3/public/catalog/events", {"league": "NHL", "limit": 500})
+    lo, hi = books.slate_window(slate_date)
+    return [e for e in events if lo <= int(e.get("startsTs") or 0) < hi]
+
+
+def current_orders(slate_date: str, events: list[dict], now: datetime, only_events: set | None = None) -> pd.DataFrame:
+    """The paper maker's orders for the line right now (books fetched now), with its skip flags."""
+    wanted = {e["eventId"] for e in events} if only_events is None else set(only_events)
     markets = books.paged("/v3/public/catalog/markets", {"league": "NHL", "limit": 5000})
-    lo, hi = books.slate_window(a.slate_date)
-    slate = {e["eventId"] for e in events if lo <= int(e.get("startsTs") or 0) < hi}
     rows = []
     for m in markets:
-        if m.get("eventId") in slate and m.get("marketType") == LINE["market_type"] and float(m.get("strike") or 0) == LINE["strike"]:
+        if m.get("eventId") in wanted and m.get("marketType") == LINE["market_type"] and float(m.get("strike") or 0) == LINE["strike"]:
             book = books.get(f"{books.API}/v3/public/catalog/markets/{m['marketId']}/book", {"depth": books.BOOK_DEPTH}).json()
             rows += books.book_rows(m, book, now.isoformat().replace("+00:00", "Z"))
             time.sleep(books.PAUSE_SECONDS)
-    orders = paper.build_orders(pd.DataFrame(rows), events, slate_date=a.slate_date, posted_at=now, observation="live", already=set())
-    run = ""
+    orders = paper.build_orders(pd.DataFrame(rows), events, slate_date=slate_date, posted_at=now, observation="live", already=set())
     if len(orders):
-        run, role, unexplained = paper.watch_flags(books.OUT.parent / "input_watch", a.slate_date, now)
+        run, role, unexplained = paper.watch_flags(books.OUT.parent / "input_watch", slate_date, now)
         orders["watch_run"], orders["skip_reason"] = run, paper.skip_reasons(orders, role, unexplained)
-    sent = sent_today(a.slate_date, env)
-    pick = select(orders, sent) if len(orders) else orders
-    print(f"{env}: {len(pick)} orders, staked ${pick.stake_usd.sum() if len(pick) else 0:.2f} "
-          f"(already sent today ${pd.to_numeric(sent.stake_usd).sum() if len(sent) else 0:.2f}, cap ${DAILY_CAP_USD:.0f}); input watch {run or 'none'}")
-    if not len(pick):
-        return 0
-    show = pick.assign(start=pd.to_datetime(pick.starts_ts, unit="ms", utc=True).dt.tz_convert(books.ET).dt.strftime("%H:%M ET"))
-    print(show[["start", "description", "side", "fair_over", "maker_price", "american", "stake_usd"]].to_string(index=False))
-    if a.dry_run:
-        return 0
-    if input(f"Send these {len(pick)} {env} orders? Type yes: ").strip() != "yes":
-        print("Nothing sent.")
-        return 0
-    key = pasted_key()
-    host = PAPER_HOST if a.paper else LIVE_HOST
-    path = ledger_path(a.slate_date)
+    return orders
+
+
+def due_events(events: list[dict], now_ms: int, sent_events: set, *, send_at: float = SEND_AT_HOURS,
+               min_lead: float = MIN_LEAD_HOURS) -> set:
+    """Games whose order should go out now: starting within ``send_at`` hours but not within ``min_lead``, and not yet sent."""
+    return {e["eventId"] for e in events if e["eventId"] not in sent_events
+            and min_lead * 3600_000 <= int(e["startsTs"]) - now_ms <= send_at * 3600_000}
+
+
+def show(pick: pd.DataFrame) -> None:
+    out = pick.assign(start=pd.to_datetime(pick.starts_ts, unit="ms", utc=True).dt.tz_convert(books.ET).dt.strftime("%H:%M ET"))
+    print(out[["start", "description", "side", "fair_over", "maker_price", "american", "stake_usd"]].to_string(index=False))
+
+
+def send_orders(pick: pd.DataFrame, host: str, key: tuple, slate_date: str, env: str) -> bool:
+    """Send each order and append it to the ledger. Returns False when the run must stop (connection lost after sending)."""
+    path = ledger_path(slate_date)
     path.parent.mkdir(parents=True, exist_ok=True)
-    out = []
     for row in pick.itertuples(index=False):
         now_ms = int(time.time() * 1000)
         if int(row.starts_ts) - now_ms < 60_000:
             continue
         body = order_body(row, now_ms)
         status, order_id, error = send(host, key, body)
-        rec = {**{k: getattr(row, k, "") for k in LEDGER_FIELDS}, "slate_date": a.slate_date, "environment": env,
+        rec = {**{k: getattr(row, k, "") for k in LEDGER_FIELDS}, "slate_date": slate_date, "environment": env,
                "sent_at_utc": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"), "ttl_ms": body["ttl"],
                "client_id": body["clientId"], "order_id": order_id, "http_status": status or "", "error": error}
-        out.append(rec)
-        pd.concat([sent_today(a.slate_date, env).iloc[0:0], pd.DataFrame([rec])]).to_csv(
-            path, mode="a", header=not path.is_file(), index=False, columns=LEDGER_FIELDS)
+        pd.DataFrame([rec]).to_csv(path, mode="a", header=not path.is_file(), index=False, columns=LEDGER_FIELDS)
         print(f"{row.description:40s} {row.maker_price:.3f} -> {order_id or error}")
         if error.startswith("TRANSPORT_UNKNOWN"):
             print("Connection lost after sending; stopping. Check open orders in the Novig app before running again.")
-            break
+            return False
+    return True
+
+
+def approve_day(slate_date: str, env: str, host: str, dry_run: bool = False) -> int:
+    """Morning approval: list the day's games, take one ``yes`` and the key, then send each game's orders when it is due."""
+    events = slate_events(slate_date)
+    now_ms = int(time.time() * 1000)
+    later = sorted((e for e in events if int(e["startsTs"]) - now_ms > MIN_LEAD_HOURS * 3600_000), key=lambda e: e["startsTs"])
+    sent = sent_today(slate_date, env)
+    print(f"{env}, {slate_date}: {len(later)} games still to come. Line {LINE['market_type']} {LINE['strike']} {LINE['side']}, "
+          f"margin {MARGIN * 100:.0f} point, ${PAYOUT_USD:.0f} payout per order, cap ${DAILY_CAP_USD:.0f} for the day "
+          f"(already sent ${pd.to_numeric(sent.stake_usd).sum() if len(sent) else 0:.2f}).")
+    for e in later:
+        start = datetime.fromtimestamp(int(e["startsTs"]) / 1000, timezone.utc)
+        send_at = datetime.fromtimestamp(max(int(e["startsTs"]) / 1000 - SEND_AT_HOURS * 3600, now_ms / 1000), timezone.utc)
+        print(f"  {start.astimezone():%H:%M} your time ({start.astimezone(books.ET):%H:%M ET})  {e.get('description', e['eventId'])}"
+              f"   orders go out about {send_at.astimezone():%H:%M}")
+    if not later or dry_run:
+        return 0
+    print("Prices are set from Novig's book when each game's orders go out; skip flags and the cap apply then. "
+          "Keep this window open; the Mac stays awake until the last game's orders are sent.")
+    if input(f"Approve today's {env} orders on these terms? Type yes: ").strip() != "yes":
+        print("Nothing approved.")
+        return 0
+    key = pasted_key()
+    awake = subprocess.Popen(["caffeinate", "-i", "-w", str(os.getpid())])
+    tried: set = set()   # games already priced once (sent, skip-flagged or over the cap): like the paper maker, one try each
+    try:
+        while True:
+            now_ms = int(time.time() * 1000)
+            now = datetime.fromtimestamp(now_ms / 1000, timezone.utc)
+            sent = sent_today(slate_date, env)
+            ok = sent[sent.order_id.astype(str).ne("")]
+            done = tried | (set(ok.event_id) if len(ok) else set())
+            room = DAILY_CAP_USD - float(pd.to_numeric(ok.stake_usd).sum() if len(ok) else 0)
+            remaining = [e for e in later if int(e["startsTs"]) - now_ms >= MIN_LEAD_HOURS * 3600_000 and e["eventId"] not in done]
+            if not remaining or room < PAYOUT_USD * 0.05:
+                print(f"{now.astimezone():%H:%M} done for the day{' (cap reached)' if remaining else ''}; "
+                      f"ledger {ledger_path(slate_date)}")
+                return 0
+            due = due_events(remaining, now_ms, done)
+            if due:
+                orders = current_orders(slate_date, events, now, only_events=due)
+                pick = select(orders, sent) if len(orders) else orders
+                print(f"{now.astimezone():%H:%M} {len(due)} game(s) due: {len(pick)} orders, "
+                      f"${pick.stake_usd.sum() if len(pick) else 0:.2f}")
+                if len(pick):
+                    show(pick)
+                    if not send_orders(pick, host, key, slate_date, env):
+                        return 1
+                # a game with no priced market yet (no two-sided book) is tried again next poll while still due
+                tried |= set(orders.event_id) if len(orders) else set()
+            time.sleep(POLL_SECONDS)
+    finally:
+        del key
+        awake.terminate()
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--slate-date", default=datetime.now(books.ET).strftime("%Y-%m-%d"))
+    ap.add_argument("--dry-run", action="store_true", help="list the orders only; no key, nothing sent")
+    ap.add_argument("--paper", action="store_true", help="Novig's paper exchange instead of live")
+    ap.add_argument("--approve-day", action="store_true", help="approve the day now; each game's orders go out ~4.5h before it")
+    a = ap.parse_args()
+    env = "paper" if a.paper else "live"
+    host = PAPER_HOST if a.paper else LIVE_HOST
+    if a.approve_day:
+        return approve_day(a.slate_date, env, host, dry_run=a.dry_run)
+    now = datetime.now(timezone.utc)
+    events = slate_events(a.slate_date)
+    orders = current_orders(a.slate_date, events, now)
+    sent = sent_today(a.slate_date, env)
+    pick = select(orders, sent) if len(orders) else orders
+    run = orders.watch_run.iloc[0] if len(orders) else ""
+    print(f"{env}: {len(pick)} orders, staked ${pick.stake_usd.sum() if len(pick) else 0:.2f} "
+          f"(already sent today ${pd.to_numeric(sent.stake_usd).sum() if len(sent) else 0:.2f}, cap ${DAILY_CAP_USD:.0f}); input watch {run or 'none'}")
+    if not len(pick):
+        return 0
+    show(pick)
+    if a.dry_run:
+        return 0
+    if input(f"Send these {len(pick)} {env} orders? Type yes: ").strip() != "yes":
+        print("Nothing sent.")
+        return 0
+    key = pasted_key()
+    send_orders(pick, host, key, a.slate_date, env)
     del key
-    print(f"Sent {sum(1 for r in out if r['order_id'])} of {len(out)}; ledger {path}")
+    print(f"Ledger {ledger_path(a.slate_date)}")
     return 0
 
 
