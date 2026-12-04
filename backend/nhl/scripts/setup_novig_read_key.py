@@ -124,13 +124,27 @@ def pasted_key_pem() -> bytes:
     raise SystemExit("Stopped after three tries. Nothing was created at Novig. Send Claude the 'Received:' lines above.")
 
 
+def key_pem(what: str) -> bytes:
+    """Ask for a private key: press Enter to paste it (echo off), or type the path to its .pem file. The answer is not
+    shown and never repeated back, so a key pasted at this prompt by mistake never appears on screen."""
+    import getpass
+    where = getpass.getpass(f"{what}: press Enter to paste the key, or type the path to its .pem file (hidden): ")
+    where = where.strip().strip("'\"")
+    if not where:
+        return pasted_key_pem()
+    path = Path(where).expanduser()
+    if not path.is_file():
+        raise SystemExit("No file at that path (not shown, in case it was a key). Nothing was sent to Novig. "
+                         "Run again and press Enter at that prompt to paste the key.")
+    return path.read_bytes()
+
+
 def main() -> int:
     if dotenv_values(nv.ENV_FILE).get("NOVIG_READ_KEY_ID"):
         print("backend/.env already has NOVIG_READ_KEY_ID; nothing to do. Remove both NOVIG_READ_* lines to redo.")
         return 0
     mgmt_id = input("Management key ID (shown next to the key on Novig): ").strip()
-    where = input("Path to the management .pem file, or press Enter to paste the key: ").strip().strip("'\"")
-    pem = Path(where).expanduser().read_bytes() if where else pasted_key_pem()
+    pem = key_pem("Management key")
     try:
         mgmt_key = load_pem_private_key(pem, None)
     except ValueError:

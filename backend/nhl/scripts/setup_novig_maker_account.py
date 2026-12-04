@@ -53,8 +53,7 @@ def management_key() -> tuple[str, object]:
     except ValueError:
         raise SystemExit("That is not a key ID: Novig's key IDs look like 8-4-4-4-12 letters and digits with dashes "
                          "(not the key's name or the key itself). Nothing sent.")
-    where = input("Path to the management .pem file, or press Enter to paste the key: ").strip().strip("'\"")
-    pem = Path(where).expanduser().read_bytes() if where else rk.pasted_key_pem()
+    pem = rk.key_pem("Management key")
     try:
         return mgmt_id, load_pem_private_key(pem, None)
     except ValueError:

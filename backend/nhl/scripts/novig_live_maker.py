@@ -113,8 +113,7 @@ def pasted_key() -> tuple[str, object]:
     from dotenv import dotenv_values
     from backend.nhl.scripts import setup_novig_read_key as rk
     key_id = dotenv_values(novig_api.ENV_FILE).get("NOVIG_MAKER_SUBACCOUNT_ID") or input("Trading key ID: ").strip()
-    where = input("Path to the trading .pem file, or press Enter to paste the key: ").strip().strip("'\"")
-    pem = Path(where).expanduser().read_bytes() if where else rk.pasted_key_pem()
+    pem = rk.key_pem("Trading key")
     return key_id, load_pem_private_key(pem, None)
 
 
