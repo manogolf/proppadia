@@ -9,6 +9,7 @@ reconstruction (``recover_nhl_historical_pp_toi.validate_game``) is kept as ``pp
 
     ./bin/python backend/nhl/scripts/build_nhl_points_pre2023_logs.py              # build every saved season
     ./bin/python backend/nhl/scripts/build_nhl_points_pre2023_logs.py --parity     # 2023-24 against the database (read-only)
+    ./bin/python backend/nhl/scripts/build_nhl_points_pre2023_logs.py --pp         # PP points per player-game (P2.114) + 2023-24 gate
 """
 from __future__ import annotations
 
@@ -130,13 +131,73 @@ def parity() -> int:
     return 0 if all(gated) else 1
 
 
+def pp_rows(d: Path) -> list[dict]:
+    """PP goals and assists per skater from the play-by-play (P2.114). A goal is on the power play when the scoring team has
+    more skaters than the opponent, each side counted without an extra attacker for a pulled goalie (``situationCode`` =
+    away goalie, away skaters, home skaters, home goalie)."""
+    gid = int(d.name.split("=")[1])
+    pbp = _load(d, "pbp")
+    home = pbp["homeTeam"]["id"]
+    out = []
+    for e in pbp.get("plays", []):
+        if e.get("typeDescKey") != "goal" or len(str(e.get("situationCode") or "")) != 4:
+            continue
+        ag, ask, hsk, hg = (int(c) for c in str(e["situationCode"]))
+        dt = e.get("details") or {}
+        is_home = dt.get("eventOwnerTeamId") == home
+        own, opp = (hsk - (1 - hg), ask - (1 - ag)) if is_home else (ask - (1 - ag), hsk - (1 - hg))
+        if own <= opp:
+            continue
+        for k, kind in (("scoringPlayerId", "pp_goals"), ("assist1PlayerId", "pp_assists"), ("assist2PlayerId", "pp_assists")):
+            if dt.get(k):
+                out.append({"game_id": gid, "player_id": int(dt[k]), "kind": kind})
+    return out
+
+
+def build_pp(season: int) -> pd.DataFrame:
+    games = sorted((RAW / f"season={season}").glob("game=*"))
+    with ProcessPoolExecutor(6) as ex:
+        res = list(ex.map(pp_rows, games, chunksize=40))
+    ev = pd.DataFrame([r for rows in res for r in rows], columns=["game_id", "player_id", "kind"])
+    t = ev.assign(n=1).pivot_table(index=["game_id", "player_id"], columns="kind", values="n", aggfunc="sum", fill_value=0)
+    t = t.reindex(columns=["pp_goals", "pp_assists"], fill_value=0).reset_index()
+    logs = pd.read_pickle(LOGS / f"season={season}.pkl")[["game_id", "player_id"]].astype("int64")
+    t = logs.merge(t, on=["game_id", "player_id"], how="left").fillna({"pp_goals": 0, "pp_assists": 0})
+    t["pp_points"] = t.pp_goals + t.pp_assists
+    t.to_pickle(LOGS / f"pp_season={season}.pkl")
+    print(f"season {season}: PP points {int(t.pp_points.sum())} over {len(t)} player-games", flush=True)
+    return t
+
+
+def pp_parity() -> int:
+    """2023-24 PP points built from play-by-play against the official skater/powerplay report (gate: 99% exact)."""
+    from backend.nhl.scripts import research_nhl_points_pp_component as ppc
+    built = build_pp(2023)
+    off = ppc.pp_table()
+    off = off[off.season.eq(2023)][["game_id", "player_id", "pp_points", "pp_goals"]]
+    m = built.merge(off, on=["game_id", "player_id"], suffixes=("_b", "_o"), how="inner")
+    out = {c: round(float((m[f"{c}_b"] == m[f"{c}_o"]).mean()), 4) for c in ("pp_points", "pp_goals")}
+    out.update({"rows": len(m), "built_total": int(m.pp_points_b.sum()), "official_total": int(m.pp_points_o.sum())})
+    print("PP parity 2023-24", out)
+    ok = out["pp_points"] >= .99
+    print("PP PARITY", "PASS" if ok else "FAIL")
+    return 0 if ok else 1
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--parity", action="store_true")
+    ap.add_argument("--pp", action="store_true")
     ap.add_argument("--seasons", type=int, nargs="*", default=[2016, 2017, 2018, 2019, 2020, 2021, 2022])
     args = ap.parse_args()
     if args.parity:
         return parity()
+    if args.pp:
+        if pp_parity():
+            return 1
+        for s_ in (2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022):
+            build_pp(s_)
+        return 0
     for s in args.seasons:
         build(s)
     return 0

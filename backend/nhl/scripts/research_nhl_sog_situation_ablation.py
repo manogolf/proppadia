@@ -72,23 +72,31 @@ def fetch(dates: list[str]) -> None:
             path = folder / f"{day}.json"
             if day in manifest and path.is_file() and sha256_bytes(path.read_bytes()) == manifest[day]["sha256"]:
                 continue
-            params = {"isAggregate": "false", "isGame": "true", "limit": "-1",
+            params = {"isAggregate": "false", "isGame": "true", "limit": "-1",   # stable sort so pages do not overlap
+                      "sort": '[{"property":"playerId","direction":"ASC"},{"property":"gameId","direction":"ASC"}]',
                       "cayenneExp": f'gameTypeId=2 and gameDate>="{day}" and gameDate<="{day} 23:59:59"'}
-            for attempt in range(5):
-                try:
-                    resp = session.get(url, params=params, timeout=60)
-                    resp.raise_for_status()
-                    payload = json.loads(resp.content)
+            rows: list = []
+            while True:   # the API caps a response at 100 rows (seen 2026-12-03), so page with `start`
+                for attempt in range(5):
+                    try:
+                        resp = session.get(url, params={**params, "start": str(len(rows))}, timeout=60)
+                        resp.raise_for_status()
+                        payload = json.loads(resp.content)
+                        break
+                    except Exception:
+                        if attempt == 4:
+                            raise
+                        time.sleep(2 * (attempt + 1))
+                rows += payload["data"]
+                if not payload["data"] or len(rows) >= payload["total"]:
                     break
-                except Exception:
-                    if attempt == 4:
-                        raise
-                    time.sleep(2 * (attempt + 1))
-            if len(payload["data"]) != payload["total"]:
+            if len(rows) != payload["total"]:
                 raise RuntimeError(f"OFFICIAL_RESPONSE_TRUNCATED:{name}:{day}")
-            path.write_bytes(resp.content)
+            body = json.dumps({"data": rows, "total": payload["total"]}).encode()
+            path.write_bytes(body)
+            resp = type("R", (), {"content": body})
             manifest[day] = {"url": url, "params": params, "sha256": sha256_bytes(resp.content),
-                             "rows": len(payload["data"])}
+                             "rows": len(rows)}
             manifest_path.write_text(json.dumps(manifest, indent=1, sort_keys=True) + "\n")
             time.sleep(0.25)
 
