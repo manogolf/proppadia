@@ -3656,6 +3656,10 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
      and any trading key can take by API (IOC/FOK); no alerts feature is documented. So the fast star fills fit a watcher on
      the book, but two orders prove nothing; minutes-to-fill goes into item 4. It compares live fills with the paper ledger's
      same-market orders (fill rate, ROI): the paper ledger's accuracy for what we provide.
+     Second pull 2026-12-05 afternoon (`tmp/novig_fill_timing.py`; query goes in the signature's raw_query): 56 orders, 20
+     filled (25 fills). Within ~2 min: Reinhart, Schaefer, Kucherov (2.2 min) - three star shooters. Next fastest 12-31 min
+     (Marchenko, Makar, Olofsson, Point); the rest 44-249 min, several in the last 10-20 min before puck drop (Suzuki 8.8,
+     Tuch 11.4, Stamkos 15.6). Unfilled orders show CANCELED in the app: they expired at puck drop as designed.
   - Balance read 2026-12-05 (operator: "I want verification"): `--balance` reads `GET /v3/account/subaccounts/{keyId}/balance`
     and `GET /v3/account/positions` with the subaccount's read key (the earlier "balance needs a wider scope" was a different
     route). First read: $106.27, 0 open positions (= $100 funded + 12-04's +$6.27). Novig documents one balance figure, not
