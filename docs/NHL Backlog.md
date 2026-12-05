@@ -3622,9 +3622,14 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
 - Open, in order:
   1. Optional `--paper` run to check signing and order acceptance on Novig's paper exchange (a paper key may differ from the
      live one).
-  2. The first live run, inside a game's 1-6h window (or the morning-approval mode, if the operator approves it).
+  2. ~~The first live run~~ DONE 2026-12-04: `--approve-day`, 4 games, 15 orders all accepted (201), $85.70 posted of $100;
+     sent 11:32/12:32/13:32/14:33 PT. Schaefer SOG 2.5 No (40.5%, fair Over 58.5%) filled and lost.
   3. A reader for the subaccount's fills and settlements (read key from setup). It compares live fills with the paper ledger's
      same-market orders (fill rate, ROI): the paper ledger's accuracy for what we provide.
+  4. Deferred (operator 2026-12-04, "after I get a feel for this a study might help"): are fills picked off? Schaefer (a top
+     shooter vs the team last in shots allowed) was "the 2 second no brainer" Over, yet our No was posted and taken. Once
+     fills build up: grade filled vs unfilled orders, and filled orders by shooter quality x opponent shots allowed, against the
+     model's own fair. Also offered, not decided: let the operator strike players in the morning approval before `yes`.
 
 ### P2.115 Novig making: the model chooses which orders to post (research only, pre-registered 2026-12-03)
 
