@@ -6,7 +6,7 @@ This is the current implemented state of the repo and runtime surfaces.
 
 ## 1. Deployment Topology
 
-- Frontend: Vercel (`proppadia.com`, `www.proppadia.com`).
+- Frontend: Render static site `proppadia-web` (`proppadia.com`, `www.proppadia.com`); moved from Vercel 2026-11-29, Vercel retired 2026-12-04 (`docs/operations/frontend_move_vercel_to_render_2026-11-29.md`).
 - Backend API: Render (`https://baseball-streaks-sq44.onrender.com`).
 - Backend entrypoint: `backend/app/api_server.py`.
 - Backend runtime command (as deployed): `uvicorn backend.app.api_server:app --host 0.0.0.0 --port ${PORT:-10000}`.

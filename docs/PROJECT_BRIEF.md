@@ -54,7 +54,7 @@ Two non-negotiable modeling rules shape everything:
    /api/ops/* (token)           research reports, CSVs          platform)
             │
             ▼
-   React/Vite site on Vercel (proppadia.com), Supabase auth
+   React/Vite site on Render (proppadia.com), Supabase auth
 ```
 
 The API host has no model disk (operator deleted the Render disk 2026-11-29).
@@ -69,7 +69,7 @@ symlink-swap flow is in `docs/MLB Prod12 Runbook.md` (historical).
 |---|---|---|
 | Backend / pipelines | Python 3.11, FastAPI, uvicorn, psycopg 3, pandas, numpy, scipy, scikit-learn 1.6.1, httpx, pybaseball | `requirements.txt`, `backend/` |
 | Database | Supabase Postgres 15 (plus Supabase auth/storage) | schema dump `backups/pre_pa_schema.sql` |
-| Frontend | React 19, Vite 7, react-router, Tailwind 3, Recharts, supabase-js | `frontend/` (deployed on Vercel) |
+| Frontend | React 19, Vite 7, react-router, Tailwind 3, Recharts, supabase-js | `frontend/` (Render static site `proppadia-web`, since 2026-11-29; Vercel retired 2026-12-04) |
 | API hosting | Render web service (no disk since 2026-11-29) | `docs/MLB Prod12 Runbook.md` (historical model flow) |
 | Scheduling | macOS launchd on the operator's Mac; hosted GitHub cron is **retired** | `docs/README.md`, `backend/*/launchagents/` |
 | Command surface | `Makefile` (~400 targets, ~300 KB), `bin/` shell wrappers, `backend/nhl/cli.py` | repo root |

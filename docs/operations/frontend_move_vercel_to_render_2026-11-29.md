@@ -117,14 +117,21 @@ Learned on the way:
 
 ## 6. Clean up (after a few quiet days)
 
-- [ ] Remove the test entries: `CORS_EXTRA_ORIGINS` on the API (or leave it
+- [x] Remove the test entries: `CORS_EXTRA_ORIGINS` on the API (or leave it
       empty) and the onrender Redirect URL in Supabase.
-- [ ] Vercel: remove the proppadia.com domains from the project, then turn off
+- [x] Vercel: remove the proppadia.com domains from the project, then turn off
       Git deploys or delete the project.
-- [ ] Tell Claude, to update `docs/PROJECT_BRIEF.md` (hosting table and
+- [x] Tell Claude, to update `docs/PROJECT_BRIEF.md` (hosting table and
       diagram) and delete `frontend/vercel.json`.
+
+Done 2026-12-04 (operator: dashboard steps "Done"). Checked the same day:
+`proppadia.com` resolves to Render (`216.24.57.1`), the site and a deep link
+(`/nhl`) return 200, `www` redirects to the apex. `PROJECT_BRIEF.md` and
+`As Built Snapshot.md` updated; `frontend/vercel.json` deleted
+(`archive/vercel.disabled.json` is the older retired copy).
 
 ## Rollback
 
-Until step 6, point the GoDaddy `@` A record back to `76.76.21.21` and the
+No longer available: the Vercel domains were removed 2026-12-04. Before that,
+the rollback was to point the GoDaddy `@` A record back to `76.76.21.21` and the
 `www` CNAME back to `proppadia.com`; Vercel is still serving the site.
