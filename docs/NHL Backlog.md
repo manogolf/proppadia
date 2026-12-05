@@ -3586,7 +3586,14 @@ offered under after considering the scoring was likely going over, and it did");
   Nov (-11.9%, 90) and Dec (0-3). Total 6.0 or less: 168 bets, about -$59. Team implied goals: November alone showed 3.3+
   losing (-18.2%, 60) vs under 3.3 (-1.7%, 90), but October reversed it (3.3+ +1.1%, 80; under 3.3 -17.7%, 142): did not repeat.
 - Reading: the game total (6.5 games) is the split that held in both months; team implied goals did not. Not a rule; no filter
-  changed. Possible next: test a skip of Points Unders in 6.5+ games on new slates, if the operator asks.
+  changed.
+- **PRE-REGISTERED 2026-12-04** (operator: "Yes, track the 6.5 unders test"): from the 2026-12-05 slate the operator skips
+  Points Unders in games whose posted total (median line across books, morning capture) is 6.5 or more. Report:
+  `backend/nhl/scripts/report_nhl_station_points_by_total.py` (test `backend/nhl/tests/test_report_nhl_station_points_by_total.py`)
+  with each posted daily: Points Unders and Overs, baseline 10-01..12-04 vs test from 12-05, by total band; 6.5+ Unders placed
+  anyway on their own line. Baseline on the posted line: Unders 6.0 or less 168 bets, -$58.66 (-3.5%); 6.5+ 211, -$315.67
+  (-14.9%). Judged by Points Unders ROI from 12-05 against the baseline -7.9%, review 12-31 with the other tests.
+  Limit: skipped plays leave no station record, so the test measures the record with the skip, not what the skipped plays did.
 
 ### P2.117 Automatic station upload (P3 NHL), 2026-12-04
 
