@@ -3663,6 +3663,9 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
   - `--defund` added 2026-12-05 (operator asked how money comes back out; "go ahead and add to memory or script"): Novig's
     transfer has two directions, `fund` and `defund` (docs.novig.com/api/subaccounts/funding.md), management key only. The docs
     don't say whether money in resting orders can be defunded, and document no way to close a subaccount. Not run.
+  - Fixed 2026-12-05 (operator: "only getting one order per game"): after a restart `--approve-day` counted any game with an
+    order in the ledger as done, so the five early games sent at $8.33 kept one order each. A game now counts as done only once
+    its $25 is used (or it was priced in this run); a restart tops it up. Test `test_restart_tops_up_games_sent_under_a_smaller_share`.
   4. Deferred (operator 2026-12-04, "after I get a feel for this a study might help"): are fills picked off? Schaefer (a top
      shooter vs the team last in shots allowed) was "the 2 second no brainer" Over, yet our No was posted and taken. Once
      fills build up: grade filled vs unfilled orders, and filled orders by shooter quality x opponent shots allowed, against the

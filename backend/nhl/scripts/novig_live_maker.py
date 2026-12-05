@@ -236,7 +236,9 @@ def approve_day(slate_date: str, env: str, host: str, dry_run: bool = False) -> 
             now = datetime.fromtimestamp(now_ms / 1000, timezone.utc)
             sent = sent_today(slate_date, env)
             ok = sent[sent.order_id.astype(str).ne("")]
-            done = tried | (set(ok.event_id) if len(ok) else set())
+            # A game is done once tried in this run or its $25 is used (a restart tops up games sent under a smaller share).
+            used = pd.to_numeric(ok.stake_usd).groupby(ok.event_id).sum() if len(ok) else pd.Series(dtype=float)
+            done = tried | set(used[used >= game_share(events) - PAYOUT_USD * 0.05].index)
             room = day_cap(events) - float(pd.to_numeric(ok.stake_usd).sum() if len(ok) else 0)
             remaining = [e for e in later if int(e["startsTs"]) - now_ms >= MIN_LEAD_HOURS * 3600_000 and e["eventId"] not in done]
             if not remaining or room < PAYOUT_USD * 0.05:

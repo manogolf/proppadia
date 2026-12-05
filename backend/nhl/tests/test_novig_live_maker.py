@@ -131,3 +131,34 @@ def test_balance_reads_the_subaccount_with_the_read_key(monkeypatch):
 
 def test_day_cap_grows_with_the_slate():
     assert (live.game_share([{}] * 12), live.day_cap([{}] * 12), live.day_cap([{}] * 3)) == (25.0, 300.0, 75.0)
+
+
+def test_restart_tops_up_games_sent_under_a_smaller_share(monkeypatch, tmp_path):
+    """12-05: a game with one $5 order from the $8.33 share is priced again after a restart; a game at $25 is not."""
+    clock = {"ms": 3 * H}
+    events = [dict(eventId="g1", startsTs=6 * H, description="A @ B"), dict(eventId="g2", startsTs=6 * H, description="C @ D")]
+    monkeypatch.setattr(live, "OUT", tmp_path)
+    path = live.ledger_path("2026-12-05")
+    path.parent.mkdir(parents=True)
+    pd.DataFrame([{**{k: "" for k in live.LEDGER_FIELDS}, "event_id": e, "market_id": f"old_{e}", "order_id": "x", "environment": "live",
+                   "stake_usd": st} for e, st in (("g1", 5.0), ("g2", 25.0))]).to_csv(path, index=False, columns=live.LEDGER_FIELDS)
+    priced = []
+
+    def orders_for(slate, evs, now, only_events=None):
+        priced.append(set(only_events))
+        return pd.DataFrame([dict(event_id=e, market_id=f"m{i}_{e}", outcome_id="o", market_type="SHOTS_ON_GOAL", strike=2.5,
+                                  side="Under", margin=0.01, maker_price=0.6, starts_ts=6 * H, description="P", skip_reason="",
+                                  watch_run="", fair_over=0.39, american=-150) for e in only_events for i in range(5)])
+    monkeypatch.setattr(live, "slate_events", lambda d: events)
+    monkeypatch.setattr(live, "current_orders", orders_for)
+    monkeypatch.setattr(live, "send", lambda host, key, body: (201, "new", ""))
+    monkeypatch.setattr(live, "pasted_key", lambda: ("kid", object()))
+    monkeypatch.setattr(live, "check_key", lambda host, key: None)
+    monkeypatch.setattr(live.subprocess, "Popen", lambda *a, **k: type("P", (), {"terminate": lambda self: None})())
+    monkeypatch.setattr(live.time, "time", lambda: clock["ms"] / 1000)
+    monkeypatch.setattr(live.time, "sleep", lambda s: clock.__setitem__("ms", clock["ms"] + int(s * 1000)))
+    monkeypatch.setattr("builtins.input", lambda prompt="": "yes")
+    assert live.approve_day("2026-12-05", "live", "host") == 0
+    assert priced == [{"g1"}]
+    ledger = pd.read_csv(path, keep_default_na=False)
+    assert ledger[ledger.event_id.eq("g1")].stake_usd.astype(float).sum() == 23.0   # $5 + three $6 orders, within $25
