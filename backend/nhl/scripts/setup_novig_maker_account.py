@@ -19,6 +19,7 @@ Save ``novig-maker-live.pem`` in your password manager. Then, from the repositor
 
     ./bin/python backend/nhl/scripts/setup_novig_maker_account.py            # open the subaccount, read key, optional funding
     ./bin/python backend/nhl/scripts/setup_novig_maker_account.py --fund     # later top-ups only
+    ./bin/python backend/nhl/scripts/setup_novig_maker_account.py --defund   # money back to the cash wallet (best with no orders resting)
     ./bin/python backend/nhl/scripts/setup_novig_maker_account.py --check-transfer <ID>   # status only
 
 The management key is asked for each run (file path, or paste with echo off) and never saved.
@@ -65,8 +66,14 @@ def management_key() -> tuple[str, object]:
         raise SystemExit("That is not a readable private key. Run again and press Enter to paste instead.")
 
 
-def fund(mgmt: tuple[str, object], sub_id: str) -> None:
-    raw = input("Amount to move from your Novig cash wallet into the maker subaccount, in dollars (Enter to skip): ").strip()
+WORDS = {"fund": ("from your Novig cash wallet into the maker subaccount", "into subaccount", "Your cash wallet"),
+         "defund": ("from the maker subaccount back to your Novig cash wallet", "out of subaccount", "The subaccount")}
+
+
+def fund(mgmt: tuple[str, object], sub_id: str, direction: str = "fund") -> None:
+    """Move money between the cash wallet and the subaccount: ``fund`` in, ``defund`` back out (Novig's two directions)."""
+    where, verb, _ = WORDS[direction]
+    raw = input(f"Amount to move {where}, in dollars (Enter to skip): ").strip()
     if not raw:
         print("No transfer.")
         return
@@ -76,24 +83,24 @@ def fund(mgmt: tuple[str, object], sub_id: str) -> None:
         raise SystemExit("Not an amount. Nothing moved.")
     if amount <= 0:
         raise SystemExit("Amount must be positive. Nothing moved.")
-    if input(f"Move ${amount:.2f} into subaccount {LABEL}? Type yes: ").strip() != "yes":
+    if input(f"Move ${amount:.2f} {verb} {LABEL}? Type yes: ").strip() != "yes":
         print("Nothing moved.")
         return
-    client_id = f"{LABEL}-fund-{uuid.uuid4().hex[:12]}"
+    client_id = f"{LABEL}-{direction}-{uuid.uuid4().hex[:12]}"
     t = rk.post(mgmt[0], mgmt[1], f"/v3/account/subaccounts/{sub_id}/transfer",
-                {"direction": "fund", "amount": f"{amount:.5f}", "clientTransferId": client_id})
+                {"direction": direction, "amount": f"{amount:.5f}", "clientTransferId": client_id})
     print(f"Transfer requested ({t.get('status')}, transfer ID {t['transferId']}); checking.")
-    check_transfer(mgmt, sub_id, t["transferId"])
+    check_transfer(mgmt, sub_id, t["transferId"], WORDS[direction][2])
 
 
-def check_transfer(mgmt: tuple[str, object], sub_id: str, transfer_id: str) -> None:
+def check_transfer(mgmt: tuple[str, object], sub_id: str, transfer_id: str, source: str = "The wallet it draws from") -> None:
     status = ""
     for _ in range(10):
         path = f"/v3/account/subaccounts/{sub_id}/transfers/{transfer_id}"
         r = requests.get(nv.HOST + path, headers=nv.signed_headers(mgmt[0], mgmt[1], "GET", path), timeout=60)
         status = r.json().get("status") if r.ok else f"HTTP {r.status_code}"
         if status in ("Applied", "Rejected"):
-            print(f"Transfer {status}." + (" Your cash wallet held less than the amount." if status == "Rejected" else ""))
+            print(f"Transfer {status}." + (f" {source} held less than the amount." if status == "Rejected" else ""))
             return
         time.sleep(3)
     print(f"Transfer still {status}. Don't resend under a new ID; check the Novig app or contact Novig support.")
@@ -102,6 +109,7 @@ def check_transfer(mgmt: tuple[str, object], sub_id: str, transfer_id: str) -> N
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--fund", action="store_true", help="top up the existing maker subaccount only")
+    ap.add_argument("--defund", action="store_true", help="move money from the maker subaccount back to the cash wallet")
     ap.add_argument("--check-transfer", metavar="TRANSFER_ID", help="status of an earlier transfer (moves nothing)")
     a = ap.parse_args()
     env = dotenv_values(nv.ENV_FILE)
@@ -111,10 +119,10 @@ def main() -> int:
             raise SystemExit("No maker subaccount in backend/.env yet.")
         check_transfer(management_key(), sub_id, a.check_transfer)
         return 0
-    if a.fund:
+    if a.fund or a.defund:
         if not sub_id:
             raise SystemExit("No maker subaccount in backend/.env yet. Run without --fund first.")
-        fund(management_key(), sub_id)
+        fund(management_key(), sub_id, "defund" if a.defund else "fund")
         return 0
     if sub_id:
         print("backend/.env already has NOVIG_MAKER_SUBACCOUNT_ID; use --fund to add money. Nothing created.")

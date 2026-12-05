@@ -552,7 +552,7 @@ the games). Within a game, markets go in Novig market-ID order until its $25 is 
 - Setup (one time, operator-run): `backend/nhl/scripts/setup_novig_maker_account.py`. It opens subaccount `proppadia-maker-live`
   with the public half of a keypair the operator made with OpenSSL 3, and issues a `trading::read` key on it. It writes
   `NOVIG_MAKER_SUBACCOUNT_ID`, `NOVIG_MAKER_READ_KEY_ID` and `NOVIG_MAKER_READ_PRIVATE_KEY_B64` to `backend/.env`, and
-  optionally funds the subaccount from the cash wallet (amount typed, `yes`; `--fund` for top-ups; `--check-transfer <ID>` reads a transfer's status and moves nothing). The management key is
+  optionally funds the subaccount from the cash wallet (amount typed, `yes`; `--fund` for top-ups; `--defund` moves money back to the cash wallet (Novig's other direction; operator-run, management key, best with no orders resting; added 2026-12-05); `--check-transfer <ID>` reads a transfer's status and moves nothing). The management key is
   asked for each run and never saved.
 - `--dry-run` lists the orders with no key. `--paper` uses Novig's paper exchange.
 - `--balance` reads the subaccount's cash (`GET /v3/account/subaccounts/{keyId}/balance`) and open positions with the

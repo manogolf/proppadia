@@ -3660,6 +3660,9 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
     (balance before: $106.27). An order Novig refuses (e.g. short of funds) is logged and the run goes on.
     Checked 2026-12-05 ~08:30 PT: `--balance` $306.27 with five orders ($26.65) resting and no fills, so the balance figure
     does not hold back resting orders.
+  - `--defund` added 2026-12-05 (operator asked how money comes back out; "go ahead and add to memory or script"): Novig's
+    transfer has two directions, `fund` and `defund` (docs.novig.com/api/subaccounts/funding.md), management key only. The docs
+    don't say whether money in resting orders can be defunded, and document no way to close a subaccount. Not run.
   4. Deferred (operator 2026-12-04, "after I get a feel for this a study might help"): are fills picked off? Schaefer (a top
      shooter vs the team last in shots allowed) was "the 2 second no brainer" Over, yet our No was posted and taken. Once
      fills build up: grade filled vs unfilled orders, and filled orders by shooter quality x opponent shots allowed, against the
