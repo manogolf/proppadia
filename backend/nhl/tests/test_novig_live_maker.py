@@ -14,15 +14,15 @@ def _orders():
 
 
 def test_select_keeps_line_side_margin_and_cap():
-    pick = live.select(_orders(), pd.DataFrame(columns=live.LEDGER_FIELDS))
+    pick = live.select(_orders(), pd.DataFrame(columns=live.LEDGER_FIELDS), cap=100.0)
     assert set(pick.side) == {"Under"} and set(pick.strike) == {2.5} and "flag" not in set(pick.market_id)
-    assert pick.stake_usd.sum() <= live.DAILY_CAP_USD and len(pick) == 16   # $6 each, $100 cap
+    assert pick.stake_usd.sum() <= 100.0 and len(pick) == 16   # $6 each, $100 cap
     assert list(pick.market_id[:2]) == ["m0", "m1"] and set(pick.contracts) == {1000}
 
 
 def test_select_counts_orders_already_sent_and_skips_their_markets():
     sent = pd.DataFrame([{**{k: "" for k in live.LEDGER_FIELDS}, "market_id": "m0", "order_id": "x", "stake_usd": 94.0}])
-    pick = live.select(_orders(), sent)
+    pick = live.select(_orders(), sent, cap=100.0)
     assert list(pick.market_id) == ["m1"]
 
 
@@ -95,10 +95,10 @@ def test_approve_day_declined_sends_nothing(monkeypatch, tmp_path):
     assert not live.ledger_path("2026-12-04").exists()
 
 
-def test_select_splits_cap_evenly_by_game():
+def test_select_gives_each_game_25_dollars():
     o = _orders()
     o["event_id"] = ["g1"] * 15 + ["g2"] * 15 + ["g1"] * 4        # 30 Unders over two games, $6 each
-    pick = live.select(o, pd.DataFrame(columns=live.LEDGER_FIELDS), per_game=live.game_share([{}, {}, {}, {}]))   # 4 games: $25
+    pick = live.select(o, pd.DataFrame(columns=live.LEDGER_FIELDS), cap=live.day_cap([{}] * 12), per_game=live.game_share([{}] * 12))   # $25 a game
     assert pick.groupby("event_id").stake_usd.sum().to_dict() == {"g1": 24.0, "g2": 24.0}
     sent = pd.DataFrame([{**{k: "" for k in live.LEDGER_FIELDS}, "event_id": "g1", "market_id": "x", "order_id": "x", "stake_usd": 20.0}])
     pick = live.select(o, sent, per_game=25.0)
@@ -127,3 +127,7 @@ def test_balance_reads_the_subaccount_with_the_read_key(monkeypatch):
     monkeypatch.setattr(live.requests, "get", fake_get)
     assert live.balance() == {"balance_usd": 106.2691, "open_positions": 1}
     assert seen[0] == (live.LIVE_HOST + "/v3/account/subaccounts/sub-1/balance", "read-1")
+
+
+def test_day_cap_grows_with_the_slate():
+    assert (live.game_share([{}] * 12), live.day_cap([{}] * 12), live.day_cap([{}] * 3)) == (25.0, 300.0, 75.0)

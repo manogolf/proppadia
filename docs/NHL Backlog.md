@@ -3655,6 +3655,9 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
     and `GET /v3/account/positions` with the subaccount's read key (the earlier "balance needs a wider scope" was a different
     route). First read: $106.27, 0 open positions (= $100 funded + 12-04's +$6.27). Novig documents one balance figure, not
     split into free and held by resting orders; unchecked how resting orders change it.
+  - Cap changed 2026-12-05 (operator: "Move 200, make it $25 per game"): `PER_GAME_USD` = $25, day cap = $25 x games (12-05:
+    $300 for 12 games, about 4 orders per game). Funding: the operator tops up $200 with `setup_novig_maker_account.py --fund`
+    (balance before: $106.27). An order Novig refuses (e.g. short of funds) is logged and the run goes on.
   4. Deferred (operator 2026-12-04, "after I get a feel for this a study might help"): are fills picked off? Schaefer (a top
      shooter vs the team last in shots allowed) was "the 2 second no brainer" Over, yet our No was posted and taken. Once
      fills build up: grade filled vs unfilled orders, and filled orders by shooter quality x opponent shots allowed, against the
