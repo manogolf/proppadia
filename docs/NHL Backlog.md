@@ -3649,7 +3649,12 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
      live one).
   2. ~~The first live run~~ DONE 2026-12-04: `--approve-day`, 4 games, 15 orders all accepted (201), $85.70 posted of $100;
      sent 11:32/12:32/13:32/14:33 PT. Schaefer SOG 2.5 No (40.5%, fair Over 58.5%) filled and lost.
-  3. A reader for the subaccount's fills and settlements (read key from setup). It compares live fills with the paper ledger's
+  3. A reader for the subaccount's fills and settlements (read key from setup). Found 2026-12-05: `GET /v3/portfolio/fills`
+     works with the read key (`items`: fillId, orderId, qty, cost, taker, ts in ms; newest first). First pull, 36 orders sent
+     12-04..12-05, 8 filled (10 fills): Schaefer 1.4 min after posting, Reinhart 0.4 and 2.2 min, the rest 44-249 min.
+     Novig's book is public (`GET /v3/public/catalog/markets/{id}/book`, no signature; WebSocket `book` channel), shows no owner,
+     and any trading key can take by API (IOC/FOK); no alerts feature is documented. So the fast star fills fit a watcher on
+     the book, but two orders prove nothing; minutes-to-fill goes into item 4. It compares live fills with the paper ledger's
      same-market orders (fill rate, ROI): the paper ledger's accuracy for what we provide.
   - Balance read 2026-12-05 (operator: "I want verification"): `--balance` reads `GET /v3/account/subaccounts/{keyId}/balance`
     and `GET /v3/account/positions` with the subaccount's read key (the earlier "balance needs a wider scope" was a different
