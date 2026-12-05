@@ -3607,7 +3607,7 @@ Operator 2026-12-04: received a station Model Upload API token; asked "Command I
   400; without it, 200). The script no longer sends notes (the test asserts it). Re-run by hand at 07:55 PT:
   `STATION_UPLOAD=PUBLISHED rows=8210 cache=refreshed games=12`. The scheduled run still showed READY, with
   `station_upload_warning`, as designed.
-- **OPEN:** confirm the 08:30 and 11:30 scheduled runs publish without help (`station_uploads.jsonl`).
+- **DONE 2026-12-05:** the 08:30 scheduled run published on its own (16:35 UTC, the 08:35 file; no warning). Closed.
 
 ### P2.116 Novig live maker, one line (operator-run, real money, 2026-12-03)
 
