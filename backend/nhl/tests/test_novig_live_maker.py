@@ -103,3 +103,27 @@ def test_select_splits_cap_evenly_by_game():
     sent = pd.DataFrame([{**{k: "" for k in live.LEDGER_FIELDS}, "event_id": "g1", "market_id": "x", "order_id": "x", "stake_usd": 20.0}])
     pick = live.select(o, sent, per_game=25.0)
     assert pick.groupby("event_id").stake_usd.sum().to_dict() == {"g2": 24.0}    # g1 has $5 left, below one $6 order
+
+
+def test_balance_reads_the_subaccount_with_the_read_key(monkeypatch):
+    import base64
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    pem = Ed25519PrivateKey.generate().private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                                                     serialization.NoEncryption())
+    env = {"NOVIG_MAKER_SUBACCOUNT_ID": "sub-1", "NOVIG_MAKER_READ_KEY_ID": "read-1",
+           "NOVIG_MAKER_READ_PRIVATE_KEY_B64": base64.b64encode(pem).decode()}
+    monkeypatch.setattr("dotenv.dotenv_values", lambda *a, **k: env)
+    seen = []
+
+    class R:
+        def __init__(self, body): self.body = body
+        def raise_for_status(self): pass
+        def json(self): return self.body
+
+    def fake_get(url, headers, timeout):
+        seen.append((url, headers["Novig-Key-Id"]))
+        return R({"keyId": "sub-1", "balance": "106.26910"} if url.endswith("/balance") else {"seq": 1, "positions": [{}]})
+    monkeypatch.setattr(live.requests, "get", fake_get)
+    assert live.balance() == {"balance_usd": 106.2691, "open_positions": 1}
+    assert seen[0] == (live.LIVE_HOST + "/v3/account/subaccounts/sub-1/balance", "read-1")

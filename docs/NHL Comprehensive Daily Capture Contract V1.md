@@ -555,6 +555,8 @@ market-ID order until its share is used).
   optionally funds the subaccount from the cash wallet (amount typed, `yes`; `--fund` for top-ups; `--check-transfer <ID>` reads a transfer's status and moves nothing). The management key is
   asked for each run and never saved.
 - `--dry-run` lists the orders with no key. `--paper` uses Novig's paper exchange.
+- `--balance` reads the subaccount's cash (`GET /v3/account/subaccounts/{keyId}/balance`) and open positions with the
+  read key from setup; it needs no trading key and sends nothing (added 2026-12-05).
 - Morning approval, `--approve-day` (operator 2026-12-04, for days away at the usual run time): run in the morning, it lists
   the day's games and when each one's orders will go out. After one `yes` and the trading key, the process stays running
   (`caffeinate -i` keeps the Mac awake) and sends each game's orders when the game is 4.5 hours away (`SEND_AT_HOURS`, the paper

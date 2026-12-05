@@ -3651,6 +3651,10 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
      sent 11:32/12:32/13:32/14:33 PT. Schaefer SOG 2.5 No (40.5%, fair Over 58.5%) filled and lost.
   3. A reader for the subaccount's fills and settlements (read key from setup). It compares live fills with the paper ledger's
      same-market orders (fill rate, ROI): the paper ledger's accuracy for what we provide.
+  - Balance read 2026-12-05 (operator: "I want verification"): `--balance` reads `GET /v3/account/subaccounts/{keyId}/balance`
+    and `GET /v3/account/positions` with the subaccount's read key (the earlier "balance needs a wider scope" was a different
+    route). First read: $106.27, 0 open positions (= $100 funded + 12-04's +$6.27). Novig documents one balance figure, not
+    split into free and held by resting orders; unchecked how resting orders change it.
   4. Deferred (operator 2026-12-04, "after I get a feel for this a study might help"): are fills picked off? Schaefer (a top
      shooter vs the team last in shots allowed) was "the 2 second no brainer" Over, yet our No was posted and taken. Once
      fills build up: grade filled vs unfilled orders, and filled orders by shooter quality x opponent shots allowed, against the

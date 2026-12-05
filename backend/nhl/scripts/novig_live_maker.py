@@ -17,6 +17,7 @@ written to disk, ``backend/.env``, logs or the ledger. Its ID comes from ``setup
     ./bin/python backend/nhl/scripts/novig_live_maker.py --paper        # Novig's paper exchange (paper key)
     ./bin/python backend/nhl/scripts/novig_live_maker.py                # live, games 1-6h out now
     ./bin/python backend/nhl/scripts/novig_live_maker.py --approve-day  # live, approve the day in the morning
+    ./bin/python backend/nhl/scripts/novig_live_maker.py --balance      # subaccount cash and positions (read key; no trading key)
 
 Morning approval (``--approve-day``, operator 2026-12-04): run it in the morning, check the day's games, type ``yes`` and give
 the trading key once. The process then stays running (keeping the Mac awake with ``caffeinate``) and sends each game's order
@@ -267,6 +268,25 @@ def check_key(host: str, key: tuple) -> None:
     print(f"Trading key accepted by Novig (subaccount key ...{key[0][-4:]}).")
 
 
+def balance(host: str = LIVE_HOST) -> dict:
+    """The maker subaccount's cash and open positions, read with its trading::read key from setup (moves nothing).
+    Novig documents one ``balance`` figure per subaccount, not split into free and held by resting orders."""
+    from dotenv import dotenv_values
+    from cryptography.hazmat.primitives.serialization import load_pem_private_key
+    import base64
+    v = dotenv_values(novig_api.ENV_FILE)
+    sub, key_id, pem = (v.get(k) for k in ("NOVIG_MAKER_SUBACCOUNT_ID", "NOVIG_MAKER_READ_KEY_ID", "NOVIG_MAKER_READ_PRIVATE_KEY_B64"))
+    if not (sub and key_id and pem):
+        raise SystemExit("No maker read key in backend/.env (setup_novig_maker_account.py writes it).")
+    key = (key_id, load_pem_private_key(base64.b64decode(pem), None))
+    out = {}
+    for name, path in (("balance", f"/v3/account/subaccounts/{sub}/balance"), ("positions", "/v3/account/positions")):
+        r = requests.get(host + path, headers=novig_api.signed_headers(key[0], key[1], "GET", path), timeout=30)
+        r.raise_for_status()
+        out[name] = r.json()
+    return {"balance_usd": float(out["balance"]["balance"]), "open_positions": len(out["positions"].get("positions", []))}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--slate-date", default=datetime.now(books.ET).strftime("%Y-%m-%d"))
@@ -274,7 +294,12 @@ def main() -> int:
     ap.add_argument("--paper", action="store_true", help="Novig's paper exchange instead of live")
     ap.add_argument("--approve-day", action="store_true", help="approve the day now; each game's orders go out ~4.5h before it")
     ap.add_argument("--check-key", action="store_true", help="only confirm the trading key with Novig; sends nothing")
+    ap.add_argument("--balance", action="store_true", help="subaccount cash and open positions (read key; sends nothing)")
     a = ap.parse_args()
+    if a.balance:
+        b = balance()
+        print(f"Maker subaccount: ${b['balance_usd']:.2f} cash, {b['open_positions']} open positions (Novig, live).")
+        return 0
     env = "paper" if a.paper else "live"
     host = PAPER_HOST if a.paper else LIVE_HOST
     if a.check_key:
