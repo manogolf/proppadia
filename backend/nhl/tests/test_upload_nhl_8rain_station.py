@@ -32,6 +32,7 @@ class StationUploadTests(unittest.TestCase):
         calls = []
 
         def post(path, key, *, dry_run, notes=None, timeout=120):
+            self.assertIsNone(notes)  # the station rejects a notes part ("Too many parts")
             calls.append((path.name, dry_run))
             status, body = answers.pop(0)
             return status, dict(body), "req"

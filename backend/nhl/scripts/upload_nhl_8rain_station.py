@@ -120,8 +120,9 @@ def upload(slate: str, csv: Path | None = None, *, check_only: bool = False, sle
     if check_only:
         print("STATION_UPLOAD=CHECKED (nothing published)")
         return 0
-    notes = f"proppadia scheduled export {path.name}"
-    status, body, errors, request_id = send(path, slate, key, dry_run=False, notes=notes, sleep=sleep)
+    # No notes: the station answers any request carrying the documented `notes` field with
+    # 400 "Malformed upload: Too many parts" (2026-12-05, dry run with and without notes).
+    status, body, errors, request_id = send(path, slate, key, dry_run=False, notes=None, sleep=sleep)
     if status == 200 and body.get("outcome") == "published" and not body.get("partial"):
         print(f"STATION_UPLOAD=PUBLISHED rows={body.get('accepted')} cache={body.get('cacheRefresh')} "
               f"games={body.get('matchedGames')} request={request_id}")

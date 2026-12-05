@@ -3602,8 +3602,12 @@ Operator 2026-12-04: received a station Model Upload API token; asked "Command I
   the 11:35 file through the API: 2,906 of 2,906 rows accepted, nothing changed.
 - **DONE:** `backend/nhl/scripts/upload_nhl_8rain_station.py` (dry run, then strict upload; newest file only; guide retries) is
   step 04 of the scheduled daily; tests `backend/nhl/tests/test_upload_nhl_8rain_station.py`. Contract and command deck updated.
-- **OPEN:** first scheduled publish is the 2026-12-05 05:45 run; confirm `outcome: published` and `cacheRefresh: refreshed` in
-  `station_uploads.jsonl`, and that the station shows the new file.
+- **DONE 2026-12-05:** the first scheduled publish (05:45 run) failed: the dry run passed (8,210 of 8,210) but the real
+  upload got HTTP 400 "Malformed upload: Too many parts". Cause: the documented `notes` field (a dry run with notes gets the same
+  400; without it, 200). The script no longer sends notes (the test asserts it). Re-run by hand at 07:55 PT:
+  `STATION_UPLOAD=PUBLISHED rows=8210 cache=refreshed games=12`. The scheduled run still showed READY, with
+  `station_upload_warning`, as designed.
+- **OPEN:** confirm the 08:30 and 11:30 scheduled runs publish without help (`station_uploads.jsonl`).
 
 ### P2.116 Novig live maker, one line (operator-run, real money, 2026-12-03)
 
