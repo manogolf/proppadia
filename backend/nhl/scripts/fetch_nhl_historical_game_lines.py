@@ -9,6 +9,10 @@ headers). Resumable: a date with a stored response is not fetched again. No data
 The API key is read from backend/.env and never written or printed.
 
     ./bin/python backend/nhl/scripts/fetch_nhl_historical_game_lines.py
+    ./bin/python backend/nhl/scripts/fetch_nhl_historical_game_lines.py --season 2026 --from 2026-10-01 --to 2026-11-01
+
+The second form (operator 2026-12-04, "Yes, fetch October") fills 2026-27 dates whose daily
+captures have no game totals (totals capture began about 2026-10-26); same snapshot, same folder.
 """
 from __future__ import annotations
 
@@ -30,7 +34,7 @@ URL = "https://api.the-odds-api.com/v4/historical/sports/icehockey_nhl/odds"
 SNAPSHOT_UTC = "T14:00:00Z"
 
 
-def game_dates() -> list[str]:
+def game_dates(first: int = 2023, last: int = 2025, start: str = "0000", end: str = "9999") -> list[str]:
     import psycopg
     from dotenv import dotenv_values
     from backend.nhl.database_access import database_url
@@ -38,12 +42,19 @@ def game_dates() -> list[str]:
     with psycopg.connect(database_url("research", environ=env), prepare_threshold=None) as c, c.cursor() as cur:
         cur.execute("SET TRANSACTION READ ONLY")
         cur.execute("""SELECT DISTINCT game_date::text FROM nhl.games
-                        WHERE season BETWEEN 2023 AND 2025 AND game_type = 2 AND game_date IS NOT NULL ORDER BY 1""")
-        return [r[0] for r in cur.fetchall()]
+                        WHERE season BETWEEN %s AND %s AND game_type = 2 AND game_date IS NOT NULL ORDER BY 1""",
+                    (first, last))
+        return [r[0] for r in cur.fetchall() if start <= r[0] <= end]
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    import argparse
     from dotenv import dotenv_values
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--season", type=int, help="One season (default 2023-2025)")
+    ap.add_argument("--from", dest="start", default="0000")
+    ap.add_argument("--to", dest="end", default="9999")
+    args = ap.parse_args(argv)
     key = (dotenv_values(ROOT / "backend/.env").get("ODDS_API_KEY") or os.environ.get("ODDS_API_KEY") or "").strip()
     if not key:
         raise SystemExit("ODDS_API_KEY_MISSING")
@@ -53,7 +64,7 @@ def main() -> int:
     manifest = json.loads(man_path.read_text()) if man_path.is_file() else {}
     session = requests.Session()
     session.headers["User-Agent"] = "research-client/1.0"
-    dates = game_dates()
+    dates = game_dates(args.season or 2023, args.season or 2025, args.start, args.end)
     for i, day in enumerate(dates):
         path = raw / f"date={day}.json.gz"
         if day in manifest and path.is_file():
@@ -84,8 +95,8 @@ def main() -> int:
             print(f"{i + 1}/{len(dates)} {day} events={manifest[day]['events']} last={manifest[day]['credits_last']} "
                   f"remaining={manifest[day]['credits_remaining']}", flush=True)
         time.sleep(0.3)
-    spent = sum(int(v.get("credits_last") or 0) for v in manifest.values())
-    print(f"DONE dates={len(manifest)} of {len(dates)} credits_spent={spent}")
+    spent = sum(int(manifest[d].get("credits_last") or 0) for d in dates if d in manifest)
+    print(f"DONE dates={sum(d in manifest for d in dates)} of {len(dates)} credits_spent={spent}")
     return 0
 
 

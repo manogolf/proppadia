@@ -3574,6 +3574,20 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     SOG 2.5 Under for players with 1-50 last-season games from 12-02; (b) removal rule for their 2.5 Overs, tested on the same new slates. Review 12-31.
   - Operator 2026-12-01 "Yes, track it": both rules pre-registered as P2.76.
 
+### P2.118 Station Points Unders by game total (research only, 2026-12-04)
+
+Operator 2026-12-04: passed on most Points Unders in games expected to score high ("I passed on nearly all of the games that
+offered under after considering the scoring was likely going over, and it did"); "Yes, check it", then "Yes, fetch October".
+- Data: station NHL Points bets 2026-10-01..12-03 (base history + saved dailies, P/L = Net P/L where exported), game lines from
+  the morning captures (totals from about 10-26) and, for 10-01..11-01, Odds API history at 14:00 UTC
+  (`fetch_nhl_historical_game_lines.py --season 2026 --from 2026-10-01 --to 2026-11-01`, 32 dates, 640 credits, same folder).
+  Scratch: `tmp/station_unders_by_total.py`, `tmp/station_points_by_total.csv`. 540 of 567 bets matched.
+- Points Unders (395, 216-179, -$312.25, -7.9%): game total 6.5: 203 bets, -$324.65 (-15.9%), negative in Oct (-17.0%, 110),
+  Nov (-11.9%, 90) and Dec (0-3). Total 6.0 or less: 168 bets, about -$59. Team implied goals: November alone showed 3.3+
+  losing (-18.2%, 60) vs under 3.3 (-1.7%, 90), but October reversed it (3.3+ +1.1%, 80; under 3.3 -17.7%, 142): did not repeat.
+- Reading: the game total (6.5 games) is the split that held in both months; team implied goals did not. Not a rule; no filter
+  changed. Possible next: test a skip of Points Unders in 6.5+ games on new slates, if the operator asks.
+
 ### P2.117 Automatic station upload (P3 NHL), 2026-12-04
 
 Operator 2026-12-04: received a station Model Upload API token; asked "Command I start" or "Automatic", chose "Automatic".
