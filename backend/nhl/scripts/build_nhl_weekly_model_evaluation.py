@@ -310,6 +310,83 @@ def grid_lines(grids: list[tuple[str, pd.DataFrame]]) -> list[str]:
     return lines
 
 
+# Week by week (operator 2026-12-06 "build the grid"): the same EV bands for every week the current models have, so a
+# band's direction shows week to week instead of one season average. SOG V2 before its first published slate
+# (2026-11-15) comes from the V2 rescore of 2026-10-25..11-14 (the same fit as the frozen V2, P2.51), labelled.
+SOG_V2_RESCORE = ROOT / "artifacts/analysis/nhl/sog_hgb_count_model/pp_corrected_refit_2026-11-15/live_rows.csv"
+SOG_LINES = (1.5, 2.5, 3.5)
+WEEKS_DOC = DOCS / "ev_band_weeks.md"
+
+
+def week_ending(day: str, as_of: str) -> str:
+    """The Saturday-ending report week (ending ``as_of``) a slate falls in."""
+    back = (date.fromisoformat(as_of) - date.fromisoformat(day)).days // 7
+    return (date.fromisoformat(as_of) - timedelta(days=7 * back)).isoformat()
+
+
+def sog_v2_rescored(before: str, path: Path = SOG_V2_RESCORE) -> pd.DataFrame:
+    """SOG V2's rescored predictions before ``before``, both sides of 1.5, 2.5 and 3.5 (Poisson ladder on V2's mean)."""
+    from scipy.stats import poisson
+    if not path.is_file():
+        return pd.DataFrame()
+    r = pd.read_csv(path)
+    r = r[r.game_date.astype(str).lt(before) & r.shots_on_goal.notna()]
+    out = []
+    for line in SOG_LINES:
+        p_over = poisson.sf(int(line), r.V2.clip(lower=1e-6).to_numpy())
+        over = (r.shots_on_goal > line).astype(int).to_numpy()
+        base = dict(lane="sog", slate_date=r.game_date.astype(str).to_numpy(), game_id=r.game_id.to_numpy(),
+                    player_id=r.player_id.to_numpy(), line=line, p_over=p_over, rescored=True)
+        out += [pd.DataFrame({**base, "selected_side": "OVER", "win": over, "p_side": p_over}),
+                pd.DataFrame({**base, "selected_side": "UNDER", "win": 1 - over, "p_side": 1 - p_over})]
+    return pd.concat(out, ignore_index=True)
+
+
+def weekly_grid(ev_rows: pd.DataFrame, as_of: str) -> pd.DataFrame:
+    """ROI and plays by scope, lane, line, side, EV band and report week."""
+    out = []
+    for scope, col in (("All books", "decimal_price_all"), ("Your four books", "decimal_price")):
+        r = ev_rows[ev_rows[col].gt(1)].copy()
+        if r.empty:
+            continue
+        r["week"] = r.slate_date.astype(str).map(lambda d: week_ending(d, as_of))
+        r["ev"] = (r.p_side * r[col] - 1).round(6)
+        r["profit"] = np.where(r.win.eq(1), r[col] - 1, -1.0)
+        r["ev_band"] = pd.cut(r.ev, EV_EDGES, labels=EV_LABELS, right=False)
+        g = r.groupby(["lane", "line", "selected_side", "ev_band", "week"], observed=True).profit.agg(["mean", "size"])
+        out.append(g.reset_index().rename(columns={"mean": "roi", "size": "plays", "selected_side": "side"}).assign(books=scope))
+    return pd.concat(out, ignore_index=True) if out else pd.DataFrame()
+
+
+def render_weeks(grid: pd.DataFrame, as_of: str, rescored_weeks: set[str]) -> str:
+    lines = [f"# NHL EV bands week by week — through {as_of}", "",
+             "Every priced prediction of the current production models, both sides, no search settings, at the best price "
+             "quoted before the prediction (the weekly evaluation's price basis), all books then your four books. EV = model "
+             "probability x decimal price - 1, 10-point bands. Cell = ROI per unit staked (plays); one column per report week "
+             "(ending Saturday), latest on the right, then the total. Weeks marked * use SOG V2's rescored predictions "
+             "(same fit, before its first published slate on 2026-11-15). Points start with the current model (2026-11-17). "
+             "Rebuilt by the weekly evaluation.", ""]
+    if grid.empty:
+        return "\n".join(lines + ["No priced predictions."]) + "\n"
+    for scope in ("All books", "Your four books"):
+        lines += [f"## {scope}", ""]
+        for (lane, line, side), g in grid[grid.books.eq(scope)].groupby(["lane", "line", "side"], sort=True):
+            weeks = sorted(g.week.unique())
+            head = [w[5:] + ("*" if w in rescored_weeks else "") for w in weeks]
+            lines += [f"### {lane} {line} {side}", "", "| EV band | " + " | ".join(head) + " | All |",
+                      "|---|" + "---:|" * (len(weeks) + 1)]
+            for band in EV_LABELS:
+                b = g[g.ev_band.astype(str).eq(band)]
+                if b.empty:
+                    continue
+                cell = {w: f"{100 * x:+.0f}% ({n})" for w, x, n in zip(b.week, b.roi, b.plays)}
+                n = int(b.plays.sum())
+                lines.append(f"| {band} | " + " | ".join(cell.get(w, "") for w in weeks)
+                             + f" | {100 * (b.roi * b.plays).sum() / n:+.1f}% ({n}) |")
+            lines.append("")
+    return "\n".join(lines) + "\n"
+
+
 def attach_prices(rows: pd.DataFrame, prices: pd.DataFrame, scope: str = "my_books") -> pd.Series:
     """Best decimal price on each row's selected side at the operator's books, or at every book with
     ``scope="all_books"`` (NaN when unquoted)."""
@@ -776,7 +853,7 @@ def main() -> int:
         day_prices = _cached_prices(day, load_candidates)
         rows.loc[on_day, "decimal_price"] = attach_prices(rows[on_day], day_prices)
         rows.loc[on_day, "decimal_price_all"] = attach_prices(rows[on_day], day_prices, "all_books")
-        if day in week:
+        if len(rows[on_day]):
             both = both_sides(rows[on_day])
             both["decimal_price"] = attach_prices(both, day_prices).to_numpy()
             both["decimal_price_all"] = attach_prices(both, day_prices, "all_books").to_numpy()
@@ -803,7 +880,19 @@ def main() -> int:
     pulse_line = latest_pulse(args.as_of)
     if pulse_failure:
         pulse_line = f"{pulse_failure}; {pulse_line or 'no earlier revision'}"
-    ev_rows = pd.concat(ev_parts, ignore_index=True) if ev_parts else pd.DataFrame()
+    all_ev = pd.concat(ev_parts, ignore_index=True) if ev_parts else pd.DataFrame()
+    ev_rows = all_ev[all_ev.slate_date.astype(str).isin(week)] if len(all_ev) else all_ev
+    first_sog = min(current.get("sog") or [args.as_of])
+    rescored = sog_v2_rescored(first_sog)
+    for day in sorted(set(rescored.slate_date)) if len(rescored) else []:
+        on_day = rescored.slate_date.eq(day)
+        day_prices = _cached_prices(day, load_candidates)
+        rescored.loc[on_day, "decimal_price"] = attach_prices(rescored[on_day], day_prices).to_numpy()
+        rescored.loc[on_day, "decimal_price_all"] = attach_prices(rescored[on_day], day_prices, "all_books").to_numpy()
+    weeks = weekly_grid(pd.concat([rescored, all_ev], ignore_index=True), args.as_of)
+    weeks.to_csv(out / "ev_band_weeks.csv", index=False)
+    rescored_weeks = {week_ending(d, args.as_of) for d in set(rescored.slate_date)} if len(rescored) else set()
+    WEEKS_DOC.write_text(render_weeks(weeks, args.as_of, rescored_weeks))
     placed = placed_wagers(week)
     report = render(args.as_of, week, records, rows, pulse_line, log_note, schedule_note,
                     shadow_rows=shadow_rows, current_starts=current_starts, ev_rows=ev_rows, placed=placed)

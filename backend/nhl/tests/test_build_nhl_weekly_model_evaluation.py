@@ -182,6 +182,34 @@ class QualityTests(unittest.TestCase):
         self.assertAlmostEqual(g.loc["OVER"].roi, 1.0)
         self.assertAlmostEqual(g.loc["UNDER"].roi, -1.0)
 
+    def test_weeks_end_on_the_report_saturday(self):
+        self.assertEqual(ev.week_ending("2026-12-05", "2026-12-05"), "2026-12-05")
+        self.assertEqual(ev.week_ending("2026-11-29", "2026-12-05"), "2026-12-05")
+        self.assertEqual(ev.week_ending("2026-11-28", "2026-12-05"), "2026-11-28")
+
+    def test_v2_rescore_gives_both_sides_of_each_line_before_the_cutover(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory(dir="tmp") as d:
+            f = Path(d) / "live_rows.csv"
+            pd.DataFrame({"game_id": [1, 2], "player_id": [9, 9], "game_date": ["2026-11-10", "2026-11-15"],
+                          "shots_on_goal": [2.0, 5.0], "V2": [2.0, 2.0]}).to_csv(f, index=False)
+            r = ev.sog_v2_rescored("2026-11-15", f)
+        self.assertEqual(len(r), 6)                      # one slate x 3 lines x 2 sides
+        o = r[(r.line == 1.5) & r.selected_side.eq("OVER")].iloc[0]
+        self.assertEqual(int(o.win), 1)                  # 2 shots > 1.5
+        self.assertAlmostEqual(float(o.p_side), 1 - 3 * 2.718281828 ** -2, places=6)   # P(X >= 2 | mean 2)
+
+    def test_week_by_week_grid_has_a_column_per_week(self):
+        rows = pd.DataFrame({"lane": ["sog"] * 2, "line": [1.5] * 2, "selected_side": ["OVER"] * 2,
+                             "slate_date": ["2026-11-28", "2026-12-01"], "p_side": [0.6, 0.6], "win": [1, 0],
+                             "decimal_price": [2.0, 2.0], "decimal_price_all": [2.0, 2.0]})
+        g = ev.weekly_grid(rows, "2026-12-05")
+        self.assertEqual(sorted(g[g.books.eq("All books")].week), ["2026-11-28", "2026-12-05"])
+        text = ev.render_weeks(g, "2026-12-05", {"2026-11-28"})
+        self.assertIn("| EV band | 11-28* | 12-05 | All |", text)
+        self.assertIn("| 20..30 | +100% (1) | -100% (1) | +0.0% (2) |", text)
+
     def test_placed_wagers_read_the_week_from_station_dailies(self):
         import tempfile
         from pathlib import Path
