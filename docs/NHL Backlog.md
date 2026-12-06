@@ -3662,6 +3662,9 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
      Tuch 11.4, Stamkos 15.6). Unfilled orders show CANCELED in the app: they expired at puck drop as designed.
      Operator 2026-12-05: star O2.5 still goes either way; no change for stars in general. Watch the quick star fills
      when the opponent is a bottom team - that is the case item 4 should split out.
+     Kucherov 12-05: filled ($4.60, 2.2 min after posting) but did not play (absent from the TB-OTT box score; nhl.com
+     projected lineups had him undisclosed). Position still open after the final; confirm Novig voids and refunds it.
+     Our watch flags do not read nhl.com projected lineups - consider them as a pre-send scratch check.
   - Balance read 2026-12-05 (operator: "I want verification"): `--balance` reads `GET /v3/account/subaccounts/{keyId}/balance`
     and `GET /v3/account/positions` with the subaccount's read key (the earlier "balance needs a wider scope" was a different
     route). First read: $106.27, 0 open positions (= $100 funded + 12-04's +$6.27). Novig documents one balance figure, not
