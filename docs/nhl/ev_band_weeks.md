@@ -42,7 +42,6 @@ Decision: KEEP, TRY, WATCH or REJECT; PENDING until you decide. Change it in `ba
 | P2.95 | SOG players whose disagreements with the market keep losing | lead | lean, no decision | decide try or reject |
 | P2.116 | Novig live maker, one line | live trial | running | weekly fills and P/L |
 | P2.47, P2.64, P2.65 | Trials: NHL.com lineups, Daily Faceoff lines, Novig order books | trial | running to 2026-12-31 | keep or stop at 12-31 |
-| P2.63 | Same-team stacked plays and opponent defence | decision | checked 2026-12-06: stacks don't lose (2: +2.7%, 3+: -0.7%, singles -6.7%) but lose together twice as often | decide: no rule, or size a stack as one bet |
 
 ## Every EV band
 

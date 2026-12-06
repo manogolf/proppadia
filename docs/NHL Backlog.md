@@ -3587,7 +3587,7 @@ reviews. we'll check weekly and document decisions", with tests, shadows and bac
   as a skip (four -12.5%, 40); F4 Points 0.5 Under EV +20+ WATCH, model side (four -23.8%, 119); F5 Points 0.5 Over EV +10..+20
   WATCH (all +9.9%, four +4.4%); F6 SOG 2.5 Under EV 0..+10 WATCH (four +5.1%, 513); F7 SOG 3.5 Over EV -10..+10 TRY on paper
   (all +12.1%, four +4.9%); F8 SOG 2.5 Over EV +20..+30 WATCH (all +18.3%, 62).
-- Decisions due now: P2.63 stacked plays (deferred past the 11-28/11-30 reviews). P2.35 Puck Line: dropped 2026-12-06.
+- Decisions due now: none. P2.35 Puck Line: dropped 2026-12-06. P2.63 stacked plays: closed 2026-12-06, no rule.
 - Operator 2026-12-06: tables by side, then EV; the week ending 2026-12-05 is the baseline and decisions start at the 12-13
   review, so every finding is PENDING and the proposals above sit in each finding's note.
 
@@ -6102,7 +6102,8 @@ changed on the site or in station searches.
 
 ### P2.63 Same-team stacked plays and opponent defence (review at month end, 2026-11-20)
 
-- Status: **DEFERRED to the 11-28/11-30 reviews; no rule or model change.** Operator
+- Status: **CLOSED 2026-12-06 — no stacking rule (operator: "no stacking rule. close this item.").** The check
+  below found stacks do not lose ROI. Was: DEFERRED to the 11-28/11-30 reviews; no rule or model change. Operator
   (2026-11-20): place every wager the filters pass through the end of the month,
   then decide what to lean into or avoid.
 - Evidence: 2026-11-19 VAN at SEA, five Seattle unders (Wood, Samoskevich,
@@ -6129,8 +6130,7 @@ changed on the site or in station searches.
     Opponent defence shows no order: Overs win against the top 8 (+6.1%) and the bottom 8 (+0.9%) and lose in between.
   - Stacks do move together: Under stacks of 2+ lost every play 22 times against 10.5 expected if the plays were
     independent (station No-Vig per play), Over stacks 21 vs 15.9. Same money on average, bigger single-game swings.
-  - Decision 2026-12-06: none yet; on the weekly review list. Lean: no stacking rule (ROI does not support one); if
-    anything, size a stack as one bet on the game.
+  - Decision 2026-12-06: no stacking rule; item closed and taken off the weekly review list.
 
 ### P2.62 Morning-to-afternoon market move vs the model's results (research, 2026-11-18)
 

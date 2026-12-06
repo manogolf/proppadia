@@ -249,13 +249,6 @@
       "kind": "trial",
       "status": "running to 2026-12-31",
       "check": "keep or stop at 12-31"
-    },
-    {
-      "backlog": "P2.63",
-      "item": "Same-team stacked plays and opponent defence",
-      "kind": "decision",
-      "status": "checked 2026-12-06: stacks don't lose (2: +2.7%, 3+: -0.7%, singles -6.7%) but lose together twice as often",
-      "check": "decide: no rule, or size a stack as one bet"
     }
   ]
 }
