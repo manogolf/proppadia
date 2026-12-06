@@ -220,9 +220,24 @@ def search_table(rows: pd.DataFrame, week: list[str]) -> pd.DataFrame:
     return pd.DataFrame(out)
 
 
-def attach_prices(rows: pd.DataFrame, prices: pd.DataFrame) -> pd.Series:
-    """Best decimal price at the operator's books on each row's selected side (NaN when unquoted)."""
-    mine = prices[prices.price_scope.eq("my_books")]
+def week_search_table(rows: pd.DataFrame, week: list[str]) -> pd.DataFrame:
+    """The searches on this week's plays only, at the best price at every book, then at the operator's four
+    (operator 2026-12-06: the weekly review shows the whole week at all books and at the four books)."""
+    w = rows[rows.slate_date.astype(str).isin(week)]
+    out = []
+    for scope, col in (("All books", "decimal_price_all"), ("Your four books", "decimal_price")):
+        if col not in w:
+            continue
+        t = search_table(w.assign(decimal_price=w[col]), week)
+        if len(t):
+            out.append(t.assign(books=scope))
+    return pd.concat(out, ignore_index=True) if out else pd.DataFrame()
+
+
+def attach_prices(rows: pd.DataFrame, prices: pd.DataFrame, scope: str = "my_books") -> pd.Series:
+    """Best decimal price on each row's selected side at the operator's books, or at every book with
+    ``scope="all_books"`` (NaN when unquoted)."""
+    mine = prices[prices.price_scope.eq(scope)]
     found = {(r.lane, int(r.game_id), int(r.player_id), float(r.line), r.quote_side): float(r.decimal_price)
              for r in mine.itertuples()}
     return pd.Series([found.get((lane, int(g), int(p), float(line), side), np.nan) for lane, g, p, line, side in
@@ -536,6 +551,19 @@ def render(as_of: str, week: list[str], records: pd.DataFrame, rows: pd.DataFram
                      f"{_pct(r.price_p)} | {100 * r.roi:+.1f}% | {_pct(r.price_beats_market)} |")
     if searches.empty:
         lines.append("| — | no priced plays | | | | | | | | | |")
+    weekly = week_search_table(rows, week)
+    lines += ["", "## Your searches this week (all books, then your four books)", "",
+              "The same searches on this week's plays only. All books = the best price quoted before the prediction at any "
+              "book; your four books = BetOnline, Novig, Kalshi or Pinnacle. Plays differ between the two because the "
+              "search's edge is measured against each scope's best price. These are the models' qualifying plays, not the "
+              "wagers you placed (those are in the station dailies).", "",
+              "| Books | Search | Plays | W-L | Win % | Model | Market | Price | ROI | Price beats market |",
+              "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
+    for r in weekly.itertuples():
+        lines.append(f"| {r.books} | {r.search} | {r.plays} | {r.wins}-{r.losses} | {_pct(r.win_rate)} | {_pct(r.model_p)} | "
+                     f"{_pct(r.market_p)} | {_pct(r.price_p)} | {100 * r.roi:+.1f}% | {_pct(r.price_beats_market)} |")
+    if weekly.empty:
+        lines.append("| — | no priced plays this week | | | | | | | | |")
     seg = segments(rows)
     lines += ["", f"## Areas for improvement (season, segments with at least {MIN_SEGMENT} picks)", "",
               "Gap = actual win rate minus the model's average confidence in its pick. Negative means overconfident.", "",
@@ -645,9 +673,12 @@ def main() -> int:
     current_starts = {lane: days[0] for lane, days in current.items() if days}
     from backend.nhl.scripts.report_nhl_sog_points_price_view import _cached_prices
     rows["decimal_price"] = np.nan
+    rows["decimal_price_all"] = np.nan
     for day in sorted(set(rows.slate_date.astype(str))):
         on_day = rows.slate_date.astype(str).eq(day)
-        rows.loc[on_day, "decimal_price"] = attach_prices(rows[on_day], _cached_prices(day, load_candidates))
+        day_prices = _cached_prices(day, load_candidates)
+        rows.loc[on_day, "decimal_price"] = attach_prices(rows[on_day], day_prices)
+        rows.loc[on_day, "decimal_price_all"] = attach_prices(rows[on_day], day_prices, "all_books")
     models = {"sog": SOG_MODEL_KEY, "points": f"NHL_POINTS_HGB_{current_points_identity()[:8]}"}
     out = OUT_ROOT / f"weekly_{args.as_of}"
     out.mkdir(parents=True, exist_ok=True)
@@ -675,6 +706,7 @@ def main() -> int:
     seg.to_csv(out / "segments.csv", index=False)
     gap_table(pd.concat([rows, shadow_rows], ignore_index=True), week).to_csv(out / "gap_bands.csv", index=False)
     search_table(rows, week).to_csv(out / "searches_vs_market.csv", index=False)
+    week_search_table(rows, week).to_csv(out / "searches_this_week.csv", index=False)
     doc = DOCS / f"weekly_model_evaluation_{args.as_of}.md"
     doc.write_text(report)
     (out / "summary.json").write_text(json.dumps({

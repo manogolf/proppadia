@@ -113,6 +113,21 @@ The operator's 8rain searches applied to the current models' picks on two-sided 
 | SOG Over 1.5 | 114 | 6.0 | 26-10 | 70-44 | 61.4% | 64.6% | 55.5% | 56.0% | +9.3% | 46.5% |
 | SOG Under 1.5 | 25 | 1.3 | 5-4 | 16-9 | 64.0% | 65.8% | 51.0% | 52.7% | +21.9% | 12.0% |
 
+## Your searches this week (all books, then your four books)
+
+The same searches on this week's plays only. All books = the best price quoted before the prediction at any book; your four books = BetOnline, Novig, Kalshi or Pinnacle. Plays differ between the two because the search's edge is measured against each scope's best price. These are the models' qualifying plays, not the wagers you placed (those are in the station dailies).
+
+| Books | Search | Plays | W-L | Win % | Model | Market | Price | ROI | Price beats market |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| All books | Points Under 0.5 | 144 | 86-58 | 59.7% | 66.2% | 58.4% | 59.7% | +0.7% | 11.8% |
+| All books | Points Over 0.5 | 12 | 9-3 | 75.0% | 63.1% | 55.2% | 55.6% | +33.9% | 33.3% |
+| All books | SOG Over 1.5 | 43 | 31-12 | 72.1% | 65.0% | 56.2% | 56.7% | +26.8% | 51.2% |
+| All books | SOG Under 1.5 | 22 | 15-7 | 68.2% | 66.4% | 52.5% | 53.2% | +29.2% | 36.4% |
+| Your four books | Points Under 0.5 | 102 | 58-44 | 56.9% | 65.1% | 57.2% | 58.7% | -2.3% | 2.0% |
+| Your four books | Points Over 0.5 | 12 | 9-3 | 75.0% | 63.1% | 55.2% | 55.9% | +32.9% | 16.7% |
+| Your four books | SOG Over 1.5 | 36 | 26-10 | 72.2% | 64.8% | 55.9% | 56.3% | +27.8% | 58.3% |
+| Your four books | SOG Under 1.5 | 9 | 5-4 | 55.6% | 65.8% | 50.6% | 51.9% | +9.1% | 22.2% |
+
 ## Areas for improvement (season, segments with at least 40 picks)
 
 Gap = actual win rate minus the model's average confidence in its pick. Negative means overconfident.
@@ -145,7 +160,7 @@ Two-sided lines only (at least 40 picks):
 
 ## Improvement log
 
-New this week: IMP-056, IMP-057, IMP-058, IMP-059, IMP-060. Still flagged: IMP-047, IMP-048, IMP-041, IMP-052, IMP-053, IMP-054, IMP-055. Open or in test: 22. Full log: `docs/nhl/model_improvement_log.md`.
+New this week: none. Still flagged: IMP-047, IMP-048, IMP-056, IMP-041, IMP-057, IMP-052, IMP-053, IMP-054, IMP-058, IMP-059, IMP-060, IMP-055. Open or in test: 22. Full log: `docs/nhl/model_improvement_log.md`.
 
 ## Data health
 

@@ -169,6 +169,21 @@ class QualityTests(unittest.TestCase):
                                "quote_side": ["OVER", "OVER", "UNDER"], "price_scope": ["all_books", "my_books", "my_books"],
                                "decimal_price": [1.9, 1.8, 2.1]})
         self.assertEqual(ev.attach_prices(rows, prices).tolist(), [1.8])
+        self.assertEqual(ev.attach_prices(rows, prices, "all_books").tolist(), [1.9])
+
+    def test_week_searches_show_all_books_then_the_four_books(self):
+        rows = pd.DataFrame({
+            "lane": ["sog", "sog"], "line": [1.5, 1.5], "selected_side": ["OVER", "OVER"],
+            "slate_date": ["2026-11-15", "2026-11-16"], "p_pick": [0.70, 0.70], "market_p_pick": [0.60, 0.60],
+            # this week's play qualifies at the all-books price (edge 0.70-0.588) but not at the four books' (0.70-0.667)
+            "decimal_price_all": [1.70, 1.70], "decimal_price": [1.70, 1.50], "win": [1, 0]})
+        table = ev.week_search_table(rows, ["2026-11-16"])
+        self.assertEqual(table.books.tolist(), ["All books"])
+        self.assertEqual((table.plays[0], table.losses[0]), (1, 1))
+        text = ev.render("2026-11-16", ["2026-11-16"], ev.model_records({"2026-11-16": summary(V3, V3)}),
+                         rows.assign(grading_state="WIN", p_over=0.6, y_over=1, band="x", two_sided=True), None)
+        self.assertIn("## Your searches this week (all books, then your four books)", text)
+        self.assertIn("| All books | SOG Over 1.5 | 1 | 0-1 |", text)
 
     def test_keys_without_a_market_price_still_mark_two_sided(self):
         keys = [[1, 1, 1.5], [1, 2, 1.5, None]]
