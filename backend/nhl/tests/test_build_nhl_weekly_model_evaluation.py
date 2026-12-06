@@ -171,6 +171,30 @@ class QualityTests(unittest.TestCase):
         self.assertEqual(ev.attach_prices(rows, prices).tolist(), [1.8])
         self.assertEqual(ev.attach_prices(rows, prices, "all_books").tolist(), [1.9])
 
+    def test_ev_grid_covers_both_sides_in_ten_point_bands(self):
+        rows = pd.DataFrame({"lane": ["sog"], "line": [1.5], "selected_side": ["OVER"], "p_over": [0.60], "win": [1]})
+        both = ev.both_sides(rows)
+        self.assertEqual(both.selected_side.tolist(), ["OVER", "UNDER"])
+        self.assertEqual(both.win.tolist(), [1, 0])
+        both["price"] = [2.0, 3.0]          # Over EV 0.6x2-1 = +20%, Under EV 0.4x3-1 = +20%
+        g = ev.ev_grid(both, "price").set_index("side")
+        self.assertEqual(g.loc["OVER"].ev_band, "20..30")
+        self.assertAlmostEqual(g.loc["OVER"].roi, 1.0)
+        self.assertAlmostEqual(g.loc["UNDER"].roi, -1.0)
+
+    def test_placed_wagers_read_the_week_from_station_dailies(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory(dir="tmp") as d:
+            pd.DataFrame({"Wager ID": [1, 1, 2, 3], "League": ["NHL"] * 4,
+                          "Event Date": ["2026-11-16 19:00", "2026-11-16 19:00", "2026-11-16 19:00", "2026-11-10 19:00"],
+                          "Bet": ["Over A B Shots On Goal 1.5"] * 2 + ["Under C D Points 0.5", "Over E F Points 0.5"],
+                          "Grade": ["L", "W", "L", "W"], "No-Vig": [-150, -150, -120, -150], "Odds": [-110, -110, 100, -110],
+                          "Amount": [10, 10, 10, 10], "Net P/L": [-10, 9.09, -10, 9.09]}).to_csv(Path(d) / "8rainstation_daily_x.csv", index=False)
+            p = ev.placed_wagers(["2026-11-16"], Path(d))
+        self.assertEqual(sorted(zip(p.lane, p.selected_side, p.win)), [("points", "UNDER", 0), ("sog", "OVER", 1)])
+        self.assertAlmostEqual(float(p[p.lane.eq("sog")].p_side.iloc[0]), 0.6)
+
     def test_week_searches_show_all_books_then_the_four_books(self):
         rows = pd.DataFrame({
             "lane": ["sog", "sog"], "line": [1.5, 1.5], "selected_side": ["OVER", "OVER"],
@@ -184,6 +208,7 @@ class QualityTests(unittest.TestCase):
                          rows.assign(grading_state="WIN", p_over=0.6, y_over=1, band="x", two_sided=True), None)
         self.assertIn("## Your searches this week (all books, then your four books)", text)
         self.assertIn("| All books | SOG Over 1.5 | 1 | 0-1 |", text)
+        self.assertIn("## Week from zero: every prediction by EV band", text)
 
     def test_keys_without_a_market_price_still_mark_two_sided(self):
         keys = [[1, 1, 1.5], [1, 2, 1.5, None]]

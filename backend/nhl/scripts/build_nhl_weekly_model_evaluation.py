@@ -234,6 +234,82 @@ def week_search_table(rows: pd.DataFrame, week: list[str]) -> pd.DataFrame:
     return pd.concat(out, ignore_index=True) if out else pd.DataFrame()
 
 
+# Week from zero (operator 2026-12-06): every priced prediction, both sides, by 10-point EV band, all books and the
+# four; then the current practice (searches, placed wagers) in the same bands. EV = model probability x decimal price - 1.
+EV_EDGES = [-np.inf, -0.40, -0.30, -0.20, -0.10, 0.0, 0.10, 0.20, 0.30, 0.40, 0.50, 0.60, np.inf]
+EV_LABELS = ["<-40", "-40..-30", "-30..-20", "-20..-10", "-10..0", "0..10", "10..20", "20..30", "30..40", "40..50",
+             "50..60", "60+"]
+DAILY_WAGERS = ROOT / "artifacts/analysis/nhl/8rain_bets/daily"
+
+
+def both_sides(rows: pd.DataFrame) -> pd.DataFrame:
+    """Each prediction on both sides: the pick as graded, and the other side with 1 - p and the result flipped."""
+    other = rows.assign(selected_side=np.where(rows.selected_side.eq("OVER"), "UNDER", "OVER"), win=1 - rows.win)
+    out = pd.concat([rows.assign(model_pick=True), other.assign(model_pick=False)], ignore_index=True)
+    out["p_side"] = np.where(out.selected_side.eq("OVER"), out.p_over, 1 - out.p_over)
+    return out
+
+
+def ev_grid(rows: pd.DataFrame, price_col: str) -> pd.DataFrame:
+    """ROI and plays by lane, line, side and EV band at the price in ``price_col`` (unpriced rows dropped)."""
+    r = rows[rows[price_col].gt(1)].copy()
+    if r.empty:
+        return pd.DataFrame()
+    r["ev"] = (r.p_side * r[price_col] - 1).round(6)   # 0.6 x 2.0 - 1 lands in the 20..30 band, not 10..20
+    r["profit"] = np.where(r.win.eq(1), r[price_col] - 1, -1.0)
+    r["ev_band"] = pd.cut(r.ev, EV_EDGES, labels=EV_LABELS, right=False)
+    g = r.groupby(["lane", "line", "selected_side", "ev_band"], observed=True).profit.agg(["mean", "size"]).reset_index()
+    return g.rename(columns={"mean": "roi", "size": "plays", "selected_side": "side"})
+
+
+def placed_wagers(week: list[str], root: Path = DAILY_WAGERS) -> pd.DataFrame:
+    """The operator's placed SOG and Points wagers for the week from the saved station dailies (latest export of each
+    wager), in the grid's shape: EV at the price taken with the station's No-Vig (our model's fair) as the probability."""
+    files = sorted(root.glob("8rainstation_daily_*.csv")) if root.is_dir() else []
+    if not files:
+        return pd.DataFrame()
+    d = pd.concat([pd.read_csv(f) for f in files], ignore_index=True)
+    d = d[d.League.eq("NHL")].drop_duplicates("Wager ID", keep="last")
+    d = d[pd.to_datetime(d["Event Date"]).dt.date.astype(str).isin(week) & d.Grade.isin(["W", "L"])]
+    bet = d.Bet.astype(str)
+    d = d.assign(lane=np.select([bet.str.contains("Shots On Goal"), bet.str.contains("Points")], ["sog", "points"], ""),
+                 selected_side=bet.str.split().str[0].str.upper(), line=pd.to_numeric(bet.str.split().str[-1], errors="coerce"))
+    d = d[d.lane.ne("") & d.selected_side.isin(["OVER", "UNDER"])]
+    dec = lambda a: np.where(a < 0, 1 + 100 / -a, 1 + a / 100)
+    return pd.DataFrame({"lane": d.lane, "line": d.line, "selected_side": d.selected_side, "slate_date": week[0],
+                         "p_side": 1 / dec(d["No-Vig"].astype(float)), "decimal_price": dec(d.Odds.astype(float)),
+                         "win": d.Grade.eq("W").astype(int), "amount": d.Amount.astype(float),
+                         "net": d["Net P/L"].astype(float)}).reset_index(drop=True)
+
+
+def search_rows(rows: pd.DataFrame) -> pd.DataFrame:
+    """The rows each search would play at the four books' price (same rule as ``search_table``), tagged by search."""
+    r = rows[rows.decimal_price.gt(1)].copy()
+    r["edge"] = r.p_pick - 1 / r.decimal_price
+    out = []
+    for name, lane, line, side, lo, hi, plo, phi in SEARCHES:
+        g = r[r.lane.eq(lane) & r.line.astype(float).eq(line) & r.selected_side.eq(side)
+              & r.edge.between(lo, hi) & r.p_pick.between(plo, phi)]
+        out.append(g.assign(p_side=g.p_pick))
+    return pd.concat(out, ignore_index=True) if out else pd.DataFrame()
+
+
+def grid_lines(grids: list[tuple[str, pd.DataFrame]]) -> list[str]:
+    """Markdown rows: one per source x lane x line x side, a cell per EV band as ROI (plays)."""
+    lines = ["| Source | Lane | Line | Side | " + " | ".join(EV_LABELS) + " | All |",
+             "|---|---|---:|---|" + "---:|" * (len(EV_LABELS) + 1)]
+    for source, g in grids:
+        if g.empty:
+            continue
+        for (lane, line, side), k in g.groupby(["lane", "line", "side"], sort=True):
+            cells = {str(b): f"{100 * x:+.0f}% ({n})" for b, x, n in zip(k.ev_band, k.roi, k.plays)}
+            n = int(k.plays.sum())
+            total = f"{100 * (k.roi * k.plays).sum() / n:+.1f}% ({n})"
+            lines.append(f"| {source} | {lane} | {line} | {side} | " + " | ".join(cells.get(b, "") for b in EV_LABELS)
+                         + f" | {total} |")
+    return lines
+
+
 def attach_prices(rows: pd.DataFrame, prices: pd.DataFrame, scope: str = "my_books") -> pd.Series:
     """Best decimal price on each row's selected side at the operator's books, or at every book with
     ``scope="all_books"`` (NaN when unquoted)."""
@@ -467,7 +543,8 @@ def _wl(frame: pd.DataFrame) -> str:
 
 def render(as_of: str, week: list[str], records: pd.DataFrame, rows: pd.DataFrame, pulse: str | None,
            log_note: str = "", schedule_note: str = "", shadow_rows: pd.DataFrame | None = None,
-           current_starts: dict[str, str] | None = None) -> str:
+           current_starts: dict[str, str] | None = None, ev_rows: pd.DataFrame | None = None,
+           placed: pd.DataFrame | None = None) -> str:
     wk = rows[rows.slate_date.isin(week)]
     starts = current_starts or {"sog": SOG_START, "points": POINTS_START}
     lines = [f"# NHL weekly model evaluation — week ending {as_of}", "",
@@ -564,6 +641,25 @@ def render(as_of: str, week: list[str], records: pd.DataFrame, rows: pd.DataFram
                      f"{_pct(r.market_p)} | {_pct(r.price_p)} | {100 * r.roi:+.1f}% | {_pct(r.price_beats_market)} |")
     if weekly.empty:
         lines.append("| — | no priced plays this week | | | | | | | | |")
+    lines += ["", "## Week from zero: every prediction by EV band", "",
+              "Every priced prediction of the current models this week, both sides (the model's pick and the other side), "
+              "no search settings, at the best price quoted before the prediction: all books, then your four books. "
+              "EV = model probability x decimal price - 1, in 10-point bands. Cell = ROI per unit staked (plays). Below it, "
+              "the current practice in the same bands: your searches' plays (four books) and your placed SOG and Points "
+              "wagers (station dailies, EV from the station's No-Vig at the price taken).", ""]
+    ev_rows = ev_rows if ev_rows is not None else pd.DataFrame()
+    grids = []
+    if not ev_rows.empty:
+        grids += [("All books", ev_grid(ev_rows, "decimal_price_all")), ("Your four books", ev_grid(ev_rows, "decimal_price"))]
+    lines += grid_lines(grids) if grids else ["No priced predictions this week."]
+    practice = []
+    srows = search_rows(wk) if "decimal_price" in wk and len(wk) else pd.DataFrame()
+    if not srows.empty:
+        practice.append(("Searches (four books)", ev_grid(srows, "decimal_price")))
+    if placed is not None and not placed.empty:
+        practice.append(("Placed wagers", ev_grid(placed, "decimal_price")))
+    lines += ["", "Current practice in the same bands:", ""]
+    lines += grid_lines(practice) if practice else ["No search plays or placed wagers this week."]
     seg = segments(rows)
     lines += ["", f"## Areas for improvement (season, segments with at least {MIN_SEGMENT} picks)", "",
               "Gap = actual win rate minus the model's average confidence in its pick. Negative means overconfident.", "",
@@ -674,11 +770,17 @@ def main() -> int:
     from backend.nhl.scripts.report_nhl_sog_points_price_view import _cached_prices
     rows["decimal_price"] = np.nan
     rows["decimal_price_all"] = np.nan
+    ev_parts = []
     for day in sorted(set(rows.slate_date.astype(str))):
         on_day = rows.slate_date.astype(str).eq(day)
         day_prices = _cached_prices(day, load_candidates)
         rows.loc[on_day, "decimal_price"] = attach_prices(rows[on_day], day_prices)
         rows.loc[on_day, "decimal_price_all"] = attach_prices(rows[on_day], day_prices, "all_books")
+        if day in week:
+            both = both_sides(rows[on_day])
+            both["decimal_price"] = attach_prices(both, day_prices).to_numpy()
+            both["decimal_price_all"] = attach_prices(both, day_prices, "all_books").to_numpy()
+            ev_parts.append(both)
     models = {"sog": SOG_MODEL_KEY, "points": f"NHL_POINTS_HGB_{current_points_identity()[:8]}"}
     out = OUT_ROOT / f"weekly_{args.as_of}"
     out.mkdir(parents=True, exist_ok=True)
@@ -701,8 +803,10 @@ def main() -> int:
     pulse_line = latest_pulse(args.as_of)
     if pulse_failure:
         pulse_line = f"{pulse_failure}; {pulse_line or 'no earlier revision'}"
+    ev_rows = pd.concat(ev_parts, ignore_index=True) if ev_parts else pd.DataFrame()
+    placed = placed_wagers(week)
     report = render(args.as_of, week, records, rows, pulse_line, log_note, schedule_note,
-                    shadow_rows=shadow_rows, current_starts=current_starts)
+                    shadow_rows=shadow_rows, current_starts=current_starts, ev_rows=ev_rows, placed=placed)
     seg.to_csv(out / "segments.csv", index=False)
     gap_table(pd.concat([rows, shadow_rows], ignore_index=True), week).to_csv(out / "gap_bands.csv", index=False)
     search_table(rows, week).to_csv(out / "searches_vs_market.csv", index=False)
