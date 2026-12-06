@@ -370,6 +370,66 @@ def sog_v2_rescored(before: str, path: Path = SOG_V2_RESCORE) -> pd.DataFrame:
     return pd.concat(out, ignore_index=True)
 
 
+# Saves (operator 2026-12-06 "set up similar weekly review charts for points and saves"): the current production
+# Saves model (shots x save rate, from the 2026-11-02 slate) on both sides of every ladder line, priced like SOG and
+# Points (each book's latest quote before the prediction). Goalie lines differ by goalie, so the views pool them
+# (line 0 in the grid = all lines); unsettled predictions (goalie did not start) are void.
+SAVES_START = "2026-11-02"
+SAVES_ALL_LINES = 0.0
+
+
+def saves_ev_rows(day: str, load_candidates) -> pd.DataFrame:
+    """Both sides of the day's settled production Saves predictions with the best price before the prediction at
+    the four books and at all books, and how many books priced both sides of the line."""
+    from backend.nhl.scripts.report_nhl_sog_points_price_view import MY_BOOKS
+    snapshots = len(list((OPERATIONAL / "odds_observations" / "season=2026" / f"slate_date={day}").glob("observation=*")))
+    path = CACHE / "saves_ev" / f"{day}_{snapshots}_v1.csv"
+    if path.is_file():
+        return pd.read_csv(path)
+    ce = two_sided_lines.candidate_export
+    rows = [r for r in load_candidates() if r["slate_date"] == day and r["market_key"] == "goalie_saves"
+            and r["model_role"] == "PRODUCTION"]
+    rows, _ = ce.scope_regular_season_pregame(rows)
+    rows = ce.deduplicate_candidates(rows)
+    quotes, _ = ce.load_retained_quotes(OPERATIONAL, rows, price_both_sides=True) if rows else ([], None)
+    preds = pd.DataFrame([dict(game_id=int(float(r["game_id"])), player_id=int(float(r["goalie_id"])),
+                               line=float(r["market_line"]), p_over=float(r["probability_over"]),
+                               outcome=r["outcome_side"]) for r in rows if r.get("outcome_status") == "SETTLED"])
+    cols = ["lane", "slate_date", "game_id", "player_id", "line", "selected_side", "p_side", "win", "decimal_price",
+            "decimal_price_all", "market_books"]
+    if preds.empty:
+        out = pd.DataFrame(columns=cols)
+    else:
+        q = pd.DataFrame(ce.deduplicate_quotes(quotes)) if quotes else pd.DataFrame(
+            columns=["game_id", "goalie_id", "market_line", "quote_side", "sportsbook_key", "decimal_price", "implied_probability"])
+        q = q.assign(game_id=pd.to_numeric(q.game_id, errors="coerce"), player_id=pd.to_numeric(q.goalie_id, errors="coerce"),
+                     line=pd.to_numeric(q.market_line, errors="coerce"),
+                     decimal_price=pd.to_numeric(q.decimal_price, errors="coerce"),
+                     implied=pd.to_numeric(q.implied_probability, errors="coerce")).dropna(subset=["game_id", "player_id", "line"])
+        key = ["game_id", "player_id", "line"]
+        pair = q.pivot_table(index=key + ["sportsbook_key"], columns="quote_side", values="implied", aggfunc="mean")
+        pair = pair.reindex(columns=["OVER", "UNDER"])
+        ok = pair.OVER.notna() & pair.UNDER.notna() & (pair.OVER + pair.UNDER).le(two_sided_lines.HOLD_CAP)
+        books = pair[ok].reset_index().groupby(key).size().rename("market_books")
+        priced = q[q.decimal_price.gt(1)]
+        best = lambda frame: frame.groupby(key + ["quote_side"]).decimal_price.max()
+        all_best, my_best = best(priced), best(priced[priced.sportsbook_key.isin(MY_BOOKS)])
+        parts = []
+        for side in ("OVER", "UNDER"):
+            r = preds.assign(selected_side=side, p_side=preds.p_over if side == "OVER" else 1 - preds.p_over,
+                             win=(preds.outcome == side).astype(int))
+            idx = pd.MultiIndex.from_frame(r[key].assign(quote_side=side))
+            r["decimal_price"] = my_best.reindex(idx).to_numpy()
+            r["decimal_price_all"] = all_best.reindex(idx).to_numpy()
+            parts.append(r)
+        out = pd.concat(parts, ignore_index=True)
+        out = out.merge(books.reset_index(), on=key, how="left").fillna({"market_books": 0})
+        out = out.assign(lane="saves", slate_date=day)[cols]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    out.to_csv(path, index=False)
+    return out
+
+
 MARKET_SPLIT = (("Market lines (2+ books price both sides)", 2), ("Thin lines (fewer than 2 books)", 0))
 
 
@@ -412,7 +472,8 @@ def band_side_tables(part: pd.DataFrame, periods: tuple) -> list[str]:
     cols = [f"{short} {name}" for short, _ in scopes for name, _ in periods]
     lines = ["## Every EV band", ""]
     for (lane, line), g in part.groupby(["lane", "line"], sort=True):
-        lines += [f"### {lane} {line}", "", "| Side | EV | " + " | ".join(cols) + " |", "|---|---|" + "---:|" * len(cols)]
+        title = f"{lane} (all lines)" if lane == "saves" else f"{lane} {line}"
+        lines += [f"### {title}", "", "| Side | EV | " + " | ".join(cols) + " |", "|---|---|" + "---:|" * len(cols)]
         for side in ("OVER", "UNDER"):          # by side, then EV (operator 2026-12-06)
             for band in EV_LABELS:
                 b = g[g.ev_band.astype(str).eq(band) & g.side.eq(side)]
@@ -481,7 +542,7 @@ def _intro(rescored_note: bool) -> str:
             "All = best price at all books, Four = best price at your four books. Cell = ROI % per unit staked (plays); "
             "– = no plays. Thin lines (fewer than 2 books, mostly alternate lines) are kept in `ev_band_weeks.csv`."
             + (" * includes SOG V2's rescored predictions (same fit, before its first published slate on 2026-11-15)."
-               if rescored_note else "") + " Points start with the current model (2026-11-17).")
+               if rescored_note else "") + " Points start with the current model (2026-11-17); Saves with theirs (2026-11-02), all goalie lines pooled.")
 
 
 def render_weeks(grid: pd.DataFrame, as_of: str, rescored_weeks: set[str], register: dict | None = None) -> str:
@@ -1035,11 +1096,13 @@ def main() -> int:
         rescored.loc[on_day, "decimal_price_all"] = attach_prices(rescored[on_day], day_prices, "all_books").to_numpy()
         rescored.loc[on_day, "market_books"] = market_books(rescored[on_day],
                                                             _cached_market_books(day, load_candidates).get("sog")).to_numpy()
-    weeks = weekly_grid(pd.concat([rescored, all_ev], ignore_index=True), args.as_of)
+    saves = [r for day in _days(SAVES_START, args.as_of) if len(r := saves_ev_rows(day, load_candidates))]
+    saves = pd.concat(saves, ignore_index=True) if saves else pd.DataFrame(columns=["lane", "line"])
+    weeks = weekly_grid(pd.concat([rescored, all_ev, saves.assign(line=SAVES_ALL_LINES)], ignore_index=True), args.as_of)
     weeks.to_csv(out / "ev_band_weeks.csv", index=False)
     keep = ["lane", "slate_date", "game_id", "player_id", "line", "selected_side", "p_side", "win", "decimal_price",
             "decimal_price_all", "market_books"]
-    pd.concat([rescored, all_ev], ignore_index=True).reindex(columns=keep).to_csv(out / "ev_rows.csv", index=False)
+    pd.concat([rescored, all_ev, saves], ignore_index=True).reindex(columns=keep).to_csv(out / "ev_rows.csv", index=False)
     rescored_weeks = {week_ending(d, args.as_of) for d in set(rescored.slate_date)} if len(rescored) else set()
     register = load_register()
     WEEKS_DOC.write_text(render_weeks(weeks, args.as_of, rescored_weeks, register))

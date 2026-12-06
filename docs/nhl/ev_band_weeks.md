@@ -2,7 +2,7 @@
 
 Current week = 11-29 to 12-05; last week = 11-22 to 11-28; past 4 weeks = 11-08 to 12-05* (review weeks run Sunday to Saturday, reviewed Sunday).
 
-Every priced prediction of the current production models on market lines (2+ books price both sides before the prediction), both sides, no search settings, at the best price quoted before the prediction. EV = model probability x decimal price - 1, 10-point bands, negative bands included; Over and Under under each band; All = best price at all books, Four = best price at your four books. Cell = ROI % per unit staked (plays); – = no plays. Thin lines (fewer than 2 books, mostly alternate lines) are kept in `ev_band_weeks.csv`. * includes SOG V2's rescored predictions (same fit, before its first published slate on 2026-11-15). Points start with the current model (2026-11-17). Rebuilt by the weekly evaluation; the monthly view (`ev_band_month.md`) every fourth Sunday.
+Every priced prediction of the current production models on market lines (2+ books price both sides before the prediction), both sides, no search settings, at the best price quoted before the prediction. EV = model probability x decimal price - 1, 10-point bands, negative bands included; Over and Under under each band; All = best price at all books, Four = best price at your four books. Cell = ROI % per unit staked (plays); – = no plays. Thin lines (fewer than 2 books, mostly alternate lines) are kept in `ev_band_weeks.csv`. * includes SOG V2's rescored predictions (same fit, before its first published slate on 2026-11-15). Points start with the current model (2026-11-17); Saves with theirs (2026-11-02), all goalie lines pooled. Rebuilt by the weekly evaluation; the monthly view (`ev_band_month.md`) every fourth Sunday.
 
 ## Findings to review
 
@@ -115,6 +115,30 @@ Decision: KEEP, TRY, WATCH or REJECT; PENDING until you decide. Change it in `ba
 | Under | −10 to 0 | +0.7 (102) | +2.1 (60) | +0.2 (226) | 0.0 (107) | +1.7 (63) | -0.2 (234) |
 | Under | 0 to +10 | +2.1 (132) | -0.7 (150) | -0.6 (392) | +1.7 (124) | -0.9 (147) | -0.8 (381) |
 | Under | +10 to +20 | +37.0 (1) | +25.0 (1) | +28.4 (4) | +37.0 (1) | +25.0 (1) | +28.4 (4) |
+
+### saves (all lines)
+
+| Side | EV | All last week | All current week | All past 4 weeks | Four last week | Four current week | Four past 4 weeks |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Over | below −40 | – | – | – | – | – | -100.0 (1) |
+| Over | −40 to −30 | +44.7 (3) | +87.0 (1) | +6.2 (12) | +117.0 (2) | – | +5.3 (12) |
+| Over | −30 to −20 | -14.9 (9) | -20.6 (18) | -22.3 (64) | +13.5 (11) | -31.9 (18) | -26.1 (70) |
+| Over | −20 to −10 | -5.2 (63) | -36.0 (23) | -7.4 (155) | -9.6 (52) | -34.3 (25) | -5.6 (133) |
+| Over | −10 to 0 | +3.3 (30) | +28.7 (32) | +10.8 (106) | -8.7 (21) | +22.1 (32) | +3.6 (84) |
+| Over | 0 to +10 | -31.3 (6) | -83.3 (11) | -52.7 (30) | -56.6 (5) | -77.5 (8) | -71.8 (21) |
+| Over | +10 to +20 | – | – | -100.0 (4) | – | – | -100.0 (3) |
+| Over | +20 to +30 | – | – | +135.7 (3) | – | – | +98.5 (2) |
+| Over | +30 to +40 | – | – | -100.0 (1) | – | – | – |
+| Under | below −40 | – | – | – | – | – | +3.1 (1) |
+| Under | −40 to −30 | – | – | -100.0 (1) | – | – | -65.6 (3) |
+| Under | −30 to −20 | – | – | – | +31.5 (1) | +47.2 (1) | +21.2 (4) |
+| Under | −20 to −10 | – | +108.0 (1) | +66.0 (7) | +50.3 (3) | +108.0 (1) | +22.8 (13) |
+| Under | −10 to 0 | +3.8 (20) | +44.9 (15) | +22.5 (56) | -9.0 (24) | +29.6 (19) | +18.1 (61) |
+| Under | 0 to +10 | +4.9 (44) | -20.8 (34) | -3.0 (139) | +3.6 (33) | -22.1 (32) | -6.3 (120) |
+| Under | +10 to +20 | -13.6 (39) | +33.3 (27) | +1.1 (134) | -7.2 (23) | +30.6 (26) | +11.8 (97) |
+| Under | +20 to +30 | -18.3 (7) | -1.2 (8) | +5.1 (35) | -51.0 (4) | +52.6 (4) | -2.3 (16) |
+| Under | +30 to +40 | – | – | +91.0 (2) | – | – | +87.7 (1) |
+| Under | +40 to +50 | +186.0 (1) | – | +186.0 (1) | – | – | – |
 
 ### sog 1.5
 

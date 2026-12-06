@@ -243,6 +243,36 @@ class QualityTests(unittest.TestCase):
         self.assertNotIn("P2.98", month)
         self.assertTrue(ev.load_register()["findings"])     # the committed register parses
 
+    def test_saves_rows_price_both_sides_and_count_two_sided_books(self):
+        import tempfile
+        from pathlib import Path
+        from unittest import mock
+        cand = [{"slate_date": "2026-12-04", "market_key": "goalie_saves", "model_role": "PRODUCTION", "game_id": "1",
+                 "goalie_id": "9", "market_line": "24.5", "probability_over": 0.6, "outcome_side": "OVER",
+                 "outcome_status": "SETTLED"},
+                {"slate_date": "2026-12-04", "market_key": "goalie_saves", "model_role": "PRODUCTION", "game_id": "1",
+                 "goalie_id": "8", "market_line": "24.5", "probability_over": 0.5, "outcome_side": "",
+                 "outcome_status": "VOID"}]
+        q = lambda book, side, dec: {"game_id": "1", "goalie_id": "9", "market_line": "24.5", "quote_side": side,
+                                     "sportsbook_key": book, "decimal_price": dec, "implied_probability": 1 / dec}
+        quotes = [q("fanduel", "OVER", 1.9), q("fanduel", "UNDER", 1.9), q("novig", "OVER", 2.0),
+                  q("novig", "UNDER", 1.95), q("draftkings", "OVER", 2.1)]
+        ce = ev.two_sided_lines.candidate_export
+        with tempfile.TemporaryDirectory(dir="tmp") as d, \
+                mock.patch.object(ev, "CACHE", Path(d)), mock.patch.object(ev, "OPERATIONAL", Path(d)), \
+                mock.patch.object(ce, "scope_regular_season_pregame", lambda rows: (rows, None)), \
+                mock.patch.object(ce, "deduplicate_candidates", lambda rows: rows), \
+                mock.patch.object(ce, "deduplicate_quotes", lambda rows: rows), \
+                mock.patch.object(ce, "load_retained_quotes", lambda root, rows, price_both_sides: (quotes, None)):
+            r = ev.saves_ev_rows("2026-12-04", lambda: cand)
+        self.assertEqual(len(r), 2)                                   # the void goalie is left out; two sides
+        over = r[r.selected_side.eq("OVER")].iloc[0]
+        under = r[r.selected_side.eq("UNDER")].iloc[0]
+        self.assertEqual((int(over.win), int(under.win)), (1, 0))
+        self.assertAlmostEqual(float(under.p_side), 0.4)
+        self.assertEqual((float(over.decimal_price), float(over.decimal_price_all)), (2.0, 2.1))   # novig vs draftkings
+        self.assertEqual(int(over.market_books), 2)                   # fanduel and novig price both sides
+
     def test_grid_splits_market_lines_from_thin_lines(self):
         rows = pd.DataFrame({"game_id": [1, 1], "player_id": [2, 3], "line": [1.5, 1.5]})
         books = ev.market_books(rows, [[1, 2, 1.5, 3]])
