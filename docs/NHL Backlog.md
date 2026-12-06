@@ -3582,12 +3582,14 @@ reviews. we'll check weekly and document decisions", with tests, shadows and bac
   evaluation fills their numbers (market lines, best price before the prediction) in `docs/nhl/ev_band_weeks.md` (last week,
   current week, past 4 weeks) and, every fourth Sunday, `docs/nhl/ev_band_month.md` (month, season). Items list tests, shadows,
   trials and decisions due by backlog id; their detail stays in those items.
-- First decisions are PROPOSED (2026-12-06), awaiting the operator: F1 SOG 1.5 Under EV +10..+30 KEEP (four books +16.3% month,
+- Proposals 2026-12-06 (not decisions): F1 SOG 1.5 Under EV +10..+30 KEEP (four books +16.3% month,
   +14.9% season); F2 SOG 1.5 EV -10..0 (the 12-01 finding) REJECT (four -3.5% season, all -0.3%); F3 SOG 1.5 Over EV +20..+30 TRY
   as a skip (four -12.5%, 40); F4 Points 0.5 Under EV +20+ WATCH, model side (four -23.8%, 119); F5 Points 0.5 Over EV +10..+20
   WATCH (all +9.9%, four +4.4%); F6 SOG 2.5 Under EV 0..+10 WATCH (four +5.1%, 513); F7 SOG 3.5 Over EV -10..+10 TRY on paper
   (all +12.1%, four +4.9%); F8 SOG 2.5 Over EV +20..+30 WATCH (all +18.3%, 62).
-- Decisions due now: P2.35 Puck Line keep or drop (early December), P2.63 stacked plays (deferred past the 11-28/11-30 reviews).
+- Decisions due now: P2.63 stacked plays (deferred past the 11-28/11-30 reviews). P2.35 Puck Line: dropped 2026-12-06.
+- Operator 2026-12-06: tables by side, then EV; the week ending 2026-12-05 is the baseline and decisions start at the 12-13
+  review, so every finding is PENDING and the proposals above sit in each finding's note.
 
 ### P2.118 Station Points Unders by game total (research only, 2026-12-04)
 
@@ -9443,8 +9445,9 @@ changed on the site or in station searches.
 
 ### P2.35 Puck Line lane: frozen; keep-or-drop decision in early December
 
-- Status: **FROZEN 2026-10-26 (operator decision); decide by the weekly
-  evaluation of 2026-12-06.** No further model development. Both models keep
+- Status: **DROP DECIDED 2026-12-06 (operator: "drop puck line"); stopping the daily scoring and grading is not yet
+  implemented.** Keep all history. Was: FROZEN 2026-10-26 (operator decision); decide by the weekly
+  evaluation of 2026-12-06. No further model development. Both models keep
   scoring and grading automatically: reference
   `NHL_STANDARD_PUCK_LINE_SIMPLE_BASELINE_V1` and challenger
   `NHL_PUCK_LINE_SHOT_PRIOR_CHALLENGER_V2`. Puck Line prices arrive in the same

@@ -207,12 +207,12 @@ class QualityTests(unittest.TestCase):
         g = ev.weekly_grid(rows, "2026-12-05")
         self.assertEqual(sorted(g[g.books.eq("All books")].week), ["2026-11-28", "2026-12-05"])
         text = ev.render_weeks(g, "2026-12-05", {"2026-11-28"})
-        self.assertIn("| EV | Side | All last week | All current week | All past 4 weeks | Four last week |", text)
-        self.assertIn("| +20 to +30 | Over | +100.0 (1) | -100.0 (1) | 0.0 (2) | +100.0 (1) | -100.0 (1) | 0.0 (2) |", text)
+        self.assertIn("| Side | EV | All last week | All current week | All past 4 weeks | Four last week |", text)
+        self.assertIn("| Over | +20 to +30 | +100.0 (1) | -100.0 (1) | 0.0 (2) | +100.0 (1) | -100.0 (1) | 0.0 (2) |", text)
         self.assertIn("* includes SOG V2's rescored predictions", text)
         month = ev.render_month(g, "2026-12-05", set())
-        self.assertIn("| EV | Side | All month | All season | Four month | Four season |", month)
-        self.assertIn("| +20 to +30 | Over | 0.0 (2) | 0.0 (2) | 0.0 (2) | 0.0 (2) |", month)
+        self.assertIn("| Side | EV | All month | All season | Four month | Four season |", month)
+        self.assertIn("| Over | +20 to +30 | 0.0 (2) | 0.0 (2) | 0.0 (2) | 0.0 (2) |", month)
         self.assertTrue(ev.is_month_week("2026-12-05"))
         self.assertTrue(ev.is_month_week("2027-01-02"))
         self.assertFalse(ev.is_month_week("2026-12-12"))
@@ -223,17 +223,23 @@ class QualityTests(unittest.TestCase):
         rows = pd.DataFrame({"lane": ["sog"] * 2, "line": [1.5] * 2, "selected_side": ["UNDER"] * 2,
                              "slate_date": ["2026-11-28", "2026-12-01"], "p_side": [0.6, 0.6], "win": [1, 1],
                              "decimal_price": [2.0, 2.0], "decimal_price_all": [2.0, 2.0], "market_books": [2, 2]})
-        register = {"findings": [{"id": "F1", "finding": "SOG 1.5 Under wins", "lane": "sog", "line": 1.5,
+        register = {"baseline_week": "2026-12-05", "first_decisions": "2026-12-13", "findings": [{"id": "F1", "finding": "SOG 1.5 Under wins", "lane": "sog", "line": 1.5,
                                   "sides": ["UNDER"], "bands": ["20..30"], "books": ["Your four books"],
-                                  "source": "grid", "decision": "KEEP", "decided": "proposed 2026-12-06"}],
+                                  "source": "grid", "decision": "KEEP", "decided": "operator 2026-12-13"},
+                                 {"id": "F2", "finding": "SOG 1.5 Over", "lane": "sog", "line": 1.5,
+                                  "sides": ["OVER"], "bands": ["20..30"], "books": ["All books"],
+                                  "source": "grid", "decision": "PENDING", "decided": ""}],
                     "items": [{"backlog": "P2.98", "item": "Skip test", "kind": "forward test", "status": "counting",
                                "check": "weekly"}]}
         g = ev.weekly_grid(rows, "2026-12-05")
         text = ev.render_weeks(g, "2026-12-05", set(), register)
-        self.assertIn("| F1 | KEEP (proposed 2026-12-06) | SOG 1.5 Under wins | Four | +100.0 (1) | +100.0 (1) | +100.0 (2) |", text)
+        self.assertIn("| F1 | KEEP (operator 2026-12-13) | SOG 1.5 Under wins | Four | +100.0 (1) | +100.0 (1) | +100.0 (2) |", text)
+        self.assertIn("| F2 | PENDING | SOG 1.5 Over | All | – | – | – |", text)
+        self.assertLess(text.index("| F2 |"), text.index("| F1 |"))            # Over before Under
+        self.assertIn("Baseline: week ending 2026-12-05; decisions start at the 2026-12-13 review.", text)
         self.assertIn("| P2.98 | Skip test | forward test | counting | weekly |", text)
         month = ev.render_month(g, "2026-12-05", set(), register)
-        self.assertIn("| F1 | KEEP (proposed 2026-12-06) | SOG 1.5 Under wins | Four | +100.0 (2) | +100.0 (2) |", month)
+        self.assertIn("| F1 | KEEP (operator 2026-12-13) | SOG 1.5 Under wins | Four | +100.0 (2) | +100.0 (2) |", month)
         self.assertNotIn("P2.98", month)
         self.assertTrue(ev.load_register()["findings"])     # the committed register parses
 
@@ -246,7 +252,7 @@ class QualityTests(unittest.TestCase):
                                   "slate_date": ["2026-12-01"] * 2, "p_side": [0.6, 0.6], "win": [1, 0],
                                   "decimal_price": [2.0, 2.0], "decimal_price_all": [2.0, 2.0], "market_books": [2, 1]})
         text = ev.render_weeks(ev.weekly_grid(grid_rows, "2026-12-05"), "2026-12-05", set())
-        self.assertIn("| +20 to +30 | Over | – | +100.0 (1) |", text)        # only the market line (2 books) is shown
+        self.assertIn("| Over | +20 to +30 | – | +100.0 (1) |", text)        # only the market line (2 books) is shown
         self.assertNotIn("-100.0", text)
 
     def test_placed_wagers_read_the_week_from_station_dailies(self):

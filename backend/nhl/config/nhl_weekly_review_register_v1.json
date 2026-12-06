@@ -1,45 +1,261 @@
 {
   "schema_version": "NHL_WEEKLY_REVIEW_REGISTER_V1",
-  "note": "Read by the weekly evaluation (operator 2026-12-06: earlier findings, tests, shadows and open backlog items are reviewed every week and decisions documented). Findings get their numbers from the EV band grid each week (market lines, best price before the prediction). Decision: KEEP, TRY, WATCH or REJECT; 'decided' says who decided and when ('proposed' until the operator decides). Work detail stays in the backlog item named.",
+  "note": "Read by the weekly evaluation (operator 2026-12-06: earlier findings, tests, shadows and open backlog items are reviewed every week and decisions documented). Findings get their numbers from the EV band grid each week (market lines, best price before the prediction). Decision: KEEP, TRY, WATCH or REJECT; PENDING until the operator decides; 'decided' says who decided and when. The week ending 2026-12-05 is the baseline; decisions start at the 2026-12-13 review (operator 2026-12-06). Work detail stays in the backlog item named.",
+  "baseline_week": "2026-12-05",
+  "first_decisions": "2026-12-13",
   "findings": [
-    {"id": "F1", "finding": "SOG 1.5 Under at EV +10 to +30 wins", "lane": "sog", "line": 1.5, "sides": ["UNDER"],
-     "bands": ["10..20", "20..30"], "books": ["Your four books", "All books"], "source": "EV band grid 2026-12-05",
-     "decision": "KEEP", "decided": "proposed 2026-12-06", "note": "Holds in the month and the season at both scopes."},
-    {"id": "F2", "finding": "SOG 1.5 at EV -10 to 0 wins (both sides)", "lane": "sog", "line": 1.5, "sides": ["OVER", "UNDER"],
-     "bands": ["-10..0"], "books": ["Your four books", "All books"], "source": "12-01 review (P2.73)",
-     "decision": "REJECT", "decided": "proposed 2026-12-06", "note": "Held only at the 1 pm all-books price; at the price before the prediction it is flat at all books and loses at the four."},
-    {"id": "F3", "finding": "SOG 1.5 Over at EV +20 to +30 loses (skip)", "lane": "sog", "line": 1.5, "sides": ["OVER"],
-     "bands": ["20..30"], "books": ["Your four books", "All books"], "source": "EV band grid 2026-12-05",
-     "decision": "TRY", "decided": "proposed 2026-12-06", "note": "Skip rule on paper; few plays (40 season at the four)."},
-    {"id": "F4", "finding": "Points 0.5 Under at EV +20 and up loses", "lane": "points", "line": 0.5, "sides": ["UNDER"],
-     "bands": ["20..30", "30..40", "40..50", "50..60", "60+"], "books": ["Your four books", "All books"], "source": "EV band grid 2026-12-05",
-     "decision": "WATCH", "decided": "proposed 2026-12-06", "note": "Model expects too few points (P2.99, P2.103); fix on the model side, not a skip rule."},
-    {"id": "F5", "finding": "Points 0.5 Over at EV +10 to +20 wins", "lane": "points", "line": 0.5, "sides": ["OVER"],
-     "bands": ["10..20"], "books": ["All books", "Your four books"], "source": "EV band grid 2026-12-05",
-     "decision": "WATCH", "decided": "proposed 2026-12-06", "note": "Stronger at all books than at the four."},
-    {"id": "F6", "finding": "SOG 2.5 Under at EV 0 to +10 wins", "lane": "sog", "line": 2.5, "sides": ["UNDER"],
-     "bands": ["0..10"], "books": ["Your four books", "All books"], "source": "weekly grid 2026-12-05 (+5.1%)",
-     "decision": "WATCH", "decided": "proposed 2026-12-06", "note": "Small edge at both scopes; the next band (+10 to +20) loses at the four."},
-    {"id": "F7", "finding": "SOG 3.5 Over at EV -10 to +10 wins", "lane": "sog", "line": 3.5, "sides": ["OVER"],
-     "bands": ["-10..0", "0..10"], "books": ["All books", "Your four books"], "source": "EV band grid 2026-12-05",
-     "decision": "TRY", "decided": "proposed 2026-12-06", "note": "Long prices; on paper only."},
-    {"id": "F8", "finding": "SOG 2.5 Over at EV +20 to +30 wins", "lane": "sog", "line": 2.5, "sides": ["OVER"],
-     "bands": ["20..30"], "books": ["All books", "Your four books"], "source": "EV band grid 2026-12-05",
-     "decision": "WATCH", "decided": "proposed 2026-12-06", "note": "All books only; few plays."}
+    {
+      "id": "F1",
+      "finding": "SOG 1.5 Under at EV +10 to +30 wins",
+      "lane": "sog",
+      "line": 1.5,
+      "sides": [
+        "UNDER"
+      ],
+      "bands": [
+        "10..20",
+        "20..30"
+      ],
+      "books": [
+        "Your four books",
+        "All books"
+      ],
+      "source": "EV band grid 2026-12-05",
+      "decision": "PENDING",
+      "decided": "",
+      "note": "Proposed KEEP. Holds in the month and the season at both scopes."
+    },
+    {
+      "id": "F2",
+      "finding": "SOG 1.5 at EV -10 to 0 wins (both sides)",
+      "lane": "sog",
+      "line": 1.5,
+      "sides": [
+        "OVER",
+        "UNDER"
+      ],
+      "bands": [
+        "-10..0"
+      ],
+      "books": [
+        "Your four books",
+        "All books"
+      ],
+      "source": "12-01 review (P2.73)",
+      "decision": "PENDING",
+      "decided": "",
+      "note": "Proposed REJECT. Held only at the 1 pm all-books price; at the price before the prediction it is flat at all books and loses at the four."
+    },
+    {
+      "id": "F3",
+      "finding": "SOG 1.5 Over at EV +20 to +30 loses (skip)",
+      "lane": "sog",
+      "line": 1.5,
+      "sides": [
+        "OVER"
+      ],
+      "bands": [
+        "20..30"
+      ],
+      "books": [
+        "Your four books",
+        "All books"
+      ],
+      "source": "EV band grid 2026-12-05",
+      "decision": "PENDING",
+      "decided": "",
+      "note": "Proposed TRY. Skip rule on paper; few plays (40 season at the four)."
+    },
+    {
+      "id": "F4",
+      "finding": "Points 0.5 Under at EV +20 and up loses",
+      "lane": "points",
+      "line": 0.5,
+      "sides": [
+        "UNDER"
+      ],
+      "bands": [
+        "20..30",
+        "30..40",
+        "40..50",
+        "50..60",
+        "60+"
+      ],
+      "books": [
+        "Your four books",
+        "All books"
+      ],
+      "source": "EV band grid 2026-12-05",
+      "decision": "PENDING",
+      "decided": "",
+      "note": "Proposed WATCH. Model expects too few points (P2.99, P2.103); fix on the model side, not a skip rule."
+    },
+    {
+      "id": "F5",
+      "finding": "Points 0.5 Over at EV +10 to +20 wins",
+      "lane": "points",
+      "line": 0.5,
+      "sides": [
+        "OVER"
+      ],
+      "bands": [
+        "10..20"
+      ],
+      "books": [
+        "All books",
+        "Your four books"
+      ],
+      "source": "EV band grid 2026-12-05",
+      "decision": "PENDING",
+      "decided": "",
+      "note": "Proposed WATCH. Stronger at all books than at the four."
+    },
+    {
+      "id": "F6",
+      "finding": "SOG 2.5 Under at EV 0 to +10 wins",
+      "lane": "sog",
+      "line": 2.5,
+      "sides": [
+        "UNDER"
+      ],
+      "bands": [
+        "0..10"
+      ],
+      "books": [
+        "Your four books",
+        "All books"
+      ],
+      "source": "weekly grid 2026-12-05 (+5.1%)",
+      "decision": "PENDING",
+      "decided": "",
+      "note": "Proposed WATCH. Small edge at both scopes; the next band (+10 to +20) loses at the four."
+    },
+    {
+      "id": "F7",
+      "finding": "SOG 3.5 Over at EV -10 to +10 wins",
+      "lane": "sog",
+      "line": 3.5,
+      "sides": [
+        "OVER"
+      ],
+      "bands": [
+        "-10..0",
+        "0..10"
+      ],
+      "books": [
+        "All books",
+        "Your four books"
+      ],
+      "source": "EV band grid 2026-12-05",
+      "decision": "PENDING",
+      "decided": "",
+      "note": "Proposed TRY. Long prices; on paper only."
+    },
+    {
+      "id": "F8",
+      "finding": "SOG 2.5 Over at EV +20 to +30 wins",
+      "lane": "sog",
+      "line": 2.5,
+      "sides": [
+        "OVER"
+      ],
+      "bands": [
+        "20..30"
+      ],
+      "books": [
+        "All books",
+        "Your four books"
+      ],
+      "source": "EV band grid 2026-12-05",
+      "decision": "PENDING",
+      "decided": "",
+      "note": "Proposed WATCH. All books only; few plays."
+    }
   ],
   "items": [
-    {"backlog": "P2.74, P2.89, P2.92", "item": "SOG candidate shadows SOG_MEM_ROLE, SOG_MR_LINEUP, SOG_MR_LINEUP_OUT", "kind": "shadow", "status": "running", "check": "daily log loss x1000 vs V2; weekly"},
-    {"backlog": "P2.58, P2.96, P2.106", "item": "Points candidate shadows MRL, B23, LONG", "kind": "shadow", "status": "running", "check": "daily log loss vs production; weekly"},
-    {"backlog": "P2.98", "item": "Skip plays the market moved 1+ point against (SOG from 12-01, Points from 12-02)", "kind": "forward test", "status": "counting", "check": "weekly, tmp/roi/toward.py"},
-    {"backlog": "P2.90", "item": "SOG market moved 3+ points toward our side", "kind": "forward test", "status": "counting", "check": "weekly, tmp/roi/toward.py"},
-    {"backlog": "P2.76", "item": "Short-NHL-stint SOG 2.5 paper rules", "kind": "paper test", "status": "counting", "check": "decide at 250 counted Under plays"},
-    {"backlog": "P2.118", "item": "Points 6.5 game-total Unders", "kind": "station test", "status": "counting", "check": "daily line; weekly"},
-    {"backlog": "P2.43", "item": "Plus-money picks", "kind": "collection", "status": "collecting", "check": "weekly"},
-    {"backlog": "P2.49", "item": "Hot-streak tag", "kind": "watch", "status": "watch", "check": "weekly"},
-    {"backlog": "P2.95", "item": "SOG players whose disagreements with the market keep losing", "kind": "lead", "status": "lean, no decision", "check": "decide try or reject"},
-    {"backlog": "P2.116", "item": "Novig live maker, one line", "kind": "live trial", "status": "running", "check": "weekly fills and P/L"},
-    {"backlog": "P2.47, P2.64, P2.65", "item": "Trials: NHL.com lineups, Daily Faceoff lines, Novig order books", "kind": "trial", "status": "running to 2026-12-31", "check": "keep or stop at 12-31"},
-    {"backlog": "P2.35", "item": "Puck Line lane keep or drop", "kind": "decision", "status": "due early December", "check": "decide"},
-    {"backlog": "P2.63", "item": "Same-team stacked plays and opponent defence", "kind": "decision", "status": "deferred past the 11-28/11-30 reviews", "check": "decide"}
+    {
+      "backlog": "P2.74, P2.89, P2.92",
+      "item": "SOG candidate shadows SOG_MEM_ROLE, SOG_MR_LINEUP, SOG_MR_LINEUP_OUT",
+      "kind": "shadow",
+      "status": "running",
+      "check": "daily log loss x1000 vs V2; weekly"
+    },
+    {
+      "backlog": "P2.58, P2.96, P2.106",
+      "item": "Points candidate shadows MRL, B23, LONG",
+      "kind": "shadow",
+      "status": "running",
+      "check": "daily log loss vs production; weekly"
+    },
+    {
+      "backlog": "P2.98",
+      "item": "Skip plays the market moved 1+ point against (SOG from 12-01, Points from 12-02)",
+      "kind": "forward test",
+      "status": "counting",
+      "check": "weekly, tmp/roi/toward.py"
+    },
+    {
+      "backlog": "P2.90",
+      "item": "SOG market moved 3+ points toward our side",
+      "kind": "forward test",
+      "status": "counting",
+      "check": "weekly, tmp/roi/toward.py"
+    },
+    {
+      "backlog": "P2.76",
+      "item": "Short-NHL-stint SOG 2.5 paper rules",
+      "kind": "paper test",
+      "status": "counting",
+      "check": "decide at 250 counted Under plays"
+    },
+    {
+      "backlog": "P2.118",
+      "item": "Points 6.5 game-total Unders",
+      "kind": "station test",
+      "status": "counting",
+      "check": "daily line; weekly"
+    },
+    {
+      "backlog": "P2.43",
+      "item": "Plus-money picks",
+      "kind": "collection",
+      "status": "collecting",
+      "check": "weekly"
+    },
+    {
+      "backlog": "P2.49",
+      "item": "Hot-streak tag",
+      "kind": "watch",
+      "status": "watch",
+      "check": "weekly"
+    },
+    {
+      "backlog": "P2.95",
+      "item": "SOG players whose disagreements with the market keep losing",
+      "kind": "lead",
+      "status": "lean, no decision",
+      "check": "decide try or reject"
+    },
+    {
+      "backlog": "P2.116",
+      "item": "Novig live maker, one line",
+      "kind": "live trial",
+      "status": "running",
+      "check": "weekly fills and P/L"
+    },
+    {
+      "backlog": "P2.47, P2.64, P2.65",
+      "item": "Trials: NHL.com lineups, Daily Faceoff lines, Novig order books",
+      "kind": "trial",
+      "status": "running to 2026-12-31",
+      "check": "keep or stop at 12-31"
+    },
+    {
+      "backlog": "P2.63",
+      "item": "Same-team stacked plays and opponent defence",
+      "kind": "decision",
+      "status": "deferred past the 11-28/11-30 reviews",
+      "check": "decide"
+    }
   ]
 }

@@ -412,9 +412,9 @@ def band_side_tables(part: pd.DataFrame, periods: tuple) -> list[str]:
     cols = [f"{short} {name}" for short, _ in scopes for name, _ in periods]
     lines = ["## Every EV band", ""]
     for (lane, line), g in part.groupby(["lane", "line"], sort=True):
-        lines += [f"### {lane} {line}", "", "| EV | Side | " + " | ".join(cols) + " |", "|---|---|" + "---:|" * len(cols)]
-        for band in EV_LABELS:
-            for side in ("OVER", "UNDER"):
+        lines += [f"### {lane} {line}", "", "| Side | EV | " + " | ".join(cols) + " |", "|---|---|" + "---:|" * len(cols)]
+        for side in ("OVER", "UNDER"):          # by side, then EV (operator 2026-12-06)
+            for band in EV_LABELS:
                 b = g[g.ev_band.astype(str).eq(band) & g.side.eq(side)]
                 cells = []
                 for _, scope in scopes:
@@ -424,7 +424,7 @@ def band_side_tables(part: pd.DataFrame, periods: tuple) -> list[str]:
                         roi = f"{100 * (s.roi * s.plays).sum() / n:+.1f}" if n else ""
                         cells.append(f"{'0.0' if roi in ('+0.0', '-0.0') else roi} ({n})" if n else "–")
                 if any(c != "–" for c in cells):
-                    lines.append(f"| {band_label(band)} | {side.title()} | " + " | ".join(cells) + " |")
+                    lines.append(f"| {side.title()} | {band_label(band)} | " + " | ".join(cells) + " |")
         lines.append("")
     return lines
 
@@ -444,11 +444,15 @@ def review_lines(grid: pd.DataFrame, register: dict | None, periods: tuple, item
     part = grid[grid.split.eq(MARKET_SPLIT[0][0])] if len(grid) else grid
     cols = [name for name, _ in periods]
     lines = ["## Findings to review", "",
-             "Decision: KEEP, TRY, WATCH or REJECT (\"proposed\" until you decide). Change it in "
-             "`backend/nhl/config/nhl_weekly_review_register_v1.json`. Cell = ROI % (plays), market lines.", "",
+             "Decision: KEEP, TRY, WATCH or REJECT; PENDING until you decide. Change it in "
+             "`backend/nhl/config/nhl_weekly_review_register_v1.json`. Cell = ROI % (plays), market lines."
+             + (f" Baseline: week ending {register['baseline_week']}; decisions start at the {register['first_decisions']} review."
+                if register.get("baseline_week") else ""), "",
              "| Id | Decision | Finding | Books | " + " | ".join(cols) + " | Source | Note |",
              "|---|---|---|---|" + "---:|" * len(cols) + "---|---|"]
-    for f in register.get("findings", []):
+    order = lambda f: (min(("OVER", "UNDER").index(x) for x in f["sides"]) + 0.5 * (len(f["sides"]) > 1),
+                       min(EV_LABELS.index(b) for b in f["bands"]))
+    for f in sorted(register.get("findings", []), key=order):     # by side, then EV
         sel = (part[part.lane.eq(f["lane"]) & part.line.eq(f["line"]) & part.side.isin(f["sides"])
                     & part.ev_band.astype(str).isin(f["bands"])] if len(part) else part)
         for scope in f["books"]:
@@ -459,7 +463,7 @@ def review_lines(grid: pd.DataFrame, register: dict | None, periods: tuple, item
                 roi = f"{100 * (s.roi * s.plays).sum() / n:+.1f}" if n else ""
                 cells.append(f"{'0.0' if roi in ('+0.0', '-0.0') else roi} ({n})" if n else "–")
             short = "All" if scope == "All books" else "Four"
-            lines.append(f"| {f['id']} | {f['decision']} ({f['decided']}) | {f['finding']} | {short} | " + " | ".join(cells)
+            lines.append(f"| {f['id']} | {f['decision']}{f' ({decided})' if (decided := f.get('decided')) else ''} | {f['finding']} | {short} | " + " | ".join(cells)
                          + f" | {f['source']} | {f.get('note', '')} |")
     lines.append("")
     if items and register.get("items"):
