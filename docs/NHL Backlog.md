@@ -3676,6 +3676,13 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
      32 neither), live-only 6, paper-only 0. Contracts: live 31,020 vs paper 26,000 of 64,000. Live-only: Schaefer, Stamkos,
      Kucherov (live price 0.5-1 pt richer than paper's, since sent at a different time), Horvat, Nazar, Tuch (same price: paper
      counts equal-price takes as behind the queue). Paper is the floor it was built to be; its fills hold up in live.
+  - Player choice in the live maker (operator 2026-12-06 "how are the players selected?"): no model; within a game, orders
+    go in Novig market-ID order (UUIDv7 = market creation time) until the $25 share is used. Check of what that order means
+    (`tmp/novig_market_open_order.py`, paper SOG 2.5 Under 1-pt, 11-22..12-05, 13 slates, 806 markets): markets Novig opens
+    in a game's first batch (<1 min) vs later: fair Over 0.428 vs 0.346 (bigger shooters first), Over hit 0.393 vs 0.338
+    (market Over rich by 3.4 pts vs 0.8), spread 2.4 vs 3.2 pts, fill rate 39% vs 30%, filled ROI +13.2% (165) vs -2.5% (115).
+    By open rank 1-4 / 5-8 / 9+: filled ROI +9.8% (166) / +7.7% (89) / -17.2% (25). About 1.4 SE; lean: the arbitrary order
+    happens to favor us. Any model-based player choice must beat this, not random.
      Our watch flags do not read nhl.com projected lineups - consider them as a pre-send scratch check.
   - Balance read 2026-12-05 (operator: "I want verification"): `--balance` reads `GET /v3/account/subaccounts/{keyId}/balance`
     and `GET /v3/account/positions` with the subaccount's read key (the earlier "balance needs a wider scope" was a different
