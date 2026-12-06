@@ -1,12 +1,12 @@
 # NHL EV bands week by week — through 2026-12-05
 
-Every priced prediction of the current production models, both sides, no search settings, at the best price quoted before the prediction (the weekly evaluation's price basis), all books then your four books. EV = model probability x decimal price - 1, 10-point bands. Cell = ROI per unit staked (plays); one column per report week (ending Saturday), latest on the right, then the total. Weeks marked * use SOG V2's rescored predictions (same fit, before its first published slate on 2026-11-15). Points start with the current model (2026-11-17). Rebuilt by the weekly evaluation.
+Every priced prediction of the current production models, both sides, no search settings, at the best price quoted before the prediction (the weekly evaluation's price basis), all books then your four books. EV = model probability x decimal price - 1, 10-point bands. Cell = ROI per unit staked (plays); one column per review week (Sunday to Saturday slates), latest on the right, then the total. Weeks marked * use SOG V2's rescored predictions (same fit, before its first published slate on 2026-11-15). Points start with the current model (2026-11-17). Rebuilt by the weekly evaluation.
 
 ## All books
 
 ### points 0.5 OVER
 
-| EV band | 11-21 | 11-28 | 12-05 | All |
+| EV band | 11-15 to 11-21 | 11-22 to 11-28 | 11-29 to 12-05 | All |
 |---|---:|---:|---:|---:|
 | <-40 | +77% (13) | -20% (26) | -47% (24) | -10.3% (63) |
 | -40..-30 | -44% (40) | -5% (74) | -7% (70) | -13.9% (184) |
@@ -21,7 +21,7 @@ Every priced prediction of the current production models, both sides, no search 
 
 ### points 0.5 UNDER
 
-| EV band | 11-21 | 11-28 | 12-05 | All |
+| EV band | 11-15 to 11-21 | 11-22 to 11-28 | 11-29 to 12-05 | All |
 |---|---:|---:|---:|---:|
 | <-40 |  | -100% (1) |  | -100.0% (1) |
 | -40..-30 |  | +68% (2) |  | +67.5% (2) |
@@ -38,7 +38,7 @@ Every priced prediction of the current production models, both sides, no search 
 
 ### points 1.5 OVER
 
-| EV band | 11-21 | 11-28 | 12-05 | All |
+| EV band | 11-15 to 11-21 | 11-22 to 11-28 | 11-29 to 12-05 | All |
 |---|---:|---:|---:|---:|
 | <-40 | -37% (177) | -50% (234) | -27% (260) | -37.7% (671) |
 | -40..-30 | +4% (110) | -32% (155) | -6% (139) | -12.9% (404) |
@@ -55,7 +55,7 @@ Every priced prediction of the current production models, both sides, no search 
 
 ### points 1.5 UNDER
 
-| EV band | 11-21 | 11-28 | 12-05 | All |
+| EV band | 11-15 to 11-21 | 11-22 to 11-28 | 11-29 to 12-05 | All |
 |---|---:|---:|---:|---:|
 | -30..-20 |  | +52% (1) |  | +51.5% (1) |
 | -20..-10 | +11% (5) | +1% (12) | -6% (5) | +1.8% (22) |
@@ -67,7 +67,7 @@ Every priced prediction of the current production models, both sides, no search 
 
 ### points 2.5 OVER
 
-| EV band | 11-21 | 11-28 | 12-05 | All |
+| EV band | 11-15 to 11-21 | 11-22 to 11-28 | 11-29 to 12-05 | All |
 |---|---:|---:|---:|---:|
 | <-40 | +9% (471) | -64% (521) | -36% (505) | -31.4% (1497) |
 | -40..-30 | -6% (87) | -73% (119) | +15% (95) | -26.0% (301) |
@@ -83,7 +83,7 @@ Every priced prediction of the current production models, both sides, no search 
 
 ### points 2.5 UNDER
 
-| EV band | 11-21 | 11-28 | 12-05 | All |
+| EV band | 11-15 to 11-21 | 11-22 to 11-28 | 11-29 to 12-05 | All |
 |---|---:|---:|---:|---:|
 | -20..-10 |  | +14% (2) |  | +14.3% (2) |
 | -10..0 | -5% (113) | -3% (193) | -0% (145) | -2.5% (451) |
@@ -92,7 +92,7 @@ Every priced prediction of the current production models, both sides, no search 
 
 ### sog 1.5 OVER
 
-| EV band | 10-31* | 11-07* | 11-14* | 11-21 | 11-28 | 12-05 | All |
+| EV band | 10-25 to 10-31* | 11-01 to 11-07* | 11-08 to 11-14* | 11-15 to 11-21 | 11-22 to 11-28 | 11-29 to 12-05 | All |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | <-40 | -41% (8) | -49% (19) | -9% (10) | +9% (8) | +20% (6) | -76% (9) | -30.6% (60) |
 | -40..-30 | -29% (25) | -26% (36) | -43% (15) | -50% (22) | +3% (21) | +17% (19) | -21.8% (138) |
@@ -108,7 +108,7 @@ Every priced prediction of the current production models, both sides, no search 
 
 ### sog 1.5 UNDER
 
-| EV band | 10-31* | 11-07* | 11-14* | 11-21 | 11-28 | 12-05 | All |
+| EV band | 10-25 to 10-31* | 11-01 to 11-07* | 11-08 to 11-14* | 11-15 to 11-21 | 11-22 to 11-28 | 11-29 to 12-05 | All |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | <-40 | -66% (32) | -62% (23) | -59% (26) | -65% (65) | -31% (73) | -48% (62) | -51.7% (281) |
 | -40..-30 | -44% (31) | -65% (14) | -69% (37) | -55% (31) | +7% (28) | -21% (61) | -37.8% (202) |
@@ -125,7 +125,7 @@ Every priced prediction of the current production models, both sides, no search 
 
 ### sog 2.5 OVER
 
-| EV band | 10-31* | 11-07* | 11-14* | 11-21 | 11-28 | 12-05 | All |
+| EV band | 10-25 to 10-31* | 11-01 to 11-07* | 11-08 to 11-14* | 11-15 to 11-21 | 11-22 to 11-28 | 11-29 to 12-05 | All |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | <-40 | -36% (47) | -50% (91) | -44% (29) | -30% (39) | -38% (26) | -34% (50) | -40.4% (282) |
 | -40..-30 | +9% (38) | -16% (56) | -40% (47) | -12% (43) | -13% (37) | +27% (50) | -7.9% (271) |
@@ -142,7 +142,7 @@ Every priced prediction of the current production models, both sides, no search 
 
 ### sog 2.5 UNDER
 
-| EV band | 10-31* | 11-07* | 11-14* | 11-21 | 11-28 | 12-05 | All |
+| EV band | 10-25 to 10-31* | 11-01 to 11-07* | 11-08 to 11-14* | 11-15 to 11-21 | 11-22 to 11-28 | 11-29 to 12-05 | All |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | <-40 | -50% (2) |  | -100% (1) | -61% (8) | -41% (8) |  | -53.6% (19) |
 | -40..-30 | -100% (1) | -100% (3) | +3% (1) | +6% (5) | +0% (1) | -100% (3) | -47.5% (14) |
@@ -158,7 +158,7 @@ Every priced prediction of the current production models, both sides, no search 
 
 ### sog 3.5 OVER
 
-| EV band | 10-31* | 11-07* | 11-14* | 11-21 | 11-28 | 12-05 | All |
+| EV band | 10-25 to 10-31* | 11-01 to 11-07* | 11-08 to 11-14* | 11-15 to 11-21 | 11-22 to 11-28 | 11-29 to 12-05 | All |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | <-40 | -55% (110) | -62% (190) | -10% (110) | -32% (127) | -12% (101) | -30% (146) | -36.5% (784) |
 | -40..-30 | +24% (80) | -55% (67) | -3% (82) | +31% (103) | -18% (83) | +39% (75) | +5.3% (490) |
@@ -175,7 +175,7 @@ Every priced prediction of the current production models, both sides, no search 
 
 ### sog 3.5 UNDER
 
-| EV band | 10-31* | 11-07* | 11-14* | 11-21 | 11-28 | 12-05 | All |
+| EV band | 10-25 to 10-31* | 11-01 to 11-07* | 11-08 to 11-14* | 11-15 to 11-21 | 11-22 to 11-28 | 11-29 to 12-05 | All |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | -40..-30 |  |  |  | -48% (2) |  |  | -48.2% (2) |
 | -30..-20 | +6% (9) | -8% (3) | -39% (2) | -7% (10) | -6% (7) | -7% (5) | -5.4% (36) |
@@ -190,7 +190,7 @@ Every priced prediction of the current production models, both sides, no search 
 
 ### points 0.5 OVER
 
-| EV band | 11-21 | 11-28 | 12-05 | All |
+| EV band | 11-15 to 11-21 | 11-22 to 11-28 | 11-29 to 12-05 | All |
 |---|---:|---:|---:|---:|
 | <-40 | -55% (4) | +11% (4) | -5% (6) | -14.6% (14) |
 | -40..-30 | -41% (15) | +15% (16) | +30% (20) | +4.2% (51) |
@@ -205,7 +205,7 @@ Every priced prediction of the current production models, both sides, no search 
 
 ### points 0.5 UNDER
 
-| EV band | 11-21 | 11-28 | 12-05 | All |
+| EV band | 11-15 to 11-21 | 11-22 to 11-28 | 11-29 to 12-05 | All |
 |---|---:|---:|---:|---:|
 | <-40 |  | -100% (1) | +93% (1) | -3.7% (2) |
 | -40..-30 | -100% (1) | +25% (5) |  | +4.5% (6) |
@@ -222,7 +222,7 @@ Every priced prediction of the current production models, both sides, no search 
 
 ### points 1.5 OVER
 
-| EV band | 11-21 | 11-28 | 12-05 | All |
+| EV band | 11-15 to 11-21 | 11-22 to 11-28 | 11-29 to 12-05 | All |
 |---|---:|---:|---:|---:|
 | <-40 | -16% (162) | -49% (180) | -4% (149) | -24.2% (491) |
 | -40..-30 | +8% (123) | -31% (148) | -3% (118) | -10.2% (389) |
@@ -239,7 +239,7 @@ Every priced prediction of the current production models, both sides, no search 
 
 ### points 1.5 UNDER
 
-| EV band | 11-21 | 11-28 | 12-05 | All |
+| EV band | 11-15 to 11-21 | 11-22 to 11-28 | 11-29 to 12-05 | All |
 |---|---:|---:|---:|---:|
 | -30..-20 |  | +53% (2) |  | +52.7% (2) |
 | -20..-10 | +10% (6) | -1% (25) | -17% (7) | -2.5% (38) |
@@ -250,7 +250,7 @@ Every priced prediction of the current production models, both sides, no search 
 
 ### points 2.5 OVER
 
-| EV band | 11-21 | 11-28 | 12-05 | All |
+| EV band | 11-15 to 11-21 | 11-22 to 11-28 | 11-29 to 12-05 | All |
 |---|---:|---:|---:|---:|
 | <-40 | -39% (546) | -73% (614) | -59% (541) | -57.7% (1701) |
 | -40..-30 | -8% (71) | -44% (73) | +9% (76) | -14.1% (220) |
@@ -267,7 +267,7 @@ Every priced prediction of the current production models, both sides, no search 
 
 ### points 2.5 UNDER
 
-| EV band | 11-21 | 11-28 | 12-05 | All |
+| EV band | 11-15 to 11-21 | 11-22 to 11-28 | 11-29 to 12-05 | All |
 |---|---:|---:|---:|---:|
 | -20..-10 |  | +12% (3) |  | +12.0% (3) |
 | -10..0 | -5% (112) | -2% (192) | -0% (144) | -2.4% (448) |
@@ -276,7 +276,7 @@ Every priced prediction of the current production models, both sides, no search 
 
 ### sog 1.5 OVER
 
-| EV band | 10-31* | 11-07* | 11-14* | 11-21 | 11-28 | 12-05 | All |
+| EV band | 10-25 to 10-31* | 11-01 to 11-07* | 11-08 to 11-14* | 11-15 to 11-21 | 11-22 to 11-28 | 11-29 to 12-05 | All |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | <-40 | +25% (2) | -100% (1) | -100% (1) | -28% (3) |  | +3% (1) | -28.7% (8) |
 | -40..-30 | +33% (7) | -37% (3) |  | -58% (10) | -18% (2) | +66% (6) | -3.4% (28) |
@@ -290,7 +290,7 @@ Every priced prediction of the current production models, both sides, no search 
 
 ### sog 1.5 UNDER
 
-| EV band | 10-31* | 11-07* | 11-14* | 11-21 | 11-28 | 12-05 | All |
+| EV band | 10-25 to 10-31* | 11-01 to 11-07* | 11-08 to 11-14* | 11-15 to 11-21 | 11-22 to 11-28 | 11-29 to 12-05 | All |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | <-40 | -61% (64) | -50% (28) | -54% (30) | -64% (160) | -46% (191) | -53% (73) | -54.5% (546) |
 | -40..-30 | -59% (18) | -40% (16) | -84% (38) | -40% (40) | -17% (45) | -36% (77) | -42.7% (234) |
@@ -305,7 +305,7 @@ Every priced prediction of the current production models, both sides, no search 
 
 ### sog 2.5 OVER
 
-| EV band | 10-31* | 11-07* | 11-14* | 11-21 | 11-28 | 12-05 | All |
+| EV band | 10-25 to 10-31* | 11-01 to 11-07* | 11-08 to 11-14* | 11-15 to 11-21 | 11-22 to 11-28 | 11-29 to 12-05 | All |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | <-40 | -17% (45) | -56% (28) | -67% (19) | -41% (47) | -65% (22) | -35% (36) | -41.7% (197) |
 | -40..-30 | +1% (40) | -22% (36) | -35% (49) | -11% (50) | -27% (43) | +38% (47) | -9.1% (265) |
@@ -322,7 +322,7 @@ Every priced prediction of the current production models, both sides, no search 
 
 ### sog 2.5 UNDER
 
-| EV band | 10-31* | 11-07* | 11-14* | 11-21 | 11-28 | 12-05 | All |
+| EV band | 10-25 to 10-31* | 11-01 to 11-07* | 11-08 to 11-14* | 11-15 to 11-21 | 11-22 to 11-28 | 11-29 to 12-05 | All |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | <-40 | -20% (8) | -52% (3) |  | -61% (25) | -12% (23) |  | -36.2% (59) |
 | -40..-30 | -40% (10) | -37% (3) | -9% (13) | -31% (36) | -8% (14) | -100% (4) | -28.4% (80) |
@@ -336,7 +336,7 @@ Every priced prediction of the current production models, both sides, no search 
 
 ### sog 3.5 OVER
 
-| EV band | 10-31* | 11-07* | 11-14* | 11-21 | 11-28 | 12-05 | All |
+| EV band | 10-25 to 10-31* | 11-01 to 11-07* | 11-08 to 11-14* | 11-15 to 11-21 | 11-22 to 11-28 | 11-29 to 12-05 | All |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | <-40 | -47% (134) | -53% (121) | -5% (128) | -18% (163) | -0% (106) | -11% (131) | -22.5% (783) |
 | -40..-30 | -9% (103) | -51% (84) | +30% (94) | +2% (117) | -33% (107) | -56% (86) | -17.8% (591) |
@@ -353,7 +353,7 @@ Every priced prediction of the current production models, both sides, no search 
 
 ### sog 3.5 UNDER
 
-| EV band | 10-31* | 11-07* | 11-14* | 11-21 | 11-28 | 12-05 | All |
+| EV band | 10-25 to 10-31* | 11-01 to 11-07* | 11-08 to 11-14* | 11-15 to 11-21 | 11-22 to 11-28 | 11-29 to 12-05 | All |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | -40..-30 | -50% (4) |  |  | -38% (10) |  |  | -41.5% (14) |
 | -30..-20 | -16% (16) | -8% (4) | -100% (1) | -20% (62) | -13% (30) | -10% (4) | -17.2% (117) |

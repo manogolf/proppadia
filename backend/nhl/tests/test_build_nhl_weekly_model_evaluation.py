@@ -207,7 +207,7 @@ class QualityTests(unittest.TestCase):
         g = ev.weekly_grid(rows, "2026-12-05")
         self.assertEqual(sorted(g[g.books.eq("All books")].week), ["2026-11-28", "2026-12-05"])
         text = ev.render_weeks(g, "2026-12-05", {"2026-11-28"})
-        self.assertIn("| EV band | 11-28* | 12-05 | All |", text)
+        self.assertIn("| EV band | 11-22 to 11-28* | 11-29 to 12-05 | All |", text)
         self.assertIn("| 20..30 | +100% (1) | -100% (1) | +0.0% (2) |", text)
 
     def test_placed_wagers_read_the_week_from_station_dailies(self):
