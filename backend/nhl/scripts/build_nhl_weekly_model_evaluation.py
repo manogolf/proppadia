@@ -325,7 +325,7 @@ def week_ending(day: str, as_of: str) -> str:
 
 
 def week_label(end: str) -> str:
-    """A report week as Sunday-Saturday, e.g. "11-29 to 12-05" (review weeks run Sunday to Sunday, operator 2026-12-06)."""
+    """A report week as Sunday-Saturday, e.g. "11-29 to 12-05" (slates Sunday through Saturday, the large Saturday slate last; reviewed on Sunday, operator 2026-12-06)."""
     return f"{(date.fromisoformat(end) - timedelta(days=6)).isoformat()[5:]} to {end[5:]}"
 
 
