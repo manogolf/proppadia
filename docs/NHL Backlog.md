@@ -3664,7 +3664,9 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
      when the opponent is a bottom team - that is the case item 4 should split out.
      Kucherov 12-05: filled ($4.60, 2.2 min after posting) but did not play (absent from the TB-OTT box score; nhl.com
      projected lineups had him undisclosed). Settled later that night: $4.39 returned on $4.60 cost ($0.21 short of a
-     full refund; reason not yet known - the app's "Returned" note may say).
+     full refund). Reason: Novig's Fair Value Settlement - a scratched player's prop settles at the market price in the 30 min
+     before the news, not as a refund. Our Under paid 0.439/contract, so the pre-news Over was ~56.1% vs our 54% quote.
+     The paper maker already settles voids at Novig's settled value (`settled_value`); its header note was stale, fixed.
      Our watch flags do not read nhl.com projected lineups - consider them as a pre-send scratch check.
   - Balance read 2026-12-05 (operator: "I want verification"): `--balance` reads `GET /v3/account/subaccounts/{keyId}/balance`
     and `GET /v3/account/positions` with the subaccount's read key (the earlier "balance needs a wider scope" was a different

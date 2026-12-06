@@ -19,8 +19,8 @@ Rules (the season replay, ``research_nhl_novig_paper_maker.py``, chose margin 1 
   capture until puck drop (the API's post-only order with a time-to-live does the same).
 - Fill (``fill``): a taker who bought the other side at a price above 1 - our price would have hit
   our better bid first; equal price is behind the queue. Fills are a floor.
-- Settlement: ``GET /v3/history/markets/{id}`` with the read-only key; WIN/LOSS only (voids are
-  settled by Novig at fair value and are left unscored).
+- Settlement: ``GET /v3/history/markets/{id}`` with the read-only key; WIN 1, LOSS 0, and a void (player
+  scratched) at Novig's Fair Value Settlement price - the pre-news market price, not a refund.
 
 The margins are separate what-if ledgers on the same markets: a taker can fill both, so never add them.
 
