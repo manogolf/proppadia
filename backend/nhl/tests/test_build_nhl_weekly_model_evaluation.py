@@ -200,15 +200,16 @@ class QualityTests(unittest.TestCase):
         self.assertEqual(int(o.win), 1)                  # 2 shots > 1.5
         self.assertAlmostEqual(float(o.p_side), 1 - 3 * 2.718281828 ** -2, places=6)   # P(X >= 2 | mean 2)
 
-    def test_week_by_week_grid_has_a_column_per_week(self):
+    def test_weekly_view_shows_last_week_current_week_and_past_four(self):
         rows = pd.DataFrame({"lane": ["sog"] * 2, "line": [1.5] * 2, "selected_side": ["OVER"] * 2,
                              "slate_date": ["2026-11-28", "2026-12-01"], "p_side": [0.6, 0.6], "win": [1, 0],
-                             "decimal_price": [2.0, 2.0], "decimal_price_all": [2.0, 2.0]})
+                             "decimal_price": [2.0, 2.0], "decimal_price_all": [2.0, 2.0], "market_books": [2, 2]})
         g = ev.weekly_grid(rows, "2026-12-05")
         self.assertEqual(sorted(g[g.books.eq("All books")].week), ["2026-11-28", "2026-12-05"])
         text = ev.render_weeks(g, "2026-12-05", {"2026-11-28"})
-        self.assertIn("| EV | All 11-22 to 11-28* | All 11-29 to 12-05 | All all weeks | Four 11-22 to 11-28* |", text)
+        self.assertIn("| EV | All last week | All current week | All past 4 weeks | Four last week |", text)
         self.assertIn("| +20 to +30 | +100.0 (1) | -100.0 (1) | +0.0 (2) | +100.0 (1) | -100.0 (1) | +0.0 (2) |", text)
+        self.assertIn("* includes SOG V2's rescored predictions", text)
         self.assertEqual(ev.band_label("-40..-30"), "−40 to −30")
         self.assertEqual(ev.band_label("-10..0"), "−10 to 0")
 
@@ -221,8 +222,8 @@ class QualityTests(unittest.TestCase):
                                   "slate_date": ["2026-12-01"] * 2, "p_side": [0.6, 0.6], "win": [1, 0],
                                   "decimal_price": [2.0, 2.0], "decimal_price_all": [2.0, 2.0], "market_books": [2, 1]})
         text = ev.render_weeks(ev.weekly_grid(grid_rows, "2026-12-05"), "2026-12-05", set())
-        self.assertIn("## Market lines (2+ books price both sides)", text)
-        self.assertIn("## Thin lines (fewer than 2 books)", text)
+        self.assertIn("| +20 to +30 | – | +100.0 (1) |", text)        # only the market line (2 books) is shown
+        self.assertNotIn("-100.0", text)
 
     def test_placed_wagers_read_the_week_from_station_dailies(self):
         import tempfile

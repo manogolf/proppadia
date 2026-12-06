@@ -338,7 +338,7 @@ def grid_lines(grids: list[tuple[str, pd.DataFrame]]) -> list[str]:
 # (2026-11-15) comes from the V2 rescore of 2026-10-25..11-14 (the same fit as the frozen V2, P2.51), labelled.
 SOG_V2_RESCORE = ROOT / "artifacts/analysis/nhl/sog_hgb_count_model/pp_corrected_refit_2026-11-15/live_rows.csv"
 SOG_LINES = (1.5, 2.5, 3.5)
-WEEKS_DOC = DOCS / "ev_band_weeks.md"
+WEEKS_DOC = DOCS / "ev_band_weeks.md"   # last week / current week / past four weeks, market lines
 
 
 def week_ending(day: str, as_of: str) -> str:
@@ -397,44 +397,42 @@ def weekly_grid(ev_rows: pd.DataFrame, as_of: str) -> pd.DataFrame:
 
 
 def render_weeks(grid: pd.DataFrame, as_of: str, rescored_weeks: set[str]) -> str:
-    lines = [f"# NHL EV bands week by week — through {as_of}", "",
-             "Every priced prediction of the current production models, both sides, no search settings, at the best price "
-             "quoted before the prediction (the weekly evaluation's price basis), all books then your four books. EV = model "
-             "probability x decimal price - 1, 10-point bands. Cell = ROI per unit staked (plays); one column per review week "
-             "(Sunday to Saturday slates), latest on the right, then the total. Weeks marked * use SOG V2's rescored predictions "
-             "(same fit, before its first published slate on 2026-11-15). Points start with the current model (2026-11-17). "
-             "Each scope is split into market lines (2+ books price both sides before the prediction) and thin lines "
-             "(fewer, mostly alternate lines). "
-             "Rebuilt by the weekly evaluation.", ""]
-    if grid.empty:
+    """The weekly EV band view (operator 2026-12-06): market lines only, every EV band (negative included), and per
+    scope three columns - last week, current week, past four weeks - all books beside the four books."""
+    current = as_of
+    last = (date.fromisoformat(as_of) - timedelta(days=7)).isoformat()
+    four = {(date.fromisoformat(as_of) - timedelta(days=7 * k)).isoformat() for k in range(4)}
+    star = lambda weeks: "*" if set(weeks) & rescored_weeks else ""
+    periods = (("last week", {last}), ("current week", {current}), ("past 4 weeks", four))
+    lines = [f"# NHL EV bands by week — week ending {as_of}", "",
+             f"Current week = {week_label(current)}; last week = {week_label(last)}; past 4 weeks = "
+             f"{week_label(min(four))[:5]} to {as_of[5:]}{star(four)} (review weeks run Sunday to Saturday).", "",
+             "Every priced prediction of the current production models on market lines (2+ books price both sides before "
+             "the prediction), both sides, no search settings, at the best price quoted before the prediction: all books, "
+             "then your four books. EV = model probability x decimal price - 1, 10-point bands, negative bands included. "
+             "Cell = ROI % per unit staked (plays); – = no plays. Thin lines (fewer than 2 books, mostly alternate lines) are "
+             "left out of the view and kept in `ev_band_weeks.csv`."
+             + (" * includes SOG V2's rescored predictions (same fit, before its first published slate on 2026-11-15)."
+                if star(four) else "") + " Points start with the current model (2026-11-17). Rebuilt by the weekly evaluation.",
+             ""]
+    part = grid[grid.split.eq(MARKET_SPLIT[0][0])] if len(grid) else grid
+    if part.empty:
         return "\n".join(lines + ["No priced predictions."]) + "\n"
-    # One table per line and side, all books beside the four books (the 12-01 layout the operator asked for):
-    # every EV band down the side, negative bands included; each week, then the total, for each scope.
     scopes = (("All", "All books"), ("Four", "Your four books"))
-    for split, _ in MARKET_SPLIT:
-        part = grid[grid.split.eq(split)]
-        if part.empty:
-            continue
-        lines += [f"## {split}", ""]
-        for (lane, line, side), g in part.groupby(["lane", "line", "side"], sort=True):
-            weeks = sorted(g.week.unique())
-            head = [week_label(w) + ("*" if w in rescored_weeks else "") for w in weeks]
-            cols = [f"{short} {h}" for short, _ in scopes for h in head + ["all weeks"]]
-            lines += [f"### {lane} {line} {side}", "", "| EV | " + " | ".join(cols) + " |",
-                      "|---|" + "---:|" * len(cols)]
-            for band in EV_LABELS:
-                b = g[g.ev_band.astype(str).eq(band)]
-                if b.empty:
-                    continue
-                cells = []
-                for _, scope in scopes:
-                    s = b[b.books.eq(scope)]
-                    by_week = {w: f"{100 * x:+.1f} ({n})" for w, x, n in zip(s.week, s.roi, s.plays)}
+    cols = [f"{short} {name}" for short, _ in scopes for name, _ in periods]
+    for (lane, line, side), g in part.groupby(["lane", "line", "side"], sort=True):
+        lines += [f"### {lane} {line} {side}", "", "| EV | " + " | ".join(cols) + " |", "|---|" + "---:|" * len(cols)]
+        for band in EV_LABELS:
+            b = g[g.ev_band.astype(str).eq(band)]
+            cells = []
+            for _, scope in scopes:
+                for _, weeks in periods:
+                    s = b[b.books.eq(scope) & b.week.isin(weeks)]
                     n = int(s.plays.sum())
-                    cells += [by_week.get(w, "–") for w in weeks]
                     cells.append(f"{100 * (s.roi * s.plays).sum() / n:+.1f} ({n})" if n else "–")
+            if any(c != "–" for c in cells):
                 lines.append(f"| {band_label(band)} | " + " | ".join(cells) + " |")
-            lines.append("")
+        lines.append("")
     return "\n".join(lines) + "\n"
 
 
