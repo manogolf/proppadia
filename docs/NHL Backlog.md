@@ -3667,6 +3667,10 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
      full refund). Reason: Novig's Fair Value Settlement - a scratched player's prop settles at the market price in the 30 min
      before the news, not as a refund. Our Under paid 0.439/contract, so the pre-news Over was ~56.1% vs our 54% quote.
      The paper maker already settles voids at Novig's settled value (`settled_value`); its header note was stale, fixed.
+     Paper ledger check 2026-12-05 (operator: scratches unlikely to settle in our favor, news leaks first): 272 void orders
+     (57 players). All posted: settlement beat our price 187, worse 78 (mean +0.010/contract, the margin). Filled only: 49,
+     23 better / 24 worse, -$0.47 total (mean -0.001) - fills erase the margin, so scratches run about break-even for us, not a
+     source of edge. SOG Under, all posted: mean -0.013 (33). Small; recheck as voids build.
      Our watch flags do not read nhl.com projected lineups - consider them as a pre-send scratch check.
   - Balance read 2026-12-05 (operator: "I want verification"): `--balance` reads `GET /v3/account/subaccounts/{keyId}/balance`
     and `GET /v3/account/positions` with the subaccount's read key (the earlier "balance needs a wider scope" was a different
