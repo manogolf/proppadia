@@ -3671,6 +3671,11 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
      (57 players). All posted: settlement beat our price 187, worse 78 (mean +0.010/contract, the margin). Filled only: 49,
      23 better / 24 worse, -$0.47 total (mean -0.001) - fills erase the margin, so scratches run about break-even for us, not a
      source of edge. SOG Under, all posted: mean -0.013 (33). Small; recheck as voids build.
+     Live vs paper fill check 2026-12-05/06 (`tmp/novig_fill_timing.py`): 64 live orders 12-04..12-05, every one with a paper
+     order on the same market (SOG 2.5 Under, 1-pt margin). Filled: live 32 (50%), paper 26 (41%); agree on 58 of 64 (26 both,
+     32 neither), live-only 6, paper-only 0. Contracts: live 31,020 vs paper 26,000 of 64,000. Live-only: Schaefer, Stamkos,
+     Kucherov (live price 0.5-1 pt richer than paper's, since sent at a different time), Horvat, Nazar, Tuch (same price: paper
+     counts equal-price takes as behind the queue). Paper is the floor it was built to be; its fills hold up in live.
      Our watch flags do not read nhl.com projected lineups - consider them as a pre-send scratch check.
   - Balance read 2026-12-05 (operator: "I want verification"): `--balance` reads `GET /v3/account/subaccounts/{keyId}/balance`
     and `GET /v3/account/positions` with the subaccount's read key (the earlier "balance needs a wider scope" was a different
