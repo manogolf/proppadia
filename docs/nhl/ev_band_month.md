@@ -4,6 +4,31 @@ Month = past 4 weeks, 11-08 to 12-05; season = since each current model's start 
 
 Every priced prediction of the current production models on market lines (2+ books price both sides before the prediction), both sides, no search settings, at the best price quoted before the prediction. EV = model probability x decimal price - 1, 10-point bands, negative bands included; Over and Under under each band; All = best price at all books, Four = best price at your four books. Cell = ROI % per unit staked (plays); – = no plays. Thin lines (fewer than 2 books, mostly alternate lines) are kept in `ev_band_weeks.csv`. * includes SOG V2's rescored predictions (same fit, before its first published slate on 2026-11-15). Points start with the current model (2026-11-17). Rebuilt by the weekly evaluation in a month-ending week.
 
+## Findings to review
+
+Decision: KEEP, TRY, WATCH or REJECT ("proposed" until you decide). Change it in `backend/nhl/config/nhl_weekly_review_register_v1.json`. Cell = ROI % (plays), market lines.
+
+| Id | Decision | Finding | Books | month | season | Source | Note |
+|---|---|---|---|---:|---:|---|---|
+| F1 | KEEP (proposed 2026-12-06) | SOG 1.5 Under at EV +10 to +30 wins | Four | +16.3 (180) | +14.9 (260) | EV band grid 2026-12-05 | Holds in the month and the season at both scopes. |
+| F1 | KEEP (proposed 2026-12-06) | SOG 1.5 Under at EV +10 to +30 wins | All | +9.6 (319) | +9.3 (457) | EV band grid 2026-12-05 | Holds in the month and the season at both scopes. |
+| F2 | REJECT (proposed 2026-12-06) | SOG 1.5 at EV -10 to 0 wins (both sides) | Four | -3.7 (1448) | -3.5 (2028) | 12-01 review (P2.73) | Held only at the 1 pm all-books price; at the price before the prediction it is flat at all books and loses at the four. |
+| F2 | REJECT (proposed 2026-12-06) | SOG 1.5 at EV -10 to 0 wins (both sides) | All | -1.1 (1431) | -0.3 (2008) | 12-01 review (P2.73) | Held only at the 1 pm all-books price; at the price before the prediction it is flat at all books and loses at the four. |
+| F3 | TRY (proposed 2026-12-06) | SOG 1.5 Over at EV +20 to +30 loses (skip) | Four | -12.4 (31) | -12.5 (40) | EV band grid 2026-12-05 | Skip rule on paper; few plays (40 season at the four). |
+| F3 | TRY (proposed 2026-12-06) | SOG 1.5 Over at EV +20 to +30 loses (skip) | All | -15.7 (34) | -18.0 (45) | EV band grid 2026-12-05 | Skip rule on paper; few plays (40 season at the four). |
+| F4 | WATCH (proposed 2026-12-06) | Points 0.5 Under at EV +20 and up loses | Four | -23.8 (119) | -23.8 (119) | EV band grid 2026-12-05 | Model expects too few points (P2.99, P2.103); fix on the model side, not a skip rule. |
+| F4 | WATCH (proposed 2026-12-06) | Points 0.5 Under at EV +20 and up loses | All | -21.9 (145) | -21.9 (145) | EV band grid 2026-12-05 | Model expects too few points (P2.99, P2.103); fix on the model side, not a skip rule. |
+| F5 | WATCH (proposed 2026-12-06) | Points 0.5 Over at EV +10 to +20 wins | All | +9.9 (130) | +9.9 (130) | EV band grid 2026-12-05 | Stronger at all books than at the four. |
+| F5 | WATCH (proposed 2026-12-06) | Points 0.5 Over at EV +10 to +20 wins | Four | +4.4 (101) | +4.4 (101) | EV band grid 2026-12-05 | Stronger at all books than at the four. |
+| F6 | WATCH (proposed 2026-12-06) | SOG 2.5 Under at EV 0 to +10 wins | Four | +4.0 (372) | +5.1 (513) | weekly grid 2026-12-05 (+5.1%) | Small edge at both scopes; the next band (+10 to +20) loses at the four. |
+| F6 | WATCH (proposed 2026-12-06) | SOG 2.5 Under at EV 0 to +10 wins | All | +4.1 (503) | +3.6 (693) | weekly grid 2026-12-05 (+5.1%) | Small edge at both scopes; the next band (+10 to +20) loses at the four. |
+| F7 | TRY (proposed 2026-12-06) | SOG 3.5 Over at EV -10 to +10 wins | All | +12.4 (245) | +12.1 (330) | EV band grid 2026-12-05 | Long prices; on paper only. |
+| F7 | TRY (proposed 2026-12-06) | SOG 3.5 Over at EV -10 to +10 wins | Four | +5.1 (238) | +4.9 (317) | EV band grid 2026-12-05 | Long prices; on paper only. |
+| F8 | WATCH (proposed 2026-12-06) | SOG 2.5 Over at EV +20 to +30 wins | All | +9.9 (47) | +18.3 (62) | EV band grid 2026-12-05 | All books only; few plays. |
+| F8 | WATCH (proposed 2026-12-06) | SOG 2.5 Over at EV +20 to +30 wins | Four | -0.7 (32) | -3.6 (45) | EV band grid 2026-12-05 | All books only; few plays. |
+
+## Every EV band
+
 ### points 0.5
 
 | EV | Side | All month | All season | Four month | Four season |

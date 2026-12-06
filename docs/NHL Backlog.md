@@ -3574,6 +3574,21 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     SOG 2.5 Under for players with 1-50 last-season games from 12-02; (b) removal rule for their 2.5 Overs, tested on the same new slates. Review 12-31.
   - Operator 2026-12-01 "Yes, track it": both rules pre-registered as P2.76.
 
+### P2.119 Weekly review register: findings, tests, shadows and backlog decisions (2026-12-06)
+
+Operator 2026-12-06: "should we look at earlier findings next? find what try, keep, reject?", then "start and insert into
+reviews. we'll check weekly and document decisions", with tests, shadows and backlog items listed so they are reviewed each week.
+- Register: `backend/nhl/config/nhl_weekly_review_register_v1.json`. Findings carry lane, line, sides and EV bands; the weekly
+  evaluation fills their numbers (market lines, best price before the prediction) in `docs/nhl/ev_band_weeks.md` (last week,
+  current week, past 4 weeks) and, every fourth Sunday, `docs/nhl/ev_band_month.md` (month, season). Items list tests, shadows,
+  trials and decisions due by backlog id; their detail stays in those items.
+- First decisions are PROPOSED (2026-12-06), awaiting the operator: F1 SOG 1.5 Under EV +10..+30 KEEP (four books +16.3% month,
+  +14.9% season); F2 SOG 1.5 EV -10..0 (the 12-01 finding) REJECT (four -3.5% season, all -0.3%); F3 SOG 1.5 Over EV +20..+30 TRY
+  as a skip (four -12.5%, 40); F4 Points 0.5 Under EV +20+ WATCH, model side (four -23.8%, 119); F5 Points 0.5 Over EV +10..+20
+  WATCH (all +9.9%, four +4.4%); F6 SOG 2.5 Under EV 0..+10 WATCH (four +5.1%, 513); F7 SOG 3.5 Over EV -10..+10 TRY on paper
+  (all +12.1%, four +4.9%); F8 SOG 2.5 Over EV +20..+30 WATCH (all +18.3%, 62).
+- Decisions due now: P2.35 Puck Line keep or drop (early December), P2.63 stacked plays (deferred past the 11-28/11-30 reviews).
+
 ### P2.118 Station Points Unders by game total (research only, 2026-12-04)
 
 Operator 2026-12-04: passed on most Points Unders in games expected to score high ("I passed on nearly all of the games that

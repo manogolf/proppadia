@@ -4,6 +4,49 @@ Current week = 11-29 to 12-05; last week = 11-22 to 11-28; past 4 weeks = 11-08 
 
 Every priced prediction of the current production models on market lines (2+ books price both sides before the prediction), both sides, no search settings, at the best price quoted before the prediction. EV = model probability x decimal price - 1, 10-point bands, negative bands included; Over and Under under each band; All = best price at all books, Four = best price at your four books. Cell = ROI % per unit staked (plays); – = no plays. Thin lines (fewer than 2 books, mostly alternate lines) are kept in `ev_band_weeks.csv`. * includes SOG V2's rescored predictions (same fit, before its first published slate on 2026-11-15). Points start with the current model (2026-11-17). Rebuilt by the weekly evaluation; the monthly view (`ev_band_month.md`) every fourth Sunday.
 
+## Findings to review
+
+Decision: KEEP, TRY, WATCH or REJECT ("proposed" until you decide). Change it in `backend/nhl/config/nhl_weekly_review_register_v1.json`. Cell = ROI % (plays), market lines.
+
+| Id | Decision | Finding | Books | last week | current week | past 4 weeks | Source | Note |
+|---|---|---|---|---:|---:|---:|---|---|
+| F1 | KEEP (proposed 2026-12-06) | SOG 1.5 Under at EV +10 to +30 wins | Four | -4.0 (35) | +16.6 (46) | +16.3 (180) | EV band grid 2026-12-05 | Holds in the month and the season at both scopes. |
+| F1 | KEEP (proposed 2026-12-06) | SOG 1.5 Under at EV +10 to +30 wins | All | +13.5 (66) | +17.5 (75) | +9.6 (319) | EV band grid 2026-12-05 | Holds in the month and the season at both scopes. |
+| F2 | REJECT (proposed 2026-12-06) | SOG 1.5 at EV -10 to 0 wins (both sides) | Four | -5.9 (357) | -8.0 (336) | -3.7 (1448) | 12-01 review (P2.73) | Held only at the 1 pm all-books price; at the price before the prediction it is flat at all books and loses at the four. |
+| F2 | REJECT (proposed 2026-12-06) | SOG 1.5 at EV -10 to 0 wins (both sides) | All | -2.9 (372) | -0.8 (320) | -1.1 (1431) | 12-01 review (P2.73) | Held only at the 1 pm all-books price; at the price before the prediction it is flat at all books and loses at the four. |
+| F3 | TRY (proposed 2026-12-06) | SOG 1.5 Over at EV +20 to +30 loses (skip) | Four | +29.6 (8) | +50.6 (4) | -12.4 (31) | EV band grid 2026-12-05 | Skip rule on paper; few plays (40 season at the four). |
+| F3 | TRY (proposed 2026-12-06) | SOG 1.5 Over at EV +20 to +30 loses (skip) | All | +24.0 (10) | +61.3 (5) | -15.7 (34) | EV band grid 2026-12-05 | Skip rule on paper; few plays (40 season at the four). |
+| F4 | WATCH (proposed 2026-12-06) | Points 0.5 Under at EV +20 and up loses | Four | -5.5 (31) | -31.8 (57) | -23.8 (119) | EV band grid 2026-12-05 | Model expects too few points (P2.99, P2.103); fix on the model side, not a skip rule. |
+| F4 | WATCH (proposed 2026-12-06) | Points 0.5 Under at EV +20 and up loses | All | -21.7 (38) | -20.3 (68) | -21.9 (145) | EV band grid 2026-12-05 | Model expects too few points (P2.99, P2.103); fix on the model side, not a skip rule. |
+| F5 | WATCH (proposed 2026-12-06) | Points 0.5 Over at EV +10 to +20 wins | All | +8.5 (37) | +14.9 (49) | +9.9 (130) | EV band grid 2026-12-05 | Stronger at all books than at the four. |
+| F5 | WATCH (proposed 2026-12-06) | Points 0.5 Over at EV +10 to +20 wins | Four | -6.3 (27) | +18.7 (39) | +4.4 (101) | EV band grid 2026-12-05 | Stronger at all books than at the four. |
+| F6 | WATCH (proposed 2026-12-06) | SOG 2.5 Under at EV 0 to +10 wins | Four | +6.1 (78) | +19.7 (94) | +4.0 (372) | weekly grid 2026-12-05 (+5.1%) | Small edge at both scopes; the next band (+10 to +20) loses at the four. |
+| F6 | WATCH (proposed 2026-12-06) | SOG 2.5 Under at EV 0 to +10 wins | All | +8.9 (115) | +15.7 (118) | +4.1 (503) | weekly grid 2026-12-05 (+5.1%) | Small edge at both scopes; the next band (+10 to +20) loses at the four. |
+| F7 | TRY (proposed 2026-12-06) | SOG 3.5 Over at EV -10 to +10 wins | All | +40.0 (52) | -5.9 (34) | +12.4 (245) | EV band grid 2026-12-05 | Long prices; on paper only. |
+| F7 | TRY (proposed 2026-12-06) | SOG 3.5 Over at EV -10 to +10 wins | Four | -7.5 (47) | -1.4 (31) | +5.1 (238) | EV band grid 2026-12-05 | Long prices; on paper only. |
+| F8 | WATCH (proposed 2026-12-06) | SOG 2.5 Over at EV +20 to +30 wins | All | +58.3 (10) | +3.5 (8) | +9.9 (47) | EV band grid 2026-12-05 | All books only; few plays. |
+| F8 | WATCH (proposed 2026-12-06) | SOG 2.5 Over at EV +20 to +30 wins | Four | +68.2 (6) | -10.7 (6) | -0.7 (32) | EV band grid 2026-12-05 | All books only; few plays. |
+
+## Tests, shadows and backlog items to review
+
+| Backlog | Item | Kind | Status | Check |
+|---|---|---|---|---|
+| P2.74, P2.89, P2.92 | SOG candidate shadows SOG_MEM_ROLE, SOG_MR_LINEUP, SOG_MR_LINEUP_OUT | shadow | running | daily log loss x1000 vs V2; weekly |
+| P2.58, P2.96, P2.106 | Points candidate shadows MRL, B23, LONG | shadow | running | daily log loss vs production; weekly |
+| P2.98 | Skip plays the market moved 1+ point against (SOG from 12-01, Points from 12-02) | forward test | counting | weekly, tmp/roi/toward.py |
+| P2.90 | SOG market moved 3+ points toward our side | forward test | counting | weekly, tmp/roi/toward.py |
+| P2.76 | Short-NHL-stint SOG 2.5 paper rules | paper test | counting | decide at 250 counted Under plays |
+| P2.118 | Points 6.5 game-total Unders | station test | counting | daily line; weekly |
+| P2.43 | Plus-money picks | collection | collecting | weekly |
+| P2.49 | Hot-streak tag | watch | watch | weekly |
+| P2.95 | SOG players whose disagreements with the market keep losing | lead | lean, no decision | decide try or reject |
+| P2.116 | Novig live maker, one line | live trial | running | weekly fills and P/L |
+| P2.47, P2.64, P2.65 | Trials: NHL.com lineups, Daily Faceoff lines, Novig order books | trial | running to 2026-12-31 | keep or stop at 12-31 |
+| P2.35 | Puck Line lane keep or drop | decision | due early December | decide |
+| P2.63 | Same-team stacked plays and opponent defence | decision | deferred past the 11-28/11-30 reviews | decide |
+
+## Every EV band
+
 ### points 0.5
 
 | EV | Side | All last week | All current week | All past 4 weeks | Four last week | Four current week | Four past 4 weeks |

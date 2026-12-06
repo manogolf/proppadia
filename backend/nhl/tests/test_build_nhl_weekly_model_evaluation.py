@@ -219,6 +219,24 @@ class QualityTests(unittest.TestCase):
         self.assertEqual(ev.band_label("-40..-30"), "−40 to −30")
         self.assertEqual(ev.band_label("-10..0"), "−10 to 0")
 
+    def test_findings_get_this_review_numbers_and_items_are_listed(self):
+        rows = pd.DataFrame({"lane": ["sog"] * 2, "line": [1.5] * 2, "selected_side": ["UNDER"] * 2,
+                             "slate_date": ["2026-11-28", "2026-12-01"], "p_side": [0.6, 0.6], "win": [1, 1],
+                             "decimal_price": [2.0, 2.0], "decimal_price_all": [2.0, 2.0], "market_books": [2, 2]})
+        register = {"findings": [{"id": "F1", "finding": "SOG 1.5 Under wins", "lane": "sog", "line": 1.5,
+                                  "sides": ["UNDER"], "bands": ["20..30"], "books": ["Your four books"],
+                                  "source": "grid", "decision": "KEEP", "decided": "proposed 2026-12-06"}],
+                    "items": [{"backlog": "P2.98", "item": "Skip test", "kind": "forward test", "status": "counting",
+                               "check": "weekly"}]}
+        g = ev.weekly_grid(rows, "2026-12-05")
+        text = ev.render_weeks(g, "2026-12-05", set(), register)
+        self.assertIn("| F1 | KEEP (proposed 2026-12-06) | SOG 1.5 Under wins | Four | +100.0 (1) | +100.0 (1) | +100.0 (2) |", text)
+        self.assertIn("| P2.98 | Skip test | forward test | counting | weekly |", text)
+        month = ev.render_month(g, "2026-12-05", set(), register)
+        self.assertIn("| F1 | KEEP (proposed 2026-12-06) | SOG 1.5 Under wins | Four | +100.0 (2) | +100.0 (2) |", month)
+        self.assertNotIn("P2.98", month)
+        self.assertTrue(ev.load_register()["findings"])     # the committed register parses
+
     def test_grid_splits_market_lines_from_thin_lines(self):
         rows = pd.DataFrame({"game_id": [1, 1], "player_id": [2, 3], "line": [1.5, 1.5]})
         books = ev.market_books(rows, [[1, 2, 1.5, 3]])
