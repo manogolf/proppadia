@@ -3663,7 +3663,8 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
      Operator 2026-12-05: star O2.5 still goes either way; no change for stars in general. Watch the quick star fills
      when the opponent is a bottom team - that is the case item 4 should split out.
      Kucherov 12-05: filled ($4.60, 2.2 min after posting) but did not play (absent from the TB-OTT box score; nhl.com
-     projected lineups had him undisclosed). Position still open after the final; confirm Novig voids and refunds it.
+     projected lineups had him undisclosed). Settled later that night: $4.39 returned on $4.60 cost ($0.21 short of a
+     full refund; reason not yet known - the app's "Returned" note may say).
      Our watch flags do not read nhl.com projected lineups - consider them as a pre-send scratch check.
   - Balance read 2026-12-05 (operator: "I want verification"): `--balance` reads `GET /v3/account/subaccounts/{keyId}/balance`
     and `GET /v3/account/positions` with the subaccount's read key (the earlier "balance needs a wider scope" was a different
