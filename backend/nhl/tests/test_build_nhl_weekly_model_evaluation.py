@@ -273,6 +273,17 @@ class QualityTests(unittest.TestCase):
         self.assertEqual((float(over.decimal_price), float(over.decimal_price_all)), (2.0, 2.1))   # novig vs draftkings
         self.assertEqual(int(over.market_books), 2)                   # fanduel and novig price both sides
 
+    def test_each_table_names_the_books_behind_its_prices(self):
+        rows = pd.DataFrame({"lane": ["sog"], "line": [1.5], "selected_side": ["OVER"], "slate_date": ["2026-12-01"],
+                             "p_side": [0.6], "win": [1], "decimal_price": [2.0], "decimal_price_all": [2.0], "market_books": [2]})
+        prices = pd.DataFrame({"lane": ["sog", "sog", "sog", "sog"], "line": [1.5, 1.5, 2.5, 1.5],
+                               "price_scope": ["all_books", "my_books", "all_books", "all_books"],
+                               "sportsbook_key": ["draftkings", "novig", "fanduel", "betmgm"]})
+        books = ev.book_days([prices.iloc[:3].assign(day="2026-12-01"), prices.iloc[3:].assign(day="2026-10-01")],
+                             pd.DataFrame())
+        text = ev.render_weeks(ev.weekly_grid(rows, "2026-12-05"), "2026-12-05", set(), None, books)
+        self.assertIn("All books: DraftKings.  \nFour books: Novig.", text)   # 2.5 and an old week left out
+
     def test_grid_splits_market_lines_from_thin_lines(self):
         rows = pd.DataFrame({"game_id": [1, 1], "player_id": [2, 3], "line": [1.5, 1.5]})
         books = ev.market_books(rows, [[1, 2, 1.5, 3]])

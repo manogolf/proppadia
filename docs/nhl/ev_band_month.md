@@ -2,7 +2,7 @@
 
 Month = past 4 weeks, 11-08 to 12-05; season = since each current model's start (weeks 10-25 to 12-05*). Monthly reviews run every fourth Sunday; next month ends 2027-01-02.
 
-Every priced prediction of the current production models on market lines (2+ books price both sides before the prediction), both sides, no search settings, at the best price quoted before the prediction. EV = model probability x decimal price - 1, 10-point bands, negative bands included; Over and Under under each band; All = best price at all books, Four = best price at your four books. Cell = ROI % per unit staked (plays); – = no plays. Thin lines (fewer than 2 books, mostly alternate lines) are kept in `ev_band_weeks.csv`. * includes SOG V2's rescored predictions (same fit, before its first published slate on 2026-11-15). Points start with the current model (2026-11-17); Saves with theirs (2026-11-02), all goalie lines pooled. Rebuilt by the weekly evaluation in a month-ending week.
+Every priced prediction of the current production models on market lines (2+ books price both sides before the prediction), both sides, no search settings, at the best price quoted before the prediction. EV = model probability x decimal price - 1, 10-point bands, negative bands included; Over and Under under each band; All = best price at all books, Four = best price at your four books. Cell = ROI % per unit staked (plays); – = no plays. Above each table: the books that gave a best price used in it. Thin lines (fewer than 2 books, mostly alternate lines) are kept in `ev_band_weeks.csv`. * includes SOG V2's rescored predictions (same fit, before its first published slate on 2026-11-15). Points start with the current model (2026-11-17); Saves with theirs (2026-11-02), all goalie lines pooled. Rebuilt by the weekly evaluation in a month-ending week.
 
 ## Findings to review
 
@@ -31,6 +31,9 @@ Decision: KEEP, TRY, WATCH or REJECT; PENDING until you decide. Change it in `ba
 
 ### points 0.5
 
+All books: Bally Bet, BetMGM, BetOnline, BetOpenly, BetRivers, Caesars, Courtside, DraftKings, ESPN BET, Fanatics, FanDuel, Hard Rock, Kalshi, Novig, Pinnacle, ProphetX.  
+Four books: BetOnline, Kalshi, Novig, Pinnacle.
+
 | Side | EV | All month | All season | Four month | Four season |
 |---|---|---:|---:|---:|---:|
 | Over | below −40 | -21.6 (14) | -21.6 (14) | -8.1 (13) | -8.1 (13) |
@@ -58,6 +61,9 @@ Decision: KEEP, TRY, WATCH or REJECT; PENDING until you decide. Change it in `ba
 
 ### points 1.5
 
+All books: Bally Bet, BetMGM, BetOnline, BetRivers, Caesars, Courtside, DraftKings, ESPN BET, Fanatics, FanDuel, Hard Rock, Kalshi, Novig, Pinnacle, ProphetX.  
+Four books: BetOnline, Kalshi, Novig, Pinnacle.
+
 | Side | EV | All month | All season | Four month | Four season |
 |---|---|---:|---:|---:|---:|
 | Over | below −40 | -23.2 (363) | -23.2 (363) | -23.0 (434) | -23.0 (434) |
@@ -82,6 +88,9 @@ Decision: KEEP, TRY, WATCH or REJECT; PENDING until you decide. Change it in `ba
 
 ### points 2.5
 
+All books: Bally Bet, BetOnline, BetRivers, Caesars, Courtside, DraftKings, ESPN BET, Fanatics, FanDuel, Kalshi, Novig, ProphetX.  
+Four books: BetOnline, Kalshi, Novig.
+
 | Side | EV | All month | All season | Four month | Four season |
 |---|---|---:|---:|---:|---:|
 | Over | below −40 | -37.3 (212) | -37.3 (212) | -35.6 (223) | -35.6 (223) |
@@ -100,6 +109,9 @@ Decision: KEEP, TRY, WATCH or REJECT; PENDING until you decide. Change it in `ba
 | Under | +10 to +20 | +28.4 (4) | +28.4 (4) | +28.4 (4) | +28.4 (4) |
 
 ### saves (all lines)
+
+All books: BetMGM, BetOnline, BetOpenly, Bovada, Caesars, Courtside, DraftKings, ESPN BET, FanDuel, Fliff, Hard Rock, Novig, Pinnacle, ProphetX.  
+Four books: BetOnline, Novig, Pinnacle.
 
 | Side | EV | All month | All season | Four month | Four season |
 |---|---|---:|---:|---:|---:|
@@ -124,6 +136,9 @@ Decision: KEEP, TRY, WATCH or REJECT; PENDING until you decide. Change it in `ba
 | Under | +40 to +50 | +186.0 (1) | +186.0 (1) | – | – |
 
 ### sog 1.5
+
+All books: Bally Bet, BetMGM, BetOnline, BetOpenly, BetRivers, Bovada, Caesars, Courtside, DraftKings, ESPN BET, Fanatics, FanDuel, Fliff, Hard Rock, Novig, Pinnacle, ProphetX.  
+Four books: BetOnline, Novig, Pinnacle.
 
 | Side | EV | All month | All season | Four month | Four season |
 |---|---|---:|---:|---:|---:|
@@ -153,6 +168,9 @@ Decision: KEEP, TRY, WATCH or REJECT; PENDING until you decide. Change it in `ba
 
 ### sog 2.5
 
+All books: Bally Bet, BetMGM, BetOnline, BetOpenly, BetRivers, Bovada, Caesars, Courtside, DraftKings, ESPN BET, Fanatics, FanDuel, Fliff, Hard Rock, Novig, Pinnacle, ProphetX.  
+Four books: BetOnline, Novig, Pinnacle.
+
 | Side | EV | All month | All season | Four month | Four season |
 |---|---|---:|---:|---:|---:|
 | Over | below −40 | -31.2 (8) | -23.3 (11) | -39.7 (9) | -19.8 (14) |
@@ -178,6 +196,9 @@ Decision: KEEP, TRY, WATCH or REJECT; PENDING until you decide. Change it in `ba
 | Under | +40 to +50 | -100.0 (1) | -100.0 (1) | – | – |
 
 ### sog 3.5
+
+All books: Bally Bet, BetMGM, BetOnline, BetOpenly, BetRivers, Bovada, Caesars, Courtside, DraftKings, ESPN BET, Fanatics, FanDuel, Hard Rock, Novig, Pinnacle, ProphetX.  
+Four books: BetOnline, Novig, Pinnacle.
 
 | Side | EV | All month | All season | Four month | Four season |
 |---|---|---:|---:|---:|---:|

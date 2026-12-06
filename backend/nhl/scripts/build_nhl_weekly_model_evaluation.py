@@ -383,7 +383,7 @@ def saves_ev_rows(day: str, load_candidates) -> pd.DataFrame:
     the four books and at all books, and how many books priced both sides of the line."""
     from backend.nhl.scripts.report_nhl_sog_points_price_view import MY_BOOKS
     snapshots = len(list((OPERATIONAL / "odds_observations" / "season=2026" / f"slate_date={day}").glob("observation=*")))
-    path = CACHE / "saves_ev" / f"{day}_{snapshots}_v1.csv"
+    path = CACHE / "saves_ev" / f"{day}_{snapshots}_v2.csv"   # v2 adds the best-price books
     if path.is_file():
         return pd.read_csv(path)
     ce = two_sided_lines.candidate_export
@@ -396,7 +396,7 @@ def saves_ev_rows(day: str, load_candidates) -> pd.DataFrame:
                                line=float(r["market_line"]), p_over=float(r["probability_over"]),
                                outcome=r["outcome_side"]) for r in rows if r.get("outcome_status") == "SETTLED"])
     cols = ["lane", "slate_date", "game_id", "player_id", "line", "selected_side", "p_side", "win", "decimal_price",
-            "decimal_price_all", "market_books"]
+            "decimal_price_all", "market_books", "book", "book_all"]
     if preds.empty:
         out = pd.DataFrame(columns=cols)
     else:
@@ -412,15 +412,18 @@ def saves_ev_rows(day: str, load_candidates) -> pd.DataFrame:
         ok = pair.OVER.notna() & pair.UNDER.notna() & (pair.OVER + pair.UNDER).le(two_sided_lines.HOLD_CAP)
         books = pair[ok].reset_index().groupby(key).size().rename("market_books")
         priced = q[q.decimal_price.gt(1)]
-        best = lambda frame: frame.groupby(key + ["quote_side"]).decimal_price.max()
+        def best(frame):
+            top = frame.sort_values(["decimal_price", "sportsbook_key"]).groupby(key + ["quote_side"]).tail(1)
+            return top.set_index(key + ["quote_side"])[["decimal_price", "sportsbook_key"]]
         all_best, my_best = best(priced), best(priced[priced.sportsbook_key.isin(MY_BOOKS)])
         parts = []
         for side in ("OVER", "UNDER"):
             r = preds.assign(selected_side=side, p_side=preds.p_over if side == "OVER" else 1 - preds.p_over,
                              win=(preds.outcome == side).astype(int))
             idx = pd.MultiIndex.from_frame(r[key].assign(quote_side=side))
-            r["decimal_price"] = my_best.reindex(idx).to_numpy()
-            r["decimal_price_all"] = all_best.reindex(idx).to_numpy()
+            mine, every = my_best.reindex(idx), all_best.reindex(idx)
+            r["decimal_price"], r["book"] = mine.decimal_price.to_numpy(), mine.sportsbook_key.to_numpy()
+            r["decimal_price_all"], r["book_all"] = every.decimal_price.to_numpy(), every.sportsbook_key.to_numpy()
             parts.append(r)
         out = pd.concat(parts, ignore_index=True)
         out = out.merge(books.reset_index(), on=key, how="left").fillna({"market_books": 0})
@@ -465,7 +468,43 @@ def is_month_week(as_of: str, anchor: str = MONTH_ANCHOR) -> bool:
     return (date.fromisoformat(as_of) - date.fromisoformat(anchor)).days % 28 == 0
 
 
-def band_side_tables(part: pd.DataFrame, periods: tuple) -> list[str]:
+BOOK_NAMES = {"betonlineag": "BetOnline", "novig": "Novig", "kalshi": "Kalshi", "pinnacle": "Pinnacle",
+              "draftkings": "DraftKings", "fanduel": "FanDuel", "betmgm": "BetMGM", "williamhill_us": "Caesars",
+              "espnbet": "ESPN BET", "hardrockbet": "Hard Rock", "ballybet": "Bally Bet", "betrivers": "BetRivers",
+              "bovada": "Bovada", "fanatics": "Fanatics", "prophetx": "ProphetX", "courtside": "Courtside",
+              "lowvig": "LowVig", "mybookieag": "MyBookie", "betus": "BetUS", "fliff": "Fliff", "bet365": "bet365",
+              "polymarket": "Polymarket", "betparx": "betPARX", "rebet": "ReBet", "betopenly": "BetOpenly"}
+
+
+def book_days(price_books: list[pd.DataFrame], saves: pd.DataFrame) -> pd.DataFrame:
+    """lane, day, line, scope, book for every book that supplied a best price (SOG/Points price caches, Saves rows)."""
+    scope = {"all_books": "All books", "my_books": "Your four books"}
+    parts = [p[["lane", "day", "line", "price_scope", "sportsbook_key"]].rename(columns={"price_scope": "scope", "sportsbook_key": "book"})
+             .assign(scope=lambda f: f.scope.map(scope)) for p in price_books if len(p)]
+    if len(saves) and "book" in saves:
+        s = saves.rename(columns={"slate_date": "day"})
+        parts += [s[["lane", "day", "line", "book"]].assign(scope="Your four books"),
+                  s[["lane", "day", "line", "book_all"]].rename(columns={"book_all": "book"}).assign(scope="All books")]
+    out = pd.concat(parts, ignore_index=True).dropna(subset=["book"]) if parts else pd.DataFrame(
+        columns=["lane", "day", "line", "scope", "book"])
+    return out.drop_duplicates()
+
+
+def books_line(books: pd.DataFrame | None, lane: str, days: set[str], line: float | None = None) -> list[str]:
+    """Above each table (operator 2026-12-06): the books that supplied a best price used in the table's period,
+    for All and for Four."""
+    if books is None or books.empty:
+        return []
+    b = books[books.lane.eq(lane) & books.day.astype(str).isin(days)]
+    if line is not None and lane != "saves":            # Saves pool every goalie line
+        b = b[pd.to_numeric(b.line, errors="coerce").eq(line)]
+    names = lambda scope: ", ".join(sorted({BOOK_NAMES.get(k, k) for k in b[b.scope.eq(scope)].book.dropna()},
+                                           key=str.lower)) or "none"
+    return [f"All books: {names('All books')}.  ", f"Four books: {names('Your four books')}.", ""]
+
+
+def band_side_tables(part: pd.DataFrame, periods: tuple, books: pd.DataFrame | None = None,
+                     as_of: str | None = None) -> list[str]:
     """Per lane and line one table: EV band rows with Over and Under under each band, and all books beside the four
     books as columns, one column per period (operator 2026-12-06)."""
     scopes = (("All", "All books"), ("Four", "Your four books"))
@@ -473,7 +512,10 @@ def band_side_tables(part: pd.DataFrame, periods: tuple) -> list[str]:
     lines = ["## Every EV band", ""]
     for (lane, line), g in part.groupby(["lane", "line"], sort=True):
         title = f"{lane} (all lines)" if lane == "saves" else f"{lane} {line}"
-        lines += [f"### {title}", "", "| Side | EV | " + " | ".join(cols) + " |", "|---|---|" + "---:|" * len(cols)]
+        weeks = set().union(*(w for _, w in periods))
+        days = {d for d in (books.day.astype(str).unique() if books is not None and len(books) else [])
+                if as_of and week_ending(d, as_of) in weeks}
+        lines += [f"### {title}", ""] + books_line(books, lane, days, line) + ["| Side | EV | " + " | ".join(cols) + " |", "|---|---|" + "---:|" * len(cols)]
         for side in ("OVER", "UNDER"):          # by side, then EV (operator 2026-12-06)
             for band in EV_LABELS:
                 b = g[g.ev_band.astype(str).eq(band) & g.side.eq(side)]
@@ -540,12 +582,13 @@ def _intro(rescored_note: bool) -> str:
             "the prediction), both sides, no search settings, at the best price quoted before the prediction. EV = model "
             "probability x decimal price - 1, 10-point bands, negative bands included; Over and Under under each band; "
             "All = best price at all books, Four = best price at your four books. Cell = ROI % per unit staked (plays); "
-            "– = no plays. Thin lines (fewer than 2 books, mostly alternate lines) are kept in `ev_band_weeks.csv`."
+            "– = no plays. Above each table: the books that gave a best price used in it. Thin lines (fewer than 2 books, mostly alternate lines) are kept in `ev_band_weeks.csv`."
             + (" * includes SOG V2's rescored predictions (same fit, before its first published slate on 2026-11-15)."
                if rescored_note else "") + " Points start with the current model (2026-11-17); Saves with theirs (2026-11-02), all goalie lines pooled.")
 
 
-def render_weeks(grid: pd.DataFrame, as_of: str, rescored_weeks: set[str], register: dict | None = None) -> str:
+def render_weeks(grid: pd.DataFrame, as_of: str, rescored_weeks: set[str], register: dict | None = None,
+                 books: pd.DataFrame | None = None) -> str:
     """The weekly EV band view (operator 2026-12-06): market lines only, every EV band (negative included), columns
     last week, current week and past four weeks for all books, then the same for the four books."""
     last = (date.fromisoformat(as_of) - timedelta(days=7)).isoformat()
@@ -560,10 +603,11 @@ def render_weeks(grid: pd.DataFrame, as_of: str, rescored_weeks: set[str], regis
     part = grid[grid.split.eq(MARKET_SPLIT[0][0])] if len(grid) else grid
     if part.empty:
         return "\n".join(lines + ["No priced predictions."]) + "\n"
-    return "\n".join(lines + review_lines(grid, register, periods) + band_side_tables(part, periods)) + "\n"
+    return "\n".join(lines + review_lines(grid, register, periods) + band_side_tables(part, periods, books, as_of)) + "\n"
 
 
-def render_month(grid: pd.DataFrame, as_of: str, rescored_weeks: set[str], register: dict | None = None) -> str:
+def render_month(grid: pd.DataFrame, as_of: str, rescored_weeks: set[str], register: dict | None = None,
+                 books: pd.DataFrame | None = None) -> str:
     """The monthly EV band view (operator 2026-12-06, every fourth Sunday): month = the past four review weeks, beside
     the season since each current model's start; all books then the four books as columns."""
     four = {(date.fromisoformat(as_of) - timedelta(days=7 * k)).isoformat() for k in range(4)}
@@ -579,7 +623,7 @@ def render_month(grid: pd.DataFrame, as_of: str, rescored_weeks: set[str], regis
     part = grid[grid.split.eq(MARKET_SPLIT[0][0])] if len(grid) else grid
     if part.empty:
         return "\n".join(lines + ["No priced predictions."]) + "\n"
-    return "\n".join(lines + review_lines(grid, register, periods, items=False) + band_side_tables(part, periods)) + "\n"
+    return "\n".join(lines + review_lines(grid, register, periods, items=False) + band_side_tables(part, periods, books, as_of)) + "\n"
 
 
 def band_label(band: str) -> str:
@@ -1052,10 +1096,11 @@ def main() -> int:
     from backend.nhl.scripts.report_nhl_sog_points_price_view import _cached_prices
     rows["decimal_price"] = np.nan
     rows["decimal_price_all"] = np.nan
-    ev_parts = []
+    ev_parts, price_books = [], []
     for day in sorted(set(rows.slate_date.astype(str))):
         on_day = rows.slate_date.astype(str).eq(day)
         day_prices = _cached_prices(day, load_candidates)
+        price_books.append(day_prices.assign(day=day))
         rows.loc[on_day, "decimal_price"] = attach_prices(rows[on_day], day_prices)
         rows.loc[on_day, "decimal_price_all"] = attach_prices(rows[on_day], day_prices, "all_books")
         if len(rows[on_day]):
@@ -1092,6 +1137,7 @@ def main() -> int:
     for day in sorted(set(rescored.slate_date)) if len(rescored) else []:
         on_day = rescored.slate_date.eq(day)
         day_prices = _cached_prices(day, load_candidates)
+        price_books.append(day_prices[day_prices.lane.eq("sog")].assign(day=day))
         rescored.loc[on_day, "decimal_price"] = attach_prices(rescored[on_day], day_prices).to_numpy()
         rescored.loc[on_day, "decimal_price_all"] = attach_prices(rescored[on_day], day_prices, "all_books").to_numpy()
         rescored.loc[on_day, "market_books"] = market_books(rescored[on_day],
@@ -1105,9 +1151,10 @@ def main() -> int:
     pd.concat([rescored, all_ev, saves], ignore_index=True).reindex(columns=keep).to_csv(out / "ev_rows.csv", index=False)
     rescored_weeks = {week_ending(d, args.as_of) for d in set(rescored.slate_date)} if len(rescored) else set()
     register = load_register()
-    WEEKS_DOC.write_text(render_weeks(weeks, args.as_of, rescored_weeks, register))
+    books = book_days(price_books, saves)
+    WEEKS_DOC.write_text(render_weeks(weeks, args.as_of, rescored_weeks, register, books))
     if is_month_week(args.as_of):
-        MONTH_DOC.write_text(render_month(weeks, args.as_of, rescored_weeks, register))
+        MONTH_DOC.write_text(render_month(weeks, args.as_of, rescored_weeks, register, books))
     placed = placed_wagers(week)
     report = render(args.as_of, week, records, rows, pulse_line, log_note, schedule_note,
                     shadow_rows=shadow_rows, current_starts=current_starts, ev_rows=ev_rows, placed=placed)
