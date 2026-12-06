@@ -207,9 +207,15 @@ class QualityTests(unittest.TestCase):
         g = ev.weekly_grid(rows, "2026-12-05")
         self.assertEqual(sorted(g[g.books.eq("All books")].week), ["2026-11-28", "2026-12-05"])
         text = ev.render_weeks(g, "2026-12-05", {"2026-11-28"})
-        self.assertIn("| EV | All last week | All current week | All past 4 weeks | Four last week |", text)
-        self.assertIn("| +20 to +30 | +100.0 (1) | -100.0 (1) | +0.0 (2) | +100.0 (1) | -100.0 (1) | +0.0 (2) |", text)
+        self.assertIn("| EV | Side | All last week | All current week | All past 4 weeks | Four last week |", text)
+        self.assertIn("| +20 to +30 | Over | +100.0 (1) | -100.0 (1) | 0.0 (2) | +100.0 (1) | -100.0 (1) | 0.0 (2) |", text)
         self.assertIn("* includes SOG V2's rescored predictions", text)
+        month = ev.render_month(g, "2026-12-05", set())
+        self.assertIn("| EV | Side | All month | All season | Four month | Four season |", month)
+        self.assertIn("| +20 to +30 | Over | 0.0 (2) | 0.0 (2) | 0.0 (2) | 0.0 (2) |", month)
+        self.assertTrue(ev.is_month_week("2026-12-05"))
+        self.assertTrue(ev.is_month_week("2027-01-02"))
+        self.assertFalse(ev.is_month_week("2026-12-12"))
         self.assertEqual(ev.band_label("-40..-30"), "−40 to −30")
         self.assertEqual(ev.band_label("-10..0"), "−10 to 0")
 
@@ -222,7 +228,7 @@ class QualityTests(unittest.TestCase):
                                   "slate_date": ["2026-12-01"] * 2, "p_side": [0.6, 0.6], "win": [1, 0],
                                   "decimal_price": [2.0, 2.0], "decimal_price_all": [2.0, 2.0], "market_books": [2, 1]})
         text = ev.render_weeks(ev.weekly_grid(grid_rows, "2026-12-05"), "2026-12-05", set())
-        self.assertIn("| +20 to +30 | – | +100.0 (1) |", text)        # only the market line (2 books) is shown
+        self.assertIn("| +20 to +30 | Over | – | +100.0 (1) |", text)        # only the market line (2 books) is shown
         self.assertNotIn("-100.0", text)
 
     def test_placed_wagers_read_the_week_from_station_dailies(self):

@@ -396,44 +396,84 @@ def weekly_grid(ev_rows: pd.DataFrame, as_of: str) -> pd.DataFrame:
     return pd.concat(out, ignore_index=True) if out else pd.DataFrame()
 
 
+MONTH_DOC = DOCS / "ev_band_month.md"   # month (past four weeks) / season, every fourth Sunday
+MONTH_ANCHOR = "2026-12-05"   # first monthly review week (operator 2026-12-06: every fourth Sunday, not calendar months)
+
+
+def is_month_week(as_of: str, anchor: str = MONTH_ANCHOR) -> bool:
+    """Whether the week ending ``as_of`` closes a review month (every fourth week from the anchor)."""
+    return (date.fromisoformat(as_of) - date.fromisoformat(anchor)).days % 28 == 0
+
+
+def band_side_tables(part: pd.DataFrame, periods: tuple) -> list[str]:
+    """Per lane and line one table: EV band rows with Over and Under under each band, and all books beside the four
+    books as columns, one column per period (operator 2026-12-06)."""
+    scopes = (("All", "All books"), ("Four", "Your four books"))
+    cols = [f"{short} {name}" for short, _ in scopes for name, _ in periods]
+    lines = []
+    for (lane, line), g in part.groupby(["lane", "line"], sort=True):
+        lines += [f"### {lane} {line}", "", "| EV | Side | " + " | ".join(cols) + " |", "|---|---|" + "---:|" * len(cols)]
+        for band in EV_LABELS:
+            for side in ("OVER", "UNDER"):
+                b = g[g.ev_band.astype(str).eq(band) & g.side.eq(side)]
+                cells = []
+                for _, scope in scopes:
+                    for _, weeks in periods:
+                        s = b[b.books.eq(scope) & b.week.isin(weeks)]
+                        n = int(s.plays.sum())
+                        roi = f"{100 * (s.roi * s.plays).sum() / n:+.1f}" if n else ""
+                        cells.append(f"{'0.0' if roi in ('+0.0', '-0.0') else roi} ({n})" if n else "–")
+                if any(c != "–" for c in cells):
+                    lines.append(f"| {band_label(band)} | {side.title()} | " + " | ".join(cells) + " |")
+        lines.append("")
+    return lines
+
+
+def _intro(rescored_note: bool) -> str:
+    return ("Every priced prediction of the current production models on market lines (2+ books price both sides before "
+            "the prediction), both sides, no search settings, at the best price quoted before the prediction. EV = model "
+            "probability x decimal price - 1, 10-point bands, negative bands included; Over and Under under each band; "
+            "All = best price at all books, Four = best price at your four books. Cell = ROI % per unit staked (plays); "
+            "– = no plays. Thin lines (fewer than 2 books, mostly alternate lines) are kept in `ev_band_weeks.csv`."
+            + (" * includes SOG V2's rescored predictions (same fit, before its first published slate on 2026-11-15)."
+               if rescored_note else "") + " Points start with the current model (2026-11-17).")
+
+
 def render_weeks(grid: pd.DataFrame, as_of: str, rescored_weeks: set[str]) -> str:
-    """The weekly EV band view (operator 2026-12-06): market lines only, every EV band (negative included), and per
-    scope three columns - last week, current week, past four weeks - all books beside the four books."""
-    current = as_of
+    """The weekly EV band view (operator 2026-12-06): market lines only, every EV band (negative included), columns
+    last week, current week and past four weeks for all books, then the same for the four books."""
     last = (date.fromisoformat(as_of) - timedelta(days=7)).isoformat()
     four = {(date.fromisoformat(as_of) - timedelta(days=7 * k)).isoformat() for k in range(4)}
-    star = lambda weeks: "*" if set(weeks) & rescored_weeks else ""
-    periods = (("last week", {last}), ("current week", {current}), ("past 4 weeks", four))
+    star = "*" if four & rescored_weeks else ""
+    periods = (("last week", {last}), ("current week", {as_of}), ("past 4 weeks", four))
     lines = [f"# NHL EV bands by week — week ending {as_of}", "",
-             f"Current week = {week_label(current)}; last week = {week_label(last)}; past 4 weeks = "
-             f"{week_label(min(four))[:5]} to {as_of[5:]}{star(four)} (review weeks run Sunday to Saturday).", "",
-             "Every priced prediction of the current production models on market lines (2+ books price both sides before "
-             "the prediction), both sides, no search settings, at the best price quoted before the prediction: all books, "
-             "then your four books. EV = model probability x decimal price - 1, 10-point bands, negative bands included. "
-             "Cell = ROI % per unit staked (plays); – = no plays. Thin lines (fewer than 2 books, mostly alternate lines) are "
-             "left out of the view and kept in `ev_band_weeks.csv`."
-             + (" * includes SOG V2's rescored predictions (same fit, before its first published slate on 2026-11-15)."
-                if star(four) else "") + " Points start with the current model (2026-11-17). Rebuilt by the weekly evaluation.",
-             ""]
+             f"Current week = {week_label(as_of)}; last week = {week_label(last)}; past 4 weeks = "
+             f"{week_label(min(four))[:5]} to {as_of[5:]}{star} (review weeks run Sunday to Saturday, reviewed Sunday).", "",
+             _intro(bool(star)) + " Rebuilt by the weekly evaluation; the monthly view (`ev_band_month.md`) every fourth "
+             "Sunday.", ""]
     part = grid[grid.split.eq(MARKET_SPLIT[0][0])] if len(grid) else grid
     if part.empty:
         return "\n".join(lines + ["No priced predictions."]) + "\n"
-    scopes = (("All", "All books"), ("Four", "Your four books"))
-    cols = [f"{short} {name}" for short, _ in scopes for name, _ in periods]
-    for (lane, line, side), g in part.groupby(["lane", "line", "side"], sort=True):
-        lines += [f"### {lane} {line} {side}", "", "| EV | " + " | ".join(cols) + " |", "|---|" + "---:|" * len(cols)]
-        for band in EV_LABELS:
-            b = g[g.ev_band.astype(str).eq(band)]
-            cells = []
-            for _, scope in scopes:
-                for _, weeks in periods:
-                    s = b[b.books.eq(scope) & b.week.isin(weeks)]
-                    n = int(s.plays.sum())
-                    cells.append(f"{100 * (s.roi * s.plays).sum() / n:+.1f} ({n})" if n else "–")
-            if any(c != "–" for c in cells):
-                lines.append(f"| {band_label(band)} | " + " | ".join(cells) + " |")
-        lines.append("")
-    return "\n".join(lines) + "\n"
+    return "\n".join(lines + band_side_tables(part, periods)) + "\n"
+
+
+def render_month(grid: pd.DataFrame, as_of: str, rescored_weeks: set[str]) -> str:
+    """The monthly EV band view (operator 2026-12-06, every fourth Sunday): month = the past four review weeks, beside
+    the season since each current model's start; all books then the four books as columns."""
+    four = {(date.fromisoformat(as_of) - timedelta(days=7 * k)).isoformat() for k in range(4)}
+    season = set(grid.week) if len(grid) else set()
+    star = "*" if season & rescored_weeks else ""
+    periods = (("month", four), ("season", season))
+    first = min(season) if season else as_of
+    lines = [f"# NHL EV bands by month — month ending {as_of}", "",
+             f"Month = past 4 weeks, {week_label(min(four))[:5]} to {as_of[5:]}; season = since each current model's start "
+             f"(weeks {week_label(first)[:5]} to {as_of[5:]}{star}). Monthly reviews run every fourth Sunday; next month "
+             f"ends {(date.fromisoformat(as_of) + timedelta(days=28)).isoformat()}.", "",
+             _intro(bool(star)) + " Rebuilt by the weekly evaluation in a month-ending week.", ""]
+    part = grid[grid.split.eq(MARKET_SPLIT[0][0])] if len(grid) else grid
+    if part.empty:
+        return "\n".join(lines + ["No priced predictions."]) + "\n"
+    return "\n".join(lines + band_side_tables(part, periods)) + "\n"
 
 
 def band_label(band: str) -> str:
@@ -957,6 +997,8 @@ def main() -> int:
     pd.concat([rescored, all_ev], ignore_index=True).reindex(columns=keep).to_csv(out / "ev_rows.csv", index=False)
     rescored_weeks = {week_ending(d, args.as_of) for d in set(rescored.slate_date)} if len(rescored) else set()
     WEEKS_DOC.write_text(render_weeks(weeks, args.as_of, rescored_weeks))
+    if is_month_week(args.as_of):
+        MONTH_DOC.write_text(render_month(weeks, args.as_of, rescored_weeks))
     placed = placed_wagers(week)
     report = render(args.as_of, week, records, rows, pulse_line, log_note, schedule_note,
                     shadow_rows=shadow_rows, current_starts=current_starts, ev_rows=ev_rows, placed=placed)
