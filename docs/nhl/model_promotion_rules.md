@@ -117,7 +117,9 @@ Used when training or live data were wrong, as with the PP-TOI refit
   the arm cannot score a slate, that slate keeps 2f0824cf and the receipt
   says `CAPTURE_MODEL_FALLBACK`. Rollback: `PRODUCTION_ARM = None` in
   `backend/nhl/points_candidate_shadows.py`. First slate: the first daily run
-  after 2026-12-06 22:00 UTC (the 12-06 runs used 2f0824cf).
+  after 2026-12-06 22:00 UTC (the 12-06 runs used 2f0824cf): the manual run
+  `nhldaily_20261206T233822717308Z_0b0eb1da` (15:38 PT, 12-06 late games), READY, source
+  PRODUCTION_ARM, 207 player-games, 0 crossings, MRL inputs matched 89.9%.
 - **2026-11-16, Points: the same recipe refit on frames rebuilt with the
   restored 2024-25 Utah games (`2f0824cf…`) replaces `c940ae2f…` by route B.**
   Operator: the Utah restore is a data correction ("Utah was missing from the
