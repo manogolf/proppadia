@@ -6117,6 +6117,20 @@ changed on the site or in station searches.
 - At review: from the station downloads, grade plays by how many same-side
   plays shared a team and game (1, 2, 3+), and by opponent goals-against
   rank; W/L by level, all then two-sided only.
+- Result 2026-12-06 (operator "run stacked plays check"; scratch `tmp/stacked_plays.py`, output `tmp/stacked_plays.txt`,
+  rows `tmp/stacked_plays_rows.csv`). Station NHL SOG/Points bets 10-01..12-05, 1,194 matched to a team and game (2 not);
+  stack = same team, game and side; opponent goals-against rank uses only games before the bet's date; market lines = 2+
+  books price both sides (weekly-review definition), 850 bets from 10-10.
+  - Stacking does not lose money. All bets: single plays 202-170-4 -6.7% ROI (376), stacks of 2 210-145-3 +2.7% (358), 3+
+    261-189-10 -0.7% (460). Market lines: -7.7% / +4.8% / -1.6%. SOG Unders in stacks of 3+ +20.8% (95); Points Unders in
+    stacks of 3+ -10.2% (193), but Points Unders alone are -12.7% (113), so that is the Points Under problem (P2.99/P2.103),
+    not the stacking.
+  - The 11-19 case did not repeat: Unders stacked 2+ against the bottom-8 defences +5.6% (152; market lines +6.5%, 132).
+    Opponent defence shows no order: Overs win against the top 8 (+6.1%) and the bottom 8 (+0.9%) and lose in between.
+  - Stacks do move together: Under stacks of 2+ lost every play 22 times against 10.5 expected if the plays were
+    independent (station No-Vig per play), Over stacks 21 vs 15.9. Same money on average, bigger single-game swings.
+  - Decision 2026-12-06: none yet; on the weekly review list. Lean: no stacking rule (ROI does not support one); if
+    anything, size a stack as one bet on the game.
 
 ### P2.62 Morning-to-afternoon market move vs the model's results (research, 2026-11-18)
 
