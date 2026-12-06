@@ -6452,6 +6452,17 @@ changed on the site or in station searches.
   - **Skipped 2026-11-16** (operator: "skip and move to sog"). Not built;
     the stage-1 arms are the Points shadows.
 
+- ROI check 2026-12-06 (operator: "what is needed is points to return investment ... I'm not sure waiting any longer is
+  going to change anything", then "Yes, run it"). Scratch `tmp/roi/points_shadow_roi.py`, output `tmp/roi/points_shadow_roi.txt`.
+  Every arm and production priced like the weekly EV band review (best price before the prediction, market lines = 2+ books
+  price both sides), each arm against production on the same player-games. Points 0.5, your four books:
+  - Production, 18 slates 11-16..12-05: EV 0+ Over +4.3% (569), Under -1.9% (1,404); EV +10+ Over +2.3% (116), Under -7.7% (495).
+    The loss sits in the high-EV Unders.
+  - TOTALS_PPU_2S / TOTALS_PPU_3S (18 slates; better log loss): no ROI gain. EV 0+ Over +4.4 / +3.9, Under -2.1 / -3.1; EV +10+
+    Unders -6.4 / -4.0 against production -7.7.
+  - MRL arms (3-4 slates from 12-02): TOTALS_PPU_3S_MRL EV 0+ Over +5.5% (143) vs production -1.7% on the same games, Under -3.5%
+    (270) vs -6.9%; B23 EV +10+ Under +0.2% (68) vs -7.3%. Too few slates to decide; the only arms ahead on both log loss and ROI.
+  - Reading: log-loss gains alone have not turned into money; no arm yet fixes the high-EV Unders over a full sample.
 ### P2.56 Biggest model-vs-market disagreements: which side was right, by reason
 
 - Status: **MEASURED 2026-11-16, no decision** (operator "Yes, run it", after
