@@ -6463,6 +6463,25 @@ changed on the site or in station searches.
   - MRL arms (3-4 slates from 12-02): TOTALS_PPU_3S_MRL EV 0+ Over +5.5% (143) vs production -1.7% on the same games, Under -3.5%
     (270) vs -6.9%; B23 EV +10+ Under +0.2% (68) vs -7.3%. Too few slates to decide; the only arms ahead on both log loss and ROI.
   - Reading: log-loss gains alone have not turned into money; no arm yet fixes the high-EV Unders over a full sample.
+- Scored back 2026-12-06 (operator: "score back"; "is there room for further improvement with a calibration add?"). Every arm
+  scored retrospectively on each slate's last Points capture before the first puck drop, 11-16..12-05 (18 slates), into
+  `artifacts/analysis/nhl/points_candidate_shadows_retro_2026-12-06/` (live forward record untouched; `tmp/roi/points_retro_score.py`).
+  Retro scores equal the live scores exactly where both exist (12-03, 12-05). MRL inputs on about 90% of players, as live.
+  Labelled retrospective: the MRL arms were chosen on 12-02. Comparison `tmp/roi/points_shadow_roi2.py` / `.txt`: 5,200
+  player-games scored by every model, market lines, best price before the prediction. Four books, ROI (plays):
+  - Points 0.5, EV 0+: production Over +4.3 (569) / Under -1.9 (1,404); TOTALS_PPU_3S_MRL +6.1 (628) / -2.5 (1,202);
+    B23 +3.7 (569) / -2.3 (1,345). EV +10+: production Over +2.3 (116) / Under -7.7 (495); MRL +10.4 (99) / -0.6 (261);
+    B23 -3.4 (76) / +5.1 (325).
+  - Points 1.5 Over, EV 0+ / +10+: production -10.3 (252) / -28.5 (113); MRL +5.6 (270) / +23.9 (107). Points 2.5 Over EV 0+:
+    production -67.2 (54); MRL +48.4 (60). Unders at 1.5 and 2.5 about 0 for every model.
+  - Log loss, all player-games: MRL best or tied at every line (0.5: 0.6008 vs production 0.6051; 1.5: 0.2595 vs 0.2616;
+    2.5: 0.0846 vs 0.0859); B23 0.6007 / 0.2596 / 0.0845.
+  - Calibration (walk-forward Platt per line, fitted only on earlier slates from slate 6; measurement only, P2.78 rule): worse
+    log loss for every model at every line, and lower EV 0+ ROI in most cells (production 0.5 Over +3.3 -> -2.0, Under
+    +1.1 -> -3.6). No room from a calibration layer on these slates.
+  - Reading: TOTALS_PPU_3S_MRL is the first Points candidate ahead of production on both log loss and ROI across a full
+    sample, and it removes most of the high-EV Under loss. B23 is the alternative for 0.5 Unders. Promotion needs the operator
+    (docs/nhl/model_promotion_rules.md).
 ### P2.56 Biggest model-vs-market disagreements: which side was right, by reason
 
 - Status: **MEASURED 2026-11-16, no decision** (operator "Yes, run it", after
