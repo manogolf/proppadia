@@ -22,6 +22,7 @@ from backend.nhl.scripts.run_nhl_8rain_export import (
     select_latest_refresh_package,
     select_latest_capture_package,
     validate_export_report,
+    validate_latest_capture_package,
     validate_package,
 )
 
@@ -53,7 +54,7 @@ class NHL8RainDirectExportTests(unittest.TestCase):
     def _refresh_package(
         self, root: Path, *, slate: str = "2026-10-01", stamp: str = "2026-10-01T15:00:00Z",
         run_type: str = "REFRESH", mode: str = "SHADOW_RESEARCH_ONLY", state: str = "a",
-        capture_status: str | None = None,
+        capture_status: str | None = None, puck_line_dropped: bool = False,
     ) -> Path:
         state_hash = state * 64
         package = (root / "season=2026" / f"slate_date={slate}" / f"run_type={run_type}"
@@ -67,17 +68,20 @@ class NHL8RainDirectExportTests(unittest.TestCase):
             "game_id": 1, "slate_date": slate, "v2_home_win_probability": .55,
             "v2_away_win_probability": .45, "model_version": "NHL_MONEYLINE_V2_TEST",
         }]).to_csv(package / "v2_immutable_predictions.csv", index=False)
-        pd.DataFrame([{
-            "game_id": 1, "slate_date": slate, "away_by_2_plus_probability": .25,
-            "one_goal_game_probability": .40, "home_by_2_plus_probability": .35,
-        }]).to_csv(package / "puck_line_v1_immutable_predictions.csv", index=False)
+        if not puck_line_dropped:
+            pd.DataFrame([{
+                "game_id": 1, "slate_date": slate, "away_by_2_plus_probability": .25,
+                "one_goal_game_probability": .40, "home_by_2_plus_probability": .35,
+            }]).to_csv(package / "puck_line_v1_immutable_predictions.csv", index=False)
         (package / "raw_market_response.json").write_text("{}\n")
         status = {
             "mode": mode, "slate_date": slate, "run_type": run_type,
             "run_timestamp_utc": stamp, "substantive_state_sha256": state_hash,
             "scheduled_games": 1, "v2_predictions_created": 1,
-            "puck_line_v1_predictions_created": 1,
+            "puck_line_v1_predictions_created": 0 if puck_line_dropped else 1,
         }
+        if puck_line_dropped:
+            status["puck_line_lane"] = {"status": "DROPPED", "stopped_from_slate": "2026-12-07"}
         if capture_status is not None:
             status["status"] = capture_status
         (package / "daily_execution_status.json").write_text(json.dumps(status))
@@ -336,6 +340,19 @@ class NHL8RainDirectExportTests(unittest.TestCase):
             self.assertEqual(len(exported), 4)
             tz_suffix = datetime.now(ZoneInfo("America/New_York")).tzname()
             self.assertRegex(csv_path.name, rf"^nhl_8rain_raw_manual_upload_{slate}_\d{{8}}T\d{{12}}{tz_suffix}_555555555555\.csv$")
+
+    def test_capture_after_puck_line_drop_is_valid_without_puck_line_file(self):
+        with tempfile.TemporaryDirectory() as raw:
+            package = self._refresh_package(Path(raw), puck_line_dropped=True)
+            validate_latest_capture_package(package, current_slate="2026-10-01")
+            validate_package(package, current_slate="2026-10-01")
+
+    def test_missing_puck_line_file_without_drop_record_fails(self):
+        with tempfile.TemporaryDirectory() as raw:
+            package = self._refresh_package(Path(raw))
+            (package / "puck_line_v1_immutable_predictions.csv").unlink()
+            with self.assertRaises(ValueError):
+                validate_package(package, current_slate="2026-10-01")
 
     def test_missing_package_fails_clearly(self):
         with self.assertRaisesRegex(ValueError, "PACKAGE_NOT_FOUND"):

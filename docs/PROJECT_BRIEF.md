@@ -162,7 +162,8 @@ retained (`docs/PROJECT_DOCTRINE.md`, `docs/CANONICAL_IDENTITY_DOCTRINE.md`).
 ## 8. NHL pipeline
 
 - **Markets:** shots on goal (SOG), points, goalie saves, moneyline; puck line
-  is shadow-only.
+  dropped 2026-12-06 (no daily scoring or grading from the 2026-12-07 slate;
+  history kept).
 - **Command surface:** `backend/nhl/cli.py` (`daily`, `fetch-odds`,
   `refresh-rosters-all`, `build-sog`, `build-saves`, `build-points`, `guard`)
   and morning orchestration (`backend/nhl/scripts/run_nhl_morning_orchestration.py`,
@@ -176,7 +177,7 @@ retained (`docs/PROJECT_DOCTRINE.md`, `docs/CANONICAL_IDENTITY_DOCTRINE.md`).
   - SOG: Poisson baseline (D10) production; D10/D20 blends under evaluation.
   - Points: HistGradientBoosting count model production; `phoenix_v2` shadow.
   - Saves: `phoenix_v2`, conditional on goalie start.
-  - Puck Line: baseline + challenger, both shadow.
+  - Puck Line: dropped 2026-12-06 (was baseline + challenger, both shadow).
 
 ## 9. Serving layer
 

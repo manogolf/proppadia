@@ -670,6 +670,16 @@ def _cross_market_final_runs(operational_root: Path, slate_date: str) -> list[Pa
     return sorted(pattern.parent.glob(pattern.name))
 
 
+def _puck_line_dropped(capture_status: dict[str, Any]) -> bool:
+    """True for a capture taken after the Puck Line lane was dropped (P2.35).
+
+    Such a capture has no Puck Line prediction file by design; a capture that
+    does not record the drop must still carry the file.
+    """
+    lane = capture_status.get("puck_line_lane") or {}
+    return isinstance(lane, dict) and lane.get("status") == "DROPPED"
+
+
 def _read_immutable_puck_predictions(path: Path) -> pd.DataFrame:
     """Read hash-bound CSV floats without changing their binary values."""
     return pd.read_csv(path, float_precision="round_trip")
@@ -864,13 +874,15 @@ def resolve_operational_sources(*, slate_date: str, operational_root: Path,
         # These immutable rows hash the original in-memory float values.
         # pandas' default CSV parser can shift the last bit for a small subset
         # of decimals, causing valid stored identities to fail verification.
-        puck = _read_immutable_puck_predictions(
-            cross / "puck_line_v1_immutable_predictions.csv")
+        puck_dropped = _puck_line_dropped(status)
+        puck = (pd.DataFrame() if puck_dropped else _read_immutable_puck_predictions(
+            cross / "puck_line_v1_immutable_predictions.csv"))
         common = {"canonical_season", "slate_date", "game_id", "scheduled_start_time_utc",
                   "home_team_id", "away_team_id", "home_team", "away_team",
                   "prediction_creation_time_utc", "substantive_prediction_sha256"} | set(CROSS_MARKET_FEATURES)
         _require_columns(v2_shadow, common, "MONEYLINE_SHADOW")
-        _require_columns(puck, common, "PUCK_LINE")
+        if not puck_dropped:
+            _require_columns(puck, common, "PUCK_LINE")
         ids = set(schedule.game_id.astype(int))
         _verify_cross_market_identities(
             v2_shadow, puck, moneyline_feature_provenance=moneyline_provenance)
@@ -897,6 +909,8 @@ def resolve_operational_sources(*, slate_date: str, operational_root: Path,
                     rtol=0, atol=1e-12):
                 raise RuntimeError("IMMUTABLE_MONEYLINE_PRODUCTION_PROBABILITY_PAIR_INVALID")
         for label, frame in (("MONEYLINE", moneyline), ("PUCK_LINE", puck)):
+            if label == "PUCK_LINE" and puck_dropped:
+                continue
             if frame.game_id.duplicated().any() or set(frame.game_id.astype(int)) != ids:
                 raise RuntimeError(f"IMMUTABLE_{label}_GAME_IDENTITY_CONFLICT")
             if not frame.slate_date.astype(str).eq(slate_date).all():
@@ -1812,7 +1826,8 @@ def _resilient_cross_market_grades(*, slate_date: str, operational_root: Path,
                             source_run / "v2_immutable_predictions.csv",
                         ) if path.is_file()), None)
                         puck_path = source_run / "puck_line_v1_immutable_predictions.csv"
-                        if shadow_path is None or not puck_path.is_file():
+                        puck_dropped = _puck_line_dropped(capture_status)
+                        if shadow_path is None or (not puck_dropped and not puck_path.is_file()):
                             raise RuntimeError("RESILIENT_CROSS_MARKET_MODEL_ROLE_ARTIFACT_MISSING")
                         provenance_name = "moneyline_shot_finishing_challenger_v3_feature_provenance.csv"
                         provenance_path = source_run / provenance_name
@@ -1821,7 +1836,8 @@ def _resilient_cross_market_grades(*, slate_date: str, operational_root: Path,
                                       else None)
                         _verify_cross_market_identities(
                             pd.read_csv(shadow_path, float_precision="round_trip"),
-                            _read_immutable_puck_predictions(puck_path),
+                            (pd.DataFrame() if puck_dropped
+                             else _read_immutable_puck_predictions(puck_path)),
                             moneyline_feature_provenance=provenance)
                         production_path = source_run / "moneyline_production_predictions.csv"
                         if production_path.is_file():
@@ -2600,11 +2616,16 @@ def grade_operational_sources(source_binding: dict[str, Any], schedule: pd.DataF
         if production_path.is_file():
             moneyline["operational_role"] = "PRODUCTION_CHAMPION"
             moneyline["model_favored_team"] = moneyline.challenger_favored_team
-        puck = _pregame(_drop_void_games(
-            pd.read_csv(cross / "puck_line_v1_immutable_predictions.csv"), void_ids),
-            "prediction_creation_time_utc", schedule)
         moneyline = moneyline.merge(games[outcome_columns], on="game_id", validate="one_to_one")
-        puck = puck.merge(games[outcome_columns], on="game_id", validate="one_to_one")
+        if _puck_line_dropped(capture_status):
+            puck = pd.DataFrame(columns=["canonical_season", "slate_date", "game_id",
+                                         "grading_status", "regular_season_evaluation_target",
+                                         "game_type_code", *outcome_columns[1:]])
+        else:
+            puck = _pregame(_drop_void_games(
+                pd.read_csv(cross / "puck_line_v1_immutable_predictions.csv"), void_ids),
+                "prediction_creation_time_utc", schedule)
+            puck = puck.merge(games[outcome_columns], on="game_id", validate="one_to_one")
     moneyline, puck = _grade_game_lines(moneyline, puck)
 
     if source_binding["sog"].get("run") is None:

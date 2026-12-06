@@ -160,7 +160,10 @@ def main() -> None:
     catalog_hashes = {name: hashlib.sha256((catalog_dir / name).read_bytes()).hexdigest()
                       for name in ("model_spec.json", "teams.json", "players.json")}
     production_moneyline = args.package_dir / "moneyline_production_predictions.csv"
-    source_names = ["puck_line_v1_immutable_predictions.csv", "raw_market_response.json"]
+    # No Puck Line file after the 2026-12-06 drop (P2.35); hash it only when present.
+    source_names = ["raw_market_response.json"]
+    if (args.package_dir / "puck_line_v1_immutable_predictions.csv").is_file():
+        source_names.insert(0, "puck_line_v1_immutable_predictions.csv")
     source_names.append("moneyline_production_predictions.csv" if production_moneyline.is_file()
                         else "v2_immutable_predictions.csv")
     if (args.package_dir / "moneyline_schedule_logit_v2_shadow_predictions.csv").is_file():

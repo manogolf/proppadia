@@ -897,7 +897,8 @@ Refresh the public NHL model-spec, team, and player catalogs before preparing an
 operational CSV. Catalog responses and hashes are retained under
 `artifacts/operational/nhl/8rain_catalog/`. The adapter uses catalog market and
 player codes and maps NHL team abbreviations to the current 8rain team codes.
-Current operational lanes are Moneyline V2 reference, Puck Line V1 reference,
+Current operational lanes are Moneyline V2 reference (Puck Line V1 reference
+until the 2026-12-06 drop: no spread rows from the 2026-12-07 slate, P2.35),
 and raw reference-model SOG, Points, and Saves. Points/Saves policy files and
 the SOG active policy remain optional filtered research workflows. Raw upload
 does not require a matched quote, positive EV, positive model-market gap, or
@@ -953,7 +954,8 @@ bin/nhl_ops.sh eight-rain-export --package "/absolute/path/to/immutable/REFRESH/
 The command prints the resolved package, state prefix, ET slate, and catalog
 package/use mode before exporting. It writes raw decision ledgers for SOG,
 Points, and Saves without candidate filters, then builds and validates one
-current-slate Moneyline/Puck Line/SOG/Points/Saves reference CSV. It prints the
+current-slate Moneyline/SOG/Points/Saves reference CSV (Puck Line dropped from
+the 2026-12-07 slate). It prints the
 immutable CSV and lineage paths. Current slate is required. Challenger rows
 remain excluded, and the export never uploads externally. Scheduled runs
 upload the newest file afterwards (step 04, P2.117); after a manual export, run

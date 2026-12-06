@@ -98,6 +98,23 @@ class EightRainAdapterTests(unittest.TestCase):
         self.assertEqual(fair_american(.35), 186)
         self.assertEqual(fair_american(.65), -round(100 * .65 / .35))
 
+    def test_dropped_puck_line_lane_exports_moneyline_only(self):
+        # Operator drop 2026-12-06 (P2.35): the capture records it and has no Puck Line file.
+        (self.package / "puck_line_v1_immutable_predictions.csv").unlink()
+        (self.package / "daily_execution_status.json").write_text(json.dumps({
+            "mode": "SHADOW_RESEARCH_ONLY", "puck_line_lane": {"status": "DROPPED"}}))
+        spec = {**self.spec, "markets": {"h2h": self.spec["markets"]["h2h"]}}
+        rows, meta = build_rows(package_dir=self.package, spec=spec, team_map=self.team_map,
+                                player_map=self.player_map, allowed_bets=self.allowed)
+        self.assertEqual(set(rows.MARKET), {"h2h"})
+        self.assertEqual(len(rows), 2)
+        self.assertNotIn("spread", {x["market"] for x in meta["provenance"]})
+
+    def test_missing_puck_line_file_without_drop_record_still_fails(self):
+        (self.package / "puck_line_v1_immutable_predictions.csv").unlink()
+        with self.assertRaises(FileNotFoundError):
+            self._build()
+
     def test_even_odds_are_sent_as_101_so_8rain_does_not_read_100_percent(self):
         # 2026-11-02: SOG Over 1.5 at 49.97% went up as "+100" and 8rain showed fair -9900.
         from backend.nhl.eightrain_adapter import parse_win_probability

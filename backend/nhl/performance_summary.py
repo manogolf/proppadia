@@ -82,6 +82,20 @@ def _probability_context(frame: pd.DataFrame, correct: pd.Series,
     return values
 
 
+CROSS_MARKET_ACTIVATION_PATH = (
+    Path(__file__).resolve().parent / "cross_market_shadow" / "activation_v1.json")
+
+
+def _puck_line_stopped_from_slate() -> str | None:
+    """First slate without Puck Line scoring (operator drop 2026-12-06, P2.35)."""
+    try:
+        activation = json.loads(CROSS_MARKET_ACTIVATION_PATH.read_text())
+    except (OSError, ValueError):
+        return None
+    value = activation.get("puck_line_stopped_from_slate")
+    return str(value) if value else None
+
+
 def _game_model_label(summary: dict[str, Any]) -> str:
     """Model name for a game-market summary (version, control name, else role name)."""
     identity = summary.get("model_identity") or {}
@@ -1546,9 +1560,16 @@ def render_markdown(summary: dict[str, Any]) -> str:
         if role in models["moneyline"]:
             lines.append(f"{title} ({_game_model_label(models['moneyline'][role])}): "
                          + game_line(models["moneyline"][role]))
-    lines += ["", "## Puck Line",
-              f"Reference ({_game_model_label(models['puck_line']['reference'])}): "
-              + game_line(models["puck_line"]["reference"])]
+    stopped_from = _puck_line_stopped_from_slate()
+    if (stopped_from and str(summary.get("slate_date") or "") >= stopped_from
+            and not models["puck_line"]["reference"].get("graded")
+            and "challenger" not in models["puck_line"]):
+        lines += ["", "## Puck Line",
+                  f"Dropped by the operator 2026-12-06; no Puck Line scoring from the {stopped_from} slate."]
+    else:
+        lines += ["", "## Puck Line",
+                  f"Reference ({_game_model_label(models['puck_line']['reference'])}): "
+                  + game_line(models["puck_line"]["reference"])]
     if "challenger" in models["puck_line"]:
         lines.append(f"Challenger ({_game_model_label(models['puck_line']['challenger'])}): "
                      + game_line(models["puck_line"]["challenger"]))

@@ -209,6 +209,7 @@ def build_rows(
     """
     production_ml_path = package_dir / "moneyline_production_predictions.csv"
     status_path = package_dir / "daily_execution_status.json"
+    status: dict[str, Any] = {}
     if status_path.is_file():
         status = json.loads(status_path.read_text())
         if (status.get("mode") == "PROSPECTIVE_PRODUCTION_WITH_SHADOW_CHALLENGER"
@@ -216,23 +217,28 @@ def build_rows(
             raise ValueError("MONEYLINE_PRODUCTION_PREDICTION_MISSING")
     ml = pd.read_csv(production_ml_path if production_ml_path.is_file()
                      else package_dir / "v2_immutable_predictions.csv")
-    pl = pd.read_csv(package_dir / "puck_line_v1_immutable_predictions.csv")
+    # Puck Line was dropped 2026-12-06 (P2.35): a capture that records the
+    # drop has no Puck Line file and the upload carries no spread rows.
+    puck_line_dropped = (status.get("puck_line_lane") or {}).get("status") == "DROPPED"
+    pl = (None if puck_line_dropped
+          else pd.read_csv(package_dir / "puck_line_v1_immutable_predictions.csv"))
     games = pd.read_csv(package_dir / "schedule_event_identity.csv")
     required = {"game_id", "game_date", "home_team", "away_team"}
     if required - set(games.columns):
         raise ValueError("CANONICAL_GAME_SCHEMA_MISSING")
     if games.empty or games.game_id.duplicated().any():
         raise ValueError("CANONICAL_GAME_GRAIN_INVALID")
-    if ml.game_id.duplicated().any() or pl.game_id.duplicated().any():
+    if ml.game_id.duplicated().any() or (pl is not None and pl.game_id.duplicated().any()):
         raise ValueError("DUPLICATE_REFERENCE_PREDICTION")
-    if set(ml.game_id.astype(str)) != set(games.game_id.astype(str)) or set(pl.game_id.astype(str)) != set(games.game_id.astype(str)):
+    if set(ml.game_id.astype(str)) != set(games.game_id.astype(str)) or (
+            pl is not None and set(pl.game_id.astype(str)) != set(games.game_id.astype(str))):
         raise ValueError("REFERENCE_PREDICTION_SLATE_MISMATCH")
 
     league = str(spec.get("league", {}).get("code", ""))
     if league != "nhl":
         raise ValueError("CATALOG_LEAGUE_MISMATCH")
     market_definitions = spec.get("markets", {})
-    if "h2h" not in market_definitions or "spread" not in market_definitions:
+    if "h2h" not in market_definitions or (pl is not None and "spread" not in market_definitions):
         raise ValueError("REQUIRED_MARKET_NOT_IN_CATALOG")
 
     rows: list[dict[str, Any]] = []
@@ -263,6 +269,8 @@ def build_rows(
             for s, p in (("home", hp), ("away", ap))
         ])
 
+        if pl is None:
+            continue
         p = pl[pl.game_id.astype(str).eq(game_id)].iloc[0]
         away_by2 = float(p.away_by_2_plus_probability)
         home_by2 = float(p.home_by_2_plus_probability)

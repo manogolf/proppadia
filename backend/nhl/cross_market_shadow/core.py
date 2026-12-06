@@ -204,6 +204,20 @@ def load_activation(season: int) -> dict[str, Any]:
     return activation
 
 
+PUCK_LINE_DROPPED_STATUS = "DROPPED"
+
+
+def puck_line_lane_active(activation: dict[str, Any], slate_date: str) -> bool:
+    """Puck Line scoring runs only for slates before the activation's stop date.
+
+    The operator dropped the lane on 2026-12-06 (backlog P2.35). Captures for
+    slates on or after ``puck_line_stopped_from_slate`` write no Puck Line
+    predictions; earlier captures and their grades stay unchanged.
+    """
+    stopped_from = activation.get("puck_line_stopped_from_slate")
+    return not stopped_from or slate_date < str(stopped_from)
+
+
 def normalize_game_types(frame: pd.DataFrame) -> pd.DataFrame:
     result = frame.copy()
     source = next((name for name in ["game_type_code", "game_type", "gameType"] if name in result), None)
@@ -922,10 +936,13 @@ def _run_capture_unlocked(schedule_csv: Path, history_csv: Path, odds_json: Path
     if schedule.empty:
         raise ValueError("CROSS_MARKET_NO_PREGAME_TARGETS_AT_CAPTURE")
     predictions, timing = build_v2_predictions(schedule, history, run_timestamp_utc)
-    puck_predictions = build_puck_line_predictions(predictions)
+    puck_active = puck_line_lane_active(activation, slate_date)
+    puck_predictions = (build_puck_line_predictions(predictions) if puck_active
+                        else pd.DataFrame())
     puck_v2_predictions = pd.DataFrame()
     puck_v2_provenance = pd.DataFrame()
     puck_v2_lane = {"status": "NOT_APPLICABLE", "failure": None}
+    shot_prior_ready = False
     authority = load_authority()
     moneyline_challenger_lane = {"status": "SKIPPED_DEPENDENCY_OR_NOT_APPLICABLE", "failure": None}
     if schedule.game_type_code.eq(2).any():
@@ -935,6 +952,10 @@ def _run_capture_unlocked(schedule_csv: Path, history_csv: Path, odds_json: Path
                 schedule, history, predictions, prior[0],
                 prior_source_sha256=prior[1], prior_outcome_sha256=prior[2],
             )
+            if not puck_active:
+                # Moneyline V3 still needs the shot-prior features; only the
+                # dropped Puck Line challenger predictions are skipped.
+                return prior, candidate_input, provenance, pd.DataFrame()
             candidate_predictions = build_puck_line_predictions(candidate_input)
             candidate_predictions["control_name"] = CHALLENGER_NAME
             candidate_predictions["feature_policy_version"] = POLICY_VERSION
@@ -952,8 +973,11 @@ def _run_capture_unlocked(schedule_csv: Path, history_csv: Path, odds_json: Path
         # V3 is the active prospective production Moneyline model and depends
         # on the existing pinned shot-prior feature source. Its failure must
         # fail this capture; V2 remains an independent shadow prediction.
-        puck_result, puck_v2_lane = build_puck_line_challenger(), {"status": "COMPLETE", "failure": None}
+        puck_result = build_puck_line_challenger()
+        puck_v2_lane = {"status": "COMPLETE" if puck_active else PUCK_LINE_DROPPED_STATUS, "failure": None}
         if puck_result is not None:
+            # Same gate as before the drop: V3 runs when the shot-prior input has rows.
+            shot_prior_ready = len(puck_result[1]) > 0
             (prior_result, challenger_input, puck_v2_provenance,
              puck_v2_predictions) = puck_result
             prior_source, prior_source_hash, prior_outcome_hash = prior_result
@@ -969,7 +993,7 @@ def _run_capture_unlocked(schedule_csv: Path, history_csv: Path, odds_json: Path
     moneyline_challenger_predictions = pd.DataFrame()
     moneyline_challenger_provenance = pd.DataFrame()
     moneyline_challenger_ledger = pd.DataFrame(columns=["game_id", "outcome_status"])
-    if len(puck_v2_predictions):
+    if shot_prior_ready:
         def build_moneyline_candidate():
             candidate, provenance, _ = build_moneyline_challenger(
                 predictions, challenger_input, puck_v2_provenance, prior_source,
@@ -1061,7 +1085,7 @@ def _run_capture_unlocked(schedule_csv: Path, history_csv: Path, odds_json: Path
     substantive = {
         "schedule": schedule.sort_values("game_id")[["game_id", "scheduled_start_time_utc", "home_team", "away_team", "game_type_code"]].astype(str).to_dict("records"),
         "predictions": sorted(predictions.substantive_prediction_sha256.astype(str)),
-        "puck_predictions": sorted(puck_predictions.substantive_prediction_sha256.astype(str)),
+        "puck_predictions": sorted(puck_predictions.substantive_prediction_sha256.astype(str)) if len(puck_predictions) else [],
         "puck_v2_predictions": sorted(puck_v2_predictions.substantive_prediction_sha256.astype(str)) if len(puck_v2_predictions) else [],
         "moneyline_challenger_predictions": sorted(
             moneyline_challenger_predictions.apply(lambda row: digest_value({
@@ -1107,7 +1131,8 @@ def _run_capture_unlocked(schedule_csv: Path, history_csv: Path, odds_json: Path
             authority_version=authority["authority_version"],
         ).to_csv(destination / "moneyline_schedule_logit_v2_shadow_predictions.csv",
                  index=False, float_format="%.17g")
-    puck_predictions.to_csv(destination / "puck_line_v1_immutable_predictions.csv", index=False)
+    if puck_active:
+        puck_predictions.to_csv(destination / "puck_line_v1_immutable_predictions.csv", index=False)
     if len(puck_v2_predictions):
         puck_v2_predictions.to_csv(destination / "puck_line_v2_shot_prior_challenger_predictions.csv", index=False)
         puck_v2_provenance.to_csv(destination / "puck_line_v2_shot_prior_feature_provenance.csv", index=False)
@@ -1137,7 +1162,8 @@ def _run_capture_unlocked(schedule_csv: Path, history_csv: Path, odds_json: Path
     coverage_history.to_csv(destination / "coverage_history.csv", index=False)
     pd.DataFrame(columns=["game_id", "outcome_status"]).to_csv(destination / "canonical_outcomes.csv", index=False)
     pd.DataFrame(columns=["game_id", "grading_status"]).to_csv(destination / "graded_moneyline_shadow_results.csv", index=False)
-    pd.DataFrame(columns=["game_id", "grading_status", "hypothetical_result"]).to_csv(destination / "graded_puck_line_market_results.csv", index=False)
+    if puck_active:
+        pd.DataFrame(columns=["game_id", "grading_status", "hypothetical_result"]).to_csv(destination / "graded_puck_line_market_results.csv", index=False)
     qualified = quotes[quotes.qualification_status.eq("PREGAME_QUALIFIED")] if len(quotes) else quotes
     status = {
         "mode": ("PROSPECTIVE_PRODUCTION_WITH_SHADOW_CHALLENGER"
@@ -1156,6 +1182,10 @@ def _run_capture_unlocked(schedule_csv: Path, history_csv: Path, odds_json: Path
         "readiness_evidence": readiness_evidence,
         "scheduled_games": len(schedule), "v2_predictions_created": len(predictions),
         "started_excluded_game_ids": started_excluded_game_ids,
+        "puck_line_lane": {
+            "status": "ACTIVE" if puck_active else PUCK_LINE_DROPPED_STATUS,
+            "stopped_from_slate": activation.get("puck_line_stopped_from_slate"),
+        },
         "puck_line_v1_predictions_created": len(puck_predictions),
         "puck_line_v2_shot_prior_predictions_created": len(puck_v2_predictions),
         "puck_line_v2_shot_prior_feature_policy": POLICY_VERSION if len(puck_v2_predictions) else None,
@@ -1239,7 +1269,10 @@ def run_capture(schedule_csv: Path, history_csv: Path, odds_json: Path | None, r
 def grade_capture(run_dir: Path, outcomes_csv: Path, grade_root: Path, grading_time_utc: str) -> Path:
     verify_manifest(run_dir)
     predictions = pd.read_csv(run_dir / "v2_immutable_predictions.csv")
-    puck_predictions = pd.read_csv(run_dir / "puck_line_v1_immutable_predictions.csv")
+    puck_predictions_path = run_dir / "puck_line_v1_immutable_predictions.csv"
+    # A capture taken after the lane was dropped has no Puck Line file; it is
+    # graded for Moneyline only. Earlier captures grade Puck Line as before.
+    puck_graded = puck_predictions_path.is_file()
     quotes = pd.read_csv(run_dir / "normalized_market_observations.csv")
     references = pd.read_csv(run_dir / "market_price_references.csv")
     outcomes = pd.read_csv(outcomes_csv)
@@ -1366,154 +1399,160 @@ def grade_capture(run_dir: Path, outcomes_csv: Path, grade_root: Path, grading_t
         comparison["v2_minus_market_probability_gap"] = (
             comparison.v2_side_probability - comparison.no_vig_probability)
         comparison["edge_or_wager_claim"] = "NONE_SHADOW_COMPARISON_ONLY"
-    puck = quotes[
-        quotes.qualification_status.eq("PREGAME_QUALIFIED") & quotes.market_type.eq("STANDARD_PUCK_LINE")
-    ].merge(outcomes, on=["canonical_season", "game_id"], how="inner", validate="many_to_one").merge(
-        puck_predictions[[
-            "canonical_season", "game_id", "home_minus_1_5_cover_probability",
-            "away_plus_1_5_cover_probability", "away_minus_1_5_cover_probability",
-            "home_plus_1_5_cover_probability",
-        ]], on=["canonical_season", "game_id"], how="inner", validate="many_to_one",
-    )
-    margin = puck.final_home_goals - puck.final_away_goals
-    puck["standard_puck_line_result"] = np.where(
-        puck.side_orientation.eq("HOME"), np.where(margin + puck.point > 0, "WIN", "LOSS"),
-        np.where(-margin + puck.point > 0, "WIN", "LOSS"),
-    )
-    puck["model_cover_probability"] = np.select(
-        [
-            puck.side_orientation.eq("HOME") & puck.point.eq(-1.5),
-            puck.side_orientation.eq("AWAY") & puck.point.eq(1.5),
-            puck.side_orientation.eq("AWAY") & puck.point.eq(-1.5),
-            puck.side_orientation.eq("HOME") & puck.point.eq(1.5),
-        ],
-        [
-            puck.home_minus_1_5_cover_probability, puck.away_plus_1_5_cover_probability,
-            puck.away_minus_1_5_cover_probability, puck.home_plus_1_5_cover_probability,
-        ], default=np.nan,
-    )
-    puck["cover_actual"] = puck.standard_puck_line_result.eq("WIN").astype(int)
-    puck["brier_contribution"] = (puck.model_cover_probability - puck.cover_actual) ** 2
-    puck["log_loss_contribution"] = -np.log(np.where(
-        puck.cover_actual.eq(1), puck.model_cover_probability, 1 - puck.model_cover_probability
-    ).clip(1e-15, 1 - 1e-15))
-    puck["hypothetical_one_unit_result"] = np.where(
-        puck.standard_puck_line_result.eq("WIN"), puck.decimal_price - 1, -1.0
-    )
-    puck["financial_result_label"] = "HYPOTHETICAL_NO_WAGER_PLACED"
-    puck_model = puck_predictions.merge(outcomes, on=["canonical_season", "game_id"], how="inner", validate="one_to_one")
-    model_margin = puck_model.final_home_goals - puck_model.final_away_goals
-    puck_model["actual_margin_class"] = np.select(
-        [model_margin <= -2, model_margin >= 2], ["AWAY_BY_2_PLUS", "HOME_BY_2_PLUS"],
-        default="ONE_GOAL_GAME",
-    )
-    class_probability = {
-        "AWAY_BY_2_PLUS": "away_by_2_plus_probability",
-        "ONE_GOAL_GAME": "one_goal_game_probability",
-        "HOME_BY_2_PLUS": "home_by_2_plus_probability",
-    }
-    puck_model["probability_assigned_to_outcome"] = [
-        row[class_probability[row.actual_margin_class]] for _, row in puck_model.iterrows()
-    ]
-    puck_model["predicted_margin_class"] = puck_model[[
-        "away_by_2_plus_probability", "one_goal_game_probability", "home_by_2_plus_probability",
-    ]].idxmax(axis=1).map({
-        "away_by_2_plus_probability": "AWAY_BY_2_PLUS",
-        "one_goal_game_probability": "ONE_GOAL_GAME",
-        "home_by_2_plus_probability": "HOME_BY_2_PLUS",
-    })
-    puck_model["correct"] = puck_model.predicted_margin_class.eq(puck_model.actual_margin_class)
-    puck_model["home_minus_1_5_cover_actual"] = model_margin > 1.5
-    puck_model["away_plus_1_5_cover_actual"] = model_margin < 1.5
-    puck_model["away_minus_1_5_cover_actual"] = model_margin < -1.5
-    puck_model["home_plus_1_5_cover_actual"] = model_margin > -1.5
-    puck_model["brier_contribution"] = [
-        sum((float(row[column]) - int(label == row.actual_margin_class)) ** 2 for label, column in class_probability.items())
-        for _, row in puck_model.iterrows()
-    ]
-    puck_model["log_loss_contribution"] = -np.log(puck_model.probability_assigned_to_outcome.clip(1e-15, 1 - 1e-15))
-    puck_model["financial_claim"] = "NONE_SHADOW_ONLY"
+    puck = pd.DataFrame()
+    puck_model = pd.DataFrame()
     puck_v2_model = pd.DataFrame()
     paired = pd.DataFrame()
-    challenger_path = run_dir / "puck_line_v2_shot_prior_challenger_predictions.csv"
-    if challenger_path.is_file():
-        candidate_predictions = pd.read_csv(challenger_path)
-        puck_v2_model = candidate_predictions.merge(
-            outcomes, on=["canonical_season", "game_id"], how="inner", validate="one_to_one"
+    if puck_graded:
+        puck_predictions = pd.read_csv(puck_predictions_path)
+        puck = quotes[
+            quotes.qualification_status.eq("PREGAME_QUALIFIED") & quotes.market_type.eq("STANDARD_PUCK_LINE")
+        ].merge(outcomes, on=["canonical_season", "game_id"], how="inner", validate="many_to_one").merge(
+            puck_predictions[[
+                "canonical_season", "game_id", "home_minus_1_5_cover_probability",
+                "away_plus_1_5_cover_probability", "away_minus_1_5_cover_probability",
+                "home_plus_1_5_cover_probability",
+            ]], on=["canonical_season", "game_id"], how="inner", validate="many_to_one",
         )
-        provenance_path = run_dir / "puck_line_v2_shot_prior_feature_provenance.csv"
-        provenance = pd.read_csv(provenance_path)
-        puck_v2_model = puck_v2_model.merge(
-            provenance[["game_id", "current_home_games", "current_away_games", "home_prior_weight", "away_prior_weight"]],
-            on="game_id", how="left", validate="one_to_one",
+        margin = puck.final_home_goals - puck.final_away_goals
+        puck["standard_puck_line_result"] = np.where(
+            puck.side_orientation.eq("HOME"), np.where(margin + puck.point > 0, "WIN", "LOSS"),
+            np.where(-margin + puck.point > 0, "WIN", "LOSS"),
         )
-        v2_margin = puck_v2_model.final_home_goals - puck_v2_model.final_away_goals
-        puck_v2_model["actual_margin_class"] = np.select(
-            [v2_margin <= -2, v2_margin >= 2],
-            ["AWAY_BY_2_PLUS", "HOME_BY_2_PLUS"], default="ONE_GOAL_GAME",
+        puck["model_cover_probability"] = np.select(
+            [
+                puck.side_orientation.eq("HOME") & puck.point.eq(-1.5),
+                puck.side_orientation.eq("AWAY") & puck.point.eq(1.5),
+                puck.side_orientation.eq("AWAY") & puck.point.eq(-1.5),
+                puck.side_orientation.eq("HOME") & puck.point.eq(1.5),
+            ],
+            [
+                puck.home_minus_1_5_cover_probability, puck.away_plus_1_5_cover_probability,
+                puck.away_minus_1_5_cover_probability, puck.home_plus_1_5_cover_probability,
+            ], default=np.nan,
         )
-        puck_v2_model["probability_assigned_to_outcome"] = [
-            row[class_probability[row.actual_margin_class]] for _, row in puck_v2_model.iterrows()
+        puck["cover_actual"] = puck.standard_puck_line_result.eq("WIN").astype(int)
+        puck["brier_contribution"] = (puck.model_cover_probability - puck.cover_actual) ** 2
+        puck["log_loss_contribution"] = -np.log(np.where(
+            puck.cover_actual.eq(1), puck.model_cover_probability, 1 - puck.model_cover_probability
+        ).clip(1e-15, 1 - 1e-15))
+        puck["hypothetical_one_unit_result"] = np.where(
+            puck.standard_puck_line_result.eq("WIN"), puck.decimal_price - 1, -1.0
+        )
+        puck["financial_result_label"] = "HYPOTHETICAL_NO_WAGER_PLACED"
+        puck_model = puck_predictions.merge(outcomes, on=["canonical_season", "game_id"], how="inner", validate="one_to_one")
+        model_margin = puck_model.final_home_goals - puck_model.final_away_goals
+        puck_model["actual_margin_class"] = np.select(
+            [model_margin <= -2, model_margin >= 2], ["AWAY_BY_2_PLUS", "HOME_BY_2_PLUS"],
+            default="ONE_GOAL_GAME",
+        )
+        class_probability = {
+            "AWAY_BY_2_PLUS": "away_by_2_plus_probability",
+            "ONE_GOAL_GAME": "one_goal_game_probability",
+            "HOME_BY_2_PLUS": "home_by_2_plus_probability",
+        }
+        puck_model["probability_assigned_to_outcome"] = [
+            row[class_probability[row.actual_margin_class]] for _, row in puck_model.iterrows()
         ]
-        puck_v2_model["predicted_margin_class"] = puck_v2_model[[
+        puck_model["predicted_margin_class"] = puck_model[[
             "away_by_2_plus_probability", "one_goal_game_probability", "home_by_2_plus_probability",
         ]].idxmax(axis=1).map({
             "away_by_2_plus_probability": "AWAY_BY_2_PLUS",
             "one_goal_game_probability": "ONE_GOAL_GAME",
             "home_by_2_plus_probability": "HOME_BY_2_PLUS",
         })
-        puck_v2_model["correct"] = puck_v2_model.predicted_margin_class.eq(puck_v2_model.actual_margin_class)
-        puck_v2_model["brier_contribution"] = [
-            sum((float(row[column]) - int(label == row.actual_margin_class)) ** 2
-                for label, column in class_probability.items())
-            for _, row in puck_v2_model.iterrows()
+        puck_model["correct"] = puck_model.predicted_margin_class.eq(puck_model.actual_margin_class)
+        puck_model["home_minus_1_5_cover_actual"] = model_margin > 1.5
+        puck_model["away_plus_1_5_cover_actual"] = model_margin < 1.5
+        puck_model["away_minus_1_5_cover_actual"] = model_margin < -1.5
+        puck_model["home_plus_1_5_cover_actual"] = model_margin > -1.5
+        puck_model["brier_contribution"] = [
+            sum((float(row[column]) - int(label == row.actual_margin_class)) ** 2 for label, column in class_probability.items())
+            for _, row in puck_model.iterrows()
         ]
-        puck_v2_model["log_loss_contribution"] = -np.log(
-            puck_v2_model.probability_assigned_to_outcome.clip(1e-15, 1 - 1e-15)
-        )
-        puck_v2_model["financial_claim"] = "NONE_SHADOW_ONLY"
-        paired = puck_model[["canonical_season", "game_id", "actual_margin_class", "predicted_margin_class", "brier_contribution", "log_loss_contribution", "correct"]].merge(
-            puck_v2_model[["canonical_season", "game_id", "predicted_margin_class", "brier_contribution", "log_loss_contribution", "correct"]],
-            on=["canonical_season", "game_id"], how="inner", validate="one_to_one", suffixes=("_v1", "_v2"),
-        )
-        paired["class_changed"] = paired.predicted_margin_class_v1.ne(paired.predicted_margin_class_v2)
-        side_depth = pd.concat([
-            provenance[["game_id", "current_home_games", "home_prior_weight"]].rename(columns={"current_home_games": "current_games", "home_prior_weight": "prior_weight"}),
-            provenance[["game_id", "current_away_games", "away_prior_weight"]].rename(columns={"current_away_games": "current_games", "away_prior_weight": "prior_weight"}),
-        ], ignore_index=True).merge(
-            puck_v2_model[["game_id", "brier_contribution", "log_loss_contribution", "correct"]],
-            on="game_id", how="inner", validate="many_to_one",
-        )
-        side_depth["history_depth_bucket"] = pd.cut(
-            side_depth.current_games, bins=[-1, 3, 5, 10, float("inf")],
-            labels=["0_3", "4_5", "6_10", "OVER_10"],
-        ).astype("string")
-        side_depth["prior_weight_bucket"] = side_depth.prior_weight.map({1.0: "1.00", .75: "0.75", .5: "0.50", 0.0: "0.00"})
-        segment_rows = []
-        for dimension in ("history_depth_bucket", "prior_weight_bucket"):
-            for key, group in side_depth.groupby(dimension, dropna=False):
-                confidence = puck_v2_model.set_index("game_id").loc[group.game_id].copy()
-                if isinstance(confidence, pd.Series):
-                    confidence = confidence.to_frame().T
-                confidence["confidence"] = confidence[[
-                    "away_by_2_plus_probability", "one_goal_game_probability", "home_by_2_plus_probability",
-                ]].max(axis=1)
-                confidence["top_label_correct"] = confidence.predicted_margin_class.eq(confidence.actual_margin_class)
-                bins = pd.cut(confidence.confidence, bins=np.linspace(0, 1, 11), include_lowest=True)
-                ece = 0.0
-                for _, calibration_bin in confidence.groupby(bins, observed=False):
-                    if len(calibration_bin):
-                        ece += len(calibration_bin) / len(confidence) * abs(
-                            calibration_bin.top_label_correct.mean() - calibration_bin.confidence.mean()
-                        )
-                segment_rows.append({
-                    "segment_dimension": dimension, "segment": str(key),
-                    "side_observations": len(group), "games": group.game_id.nunique(),
-                    "multiclass_brier": group.brier_contribution.mean(),
-                    "log_loss": group.log_loss_contribution.mean(),
-                    "class_accuracy": group.correct.mean(), "top_label_ece": ece,
-                })
-        challenger_segments = pd.DataFrame(segment_rows)
+        puck_model["log_loss_contribution"] = -np.log(puck_model.probability_assigned_to_outcome.clip(1e-15, 1 - 1e-15))
+        puck_model["financial_claim"] = "NONE_SHADOW_ONLY"
+        puck_v2_model = pd.DataFrame()
+        paired = pd.DataFrame()
+        challenger_path = run_dir / "puck_line_v2_shot_prior_challenger_predictions.csv"
+        if challenger_path.is_file():
+            candidate_predictions = pd.read_csv(challenger_path)
+            puck_v2_model = candidate_predictions.merge(
+                outcomes, on=["canonical_season", "game_id"], how="inner", validate="one_to_one"
+            )
+            provenance_path = run_dir / "puck_line_v2_shot_prior_feature_provenance.csv"
+            provenance = pd.read_csv(provenance_path)
+            puck_v2_model = puck_v2_model.merge(
+                provenance[["game_id", "current_home_games", "current_away_games", "home_prior_weight", "away_prior_weight"]],
+                on="game_id", how="left", validate="one_to_one",
+            )
+            v2_margin = puck_v2_model.final_home_goals - puck_v2_model.final_away_goals
+            puck_v2_model["actual_margin_class"] = np.select(
+                [v2_margin <= -2, v2_margin >= 2],
+                ["AWAY_BY_2_PLUS", "HOME_BY_2_PLUS"], default="ONE_GOAL_GAME",
+            )
+            puck_v2_model["probability_assigned_to_outcome"] = [
+                row[class_probability[row.actual_margin_class]] for _, row in puck_v2_model.iterrows()
+            ]
+            puck_v2_model["predicted_margin_class"] = puck_v2_model[[
+                "away_by_2_plus_probability", "one_goal_game_probability", "home_by_2_plus_probability",
+            ]].idxmax(axis=1).map({
+                "away_by_2_plus_probability": "AWAY_BY_2_PLUS",
+                "one_goal_game_probability": "ONE_GOAL_GAME",
+                "home_by_2_plus_probability": "HOME_BY_2_PLUS",
+            })
+            puck_v2_model["correct"] = puck_v2_model.predicted_margin_class.eq(puck_v2_model.actual_margin_class)
+            puck_v2_model["brier_contribution"] = [
+                sum((float(row[column]) - int(label == row.actual_margin_class)) ** 2
+                    for label, column in class_probability.items())
+                for _, row in puck_v2_model.iterrows()
+            ]
+            puck_v2_model["log_loss_contribution"] = -np.log(
+                puck_v2_model.probability_assigned_to_outcome.clip(1e-15, 1 - 1e-15)
+            )
+            puck_v2_model["financial_claim"] = "NONE_SHADOW_ONLY"
+            paired = puck_model[["canonical_season", "game_id", "actual_margin_class", "predicted_margin_class", "brier_contribution", "log_loss_contribution", "correct"]].merge(
+                puck_v2_model[["canonical_season", "game_id", "predicted_margin_class", "brier_contribution", "log_loss_contribution", "correct"]],
+                on=["canonical_season", "game_id"], how="inner", validate="one_to_one", suffixes=("_v1", "_v2"),
+            )
+            paired["class_changed"] = paired.predicted_margin_class_v1.ne(paired.predicted_margin_class_v2)
+            side_depth = pd.concat([
+                provenance[["game_id", "current_home_games", "home_prior_weight"]].rename(columns={"current_home_games": "current_games", "home_prior_weight": "prior_weight"}),
+                provenance[["game_id", "current_away_games", "away_prior_weight"]].rename(columns={"current_away_games": "current_games", "away_prior_weight": "prior_weight"}),
+            ], ignore_index=True).merge(
+                puck_v2_model[["game_id", "brier_contribution", "log_loss_contribution", "correct"]],
+                on="game_id", how="inner", validate="many_to_one",
+            )
+            side_depth["history_depth_bucket"] = pd.cut(
+                side_depth.current_games, bins=[-1, 3, 5, 10, float("inf")],
+                labels=["0_3", "4_5", "6_10", "OVER_10"],
+            ).astype("string")
+            side_depth["prior_weight_bucket"] = side_depth.prior_weight.map({1.0: "1.00", .75: "0.75", .5: "0.50", 0.0: "0.00"})
+            segment_rows = []
+            for dimension in ("history_depth_bucket", "prior_weight_bucket"):
+                for key, group in side_depth.groupby(dimension, dropna=False):
+                    confidence = puck_v2_model.set_index("game_id").loc[group.game_id].copy()
+                    if isinstance(confidence, pd.Series):
+                        confidence = confidence.to_frame().T
+                    confidence["confidence"] = confidence[[
+                        "away_by_2_plus_probability", "one_goal_game_probability", "home_by_2_plus_probability",
+                    ]].max(axis=1)
+                    confidence["top_label_correct"] = confidence.predicted_margin_class.eq(confidence.actual_margin_class)
+                    bins = pd.cut(confidence.confidence, bins=np.linspace(0, 1, 11), include_lowest=True)
+                    ece = 0.0
+                    for _, calibration_bin in confidence.groupby(bins, observed=False):
+                        if len(calibration_bin):
+                            ece += len(calibration_bin) / len(confidence) * abs(
+                                calibration_bin.top_label_correct.mean() - calibration_bin.confidence.mean()
+                            )
+                    segment_rows.append({
+                        "segment_dimension": dimension, "segment": str(key),
+                        "side_observations": len(group), "games": group.game_id.nunique(),
+                        "multiclass_brier": group.brier_contribution.mean(),
+                        "log_loss": group.log_loss_contribution.mean(),
+                        "class_accuracy": group.correct.mean(), "top_label_ece": ece,
+                    })
+            challenger_segments = pd.DataFrame(segment_rows)
     # Retain every matched outcome row while limiting evaluation metrics to
     # regular-season official game types. Preseason remains observable but is
     # never included in evaluation summaries.
@@ -1582,8 +1621,9 @@ def grade_capture(run_dir: Path, outcomes_csv: Path, grade_root: Path, grading_t
         moneyline_paired.to_csv(destination / "graded_moneyline_v2_vs_shot_finishing_challenger_v3_paired.csv", index=False)
         moneyline_segments.to_csv(destination / "graded_moneyline_shot_finishing_challenger_v3_segments.csv", index=False)
     comparison.to_csv(destination / "graded_moneyline_market_comparison.csv", index=False)
-    puck.to_csv(destination / "graded_puck_line_market_results.csv", index=False)
-    puck_model.to_csv(destination / "graded_puck_line_model_results.csv", index=False)
+    if puck_graded:
+        puck.to_csv(destination / "graded_puck_line_market_results.csv", index=False)
+        puck_model.to_csv(destination / "graded_puck_line_model_results.csv", index=False)
     if len(puck_v2_model):
         puck_v2_model.to_csv(destination / "graded_puck_line_v2_shot_prior_model_results.csv", index=False)
         paired.to_csv(destination / "graded_puck_line_v1_v2_paired_results.csv", index=False)
@@ -1625,6 +1665,7 @@ def grade_capture(run_dir: Path, outcomes_csv: Path, grade_root: Path, grading_t
         "puck_line_v2_shot_prior_log_loss": puck_v2_model.log_loss_contribution.mean() if len(puck_v2_model) else None,
         "puck_line_v1_v2_class_changes": int(paired.class_changed.sum()) if len(paired) else 0,
         "puck_line_market_observations_graded": evaluation_count(puck), "wagers_placed": 0,
+        "puck_line_lane": "ACTIVE" if puck_graded else PUCK_LINE_DROPPED_STATUS,
     }
     if capture_status.get("mode") == "PROSPECTIVE_PRODUCTION_WITH_SHADOW_CHALLENGER":
         status_payload.update({

@@ -201,6 +201,20 @@ class NHLPerformanceSummaryTests(unittest.TestCase):
         self.assertNotIn("shadow", models)
         self.assertIn("Challenger (ML_NEW): 1-0", render_markdown(summary))
 
+    def test_puck_line_shows_dropped_after_the_stop_slate(self):
+        # Operator drop 2026-12-06 (P2.35): no Puck Line rows from the 2026-12-07 slate.
+        grades = {**grade_frames(), "puck_line": pd.DataFrame()}
+        summary = summarize_frames(
+            slate_date="2026-12-07", games=5, phase="REGULAR_SEASON",
+            reconciliation_status="CREATED", package_identity="pkg-hash",
+            grades=grades, source_artifacts={"grade": "abc"},
+            generated_at_utc="2026-12-08T15:00:00Z")
+        text = render_markdown(summary)
+        self.assertIn("Dropped by the operator 2026-12-06", text)
+        self.assertNotIn("Reference (puck_line_reference)", text)
+        # Earlier slates keep their Puck Line line.
+        self.assertIn("Reference (PL_REF):", render_markdown(self.summary()))
+
     def test_unscored_sog_rows_not_added_to_losses(self):
         with tempfile.TemporaryDirectory() as raw:
             package = Path(raw)

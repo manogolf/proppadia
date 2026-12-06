@@ -9459,8 +9459,30 @@ changed on the site or in station searches.
 
 ### P2.35 Puck Line lane: frozen; keep-or-drop decision in early December
 
-- Status: **DROP DECIDED 2026-12-06 (operator: "drop puck line"); stopping the daily scoring and grading is not yet
-  implemented.** Keep all history. Was: FROZEN 2026-10-26 (operator decision); decide by the weekly
+- Status: **DONE 2026-12-06 — DROPPED (operator: "drop puck line"; plan approved "Approve as planned").** From the
+  2026-12-07 slate the daily path no longer scores or grades Puck Line; all history kept. Contract: Comprehensive Daily
+  Capture Contract ("Puck Line lane dropped").
+  - Switch: `puck_line_stopped_from_slate: 2026-12-07` in `backend/nhl/cross_market_shadow/activation_v1.json`
+    (remove it to turn the lane back on; both parameter files kept). Capture writes no Puck Line files and records
+    `puck_line_lane: DROPPED`; capture grading, postgame reconciliation (header-only `graded_puck_line.csv`, so
+    certificates are unchanged), the station export and the daily summary ("Dropped by the operator 2026-12-06")
+    treat the lane as dropped, never as missing. A capture without the drop record still fails closed. Captures
+    before 2026-12-07 grade and regrade as before. Odds pull unchanged (Puck Line prices still observed).
+  - Correction to the note below: V1 did feed an upload. The station export sent the V1 reference's -1.5/+1.5
+    `spread` rows (12 rows in the 2026-12-06 14:35 ET upload); no station Puck Line bets in the 11-28..12-05 dailies.
+    Those rows stop with the drop (operator approved).
+  - Evidence: rehearsal of the 2026-12-06 14:35 ET capture (state `00db202a`) with the drop in effect
+    (`tmp/pl_rehearsal/rehearse.py`): all eight Moneyline files byte-identical to the real package, capture and
+    grade packages verify with no Puck Line files, upload Moneyline rows identical, 0 spread rows. Tests:
+    `backend/nhl/tests/test_puck_line_lane_drop.py` (new) plus drop cases in the 8rain adapter/export and
+    daily-summary tests; NHL suites 1,674 passed. The 9 failures in that run are unrelated and were already there
+    (SOG prediction-only lane retired in the capture script, saves refit DSN missing in tests, HGB frozen-contract
+    hash); recorded below.
+  - Deferred: `test_nhl_cross_market_daily_readiness.py` (2) and `test_nhl_prediction_only_entry_points_v1.py`
+    (one case) still expect the SOG prediction-only lane that the capture script now marks RETIRED; the other
+    prediction-only cases need `SAVES_REFIT_HISTORY_DSN`; `test_nhl_points_hgb_per_game_source.py` (2) fail on
+    `HGB_FROZEN_CONTRACT_MISMATCH`. Not Puck Line; tests need updating to current behaviour.
+  Was: DROP DECIDED 2026-12-06. Before that: FROZEN 2026-10-26 (operator decision); decide by the weekly
   evaluation of 2026-12-06. No further model development. Both models keep
   scoring and grading automatically: reference
   `NHL_STANDARD_PUCK_LINE_SIMPLE_BASELINE_V1` and challenger

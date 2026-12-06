@@ -41,6 +41,18 @@ def current_et_slate() -> str:
     return datetime.now(ZoneInfo("America/New_York")).date().isoformat()
 
 
+PUCK_LINE_FILE = "puck_line_v1_immutable_predictions.csv"
+
+
+def _puck_line_dropped(package: Path) -> bool:
+    """A capture taken after the 2026-12-06 Puck Line drop (P2.35) has no Puck Line file."""
+    status_path = Path(package) / "daily_execution_status.json"
+    if not status_path.is_file():
+        return False
+    lane = json.loads(status_path.read_text(encoding="utf-8")).get("puck_line_lane") or {}
+    return isinstance(lane, dict) and lane.get("status") == "DROPPED"
+
+
 def _manifest_names(package: Path) -> set[str]:
     manifest = package / "SHA256SUMS"
     names: set[str] = set()
@@ -83,8 +95,10 @@ def validate_latest_capture_package(package: Path, *, current_slate: str) -> dat
         raise ValueError("CAPTURE_STATUS_FAILED")
     if status.get("mode") not in {"SHADOW_RESEARCH_ONLY", "PROSPECTIVE_PRODUCTION_WITH_SHADOW_CHALLENGER"}:
         raise ValueError(f"CAPTURE_STATUS_NOT_COMPLETE:{status.get('mode')}")
+    puck_dropped = _puck_line_dropped(package)
     if any(int(status.get(key) or 0) <= 0 for key in (
-        "scheduled_games", "v2_predictions_created", "puck_line_v1_predictions_created",
+        "scheduled_games", "v2_predictions_created",
+        *(() if puck_dropped else ("puck_line_v1_predictions_created",)),
     )):
         raise ValueError("CAPTURE_REFERENCE_OUTPUT_COUNTS_EMPTY")
     if (status.get("mode") == "PROSPECTIVE_PRODUCTION_WITH_SHADOW_CHALLENGER"
@@ -93,6 +107,8 @@ def validate_latest_capture_package(package: Path, *, current_slate: str) -> dat
                  or not (package / "moneyline_production_predictions.csv").is_file())):
         raise ValueError("CAPTURE_PRODUCTION_MONEYLINE_IDENTITY_INVALID")
     required_manifest_entries = set(PACKAGE_REQUIRED_FILES) - {"SHA256SUMS"}
+    if puck_dropped:
+        required_manifest_entries.discard(PUCK_LINE_FILE)
     missing_manifest_entries = sorted(required_manifest_entries - _manifest_names(package))
     if missing_manifest_entries:
         raise ValueError(
@@ -114,7 +130,7 @@ def validate_latest_capture_package(package: Path, *, current_slate: str) -> dat
         raise ValueError("CAPTURE_CANONICAL_SLATE_COUNT_MISMATCH")
     for filename, count_key in (
         ("v2_immutable_predictions.csv", "v2_predictions_created"),
-        ("puck_line_v1_immutable_predictions.csv", "puck_line_v1_predictions_created"),
+        *(() if puck_dropped else ((PUCK_LINE_FILE, "puck_line_v1_predictions_created"),)),
     ):
         frame = pd.read_csv(package / filename)
         if frame.empty or "game_id" not in frame or frame.game_id.isna().any():
@@ -194,6 +210,8 @@ def validate_package(package: Path, *, current_slate: str) -> tuple[str, str]:
         "v2_immutable_predictions.csv", "puck_line_v1_immutable_predictions.csv",
         "raw_market_response.json",
     )
+    if _puck_line_dropped(package):
+        required = tuple(name for name in required if name != PUCK_LINE_FILE)
     missing = [name for name in required if not (package / name).is_file()]
     if missing:
         raise ValueError(f"PACKAGE_REQUIRED_FILES_MISSING:{','.join(missing)}")

@@ -6,6 +6,8 @@
   "preseason_canary_required": true,
   "preseason_canary_status": "PENDING_NO_ELIGIBLE_EVENT",
   "puck_line_control_name": "NHL_STANDARD_PUCK_LINE_SIMPLE_BASELINE_V1",
+  "puck_line_stop_decision": "Operator 2026-12-06: drop puck line (backlog P2.35). History kept.",
+  "puck_line_stopped_from_slate": "2026-12-07",
   "regular_season_evaluation_start": "2026-09-29",
   "season": 2026
 }

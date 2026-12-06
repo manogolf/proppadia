@@ -1150,9 +1150,42 @@ shows `Production (<model>)` from the governed grades and, when present,
 challenger file still grades V3, which is now production; when its model equals
 production it is not shown, so slates before the cutover keep `Challenger
 (V3)` and no duplicate shadow. Puck Line shows `Reference (<model>)` and
-`Challenger (<model>)`. The weekly evaluation takes the Moneyline shadow's
+`Challenger (<model>)` (slates before 2026-12-07; see "Puck Line lane dropped").
+The weekly evaluation takes the Moneyline shadow's
 daily record from those grade packages for days whose summary does not carry
 it (each game's latest grade).
+
+### Puck Line lane dropped (2026-12-06)
+
+Operator 2026-12-06: "drop puck line" (NHL Backlog P2.35). From the 2026-12-07
+slate the daily path no longer scores or grades Puck Line (reference
+`NHL_STANDARD_PUCK_LINE_SIMPLE_BASELINE_V1`, challenger
+`NHL_PUCK_LINE_SHOT_PRIOR_CHALLENGER_V2`). All history stays.
+- Switch: `puck_line_stopped_from_slate` in
+  `backend/nhl/cross_market_shadow/activation_v1.json` (first slate without
+  Puck Line). Removing the field turns the lane back on; both parameter files
+  are kept.
+- Capture: no `puck_line_v1_immutable_predictions.csv`, no
+  `puck_line_v2_shot_prior_*` files and no `graded_puck_line_market_results.csv`
+  placeholder. `daily_execution_status.json` records
+  `puck_line_lane: {"status": "DROPPED", "stopped_from_slate": ...}` and
+  `puck_line_v1_predictions_created: 0`. The shot-prior features that Moneyline
+  V3 production uses are still built; Moneyline output is unchanged
+  (rehearsal of the 2026-12-06 14:35 ET capture: all eight Moneyline files
+  byte-identical). Puck Line prices still arrive in the same mainline odds pull
+  and stay in the market observations; the odds pull is unchanged.
+- Grading: the capture grade package grades Moneyline only when the capture has
+  no Puck Line file (`grading_status.json` `puck_line_lane: DROPPED`).
+  Reconciliation accepts a missing Puck Line file only when the capture records
+  the drop, and writes a header-only `graded_puck_line.csv`, so the
+  certificate's required files are unchanged. A capture without the drop record
+  still fails closed on a missing Puck Line file.
+- Earlier slates: captures before 2026-12-07 keep their Puck Line files and
+  still grade (and regrade) exactly as before.
+- Station upload: the 8rain export carries no `spread` (Puck Line) rows for a
+  dropped capture; until the drop it sent the V1 reference's -1.5/+1.5 rows.
+- Daily summary: the Puck Line section reads "Dropped by the operator
+  2026-12-06" for slates from the stop date with no Puck Line grades.
 
 Site market lines (2026-11-30, NHL Backlog P2.69). Lane `site_market_lines` runs
 after `input_watch` in odds runs (`SKIPPED_ODDS_NOT_REQUESTED` otherwise) and calls
