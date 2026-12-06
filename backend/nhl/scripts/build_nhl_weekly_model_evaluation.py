@@ -408,26 +408,43 @@ def render_weeks(grid: pd.DataFrame, as_of: str, rescored_weeks: set[str]) -> st
              "Rebuilt by the weekly evaluation.", ""]
     if grid.empty:
         return "\n".join(lines + ["No priced predictions."]) + "\n"
-    for scope, split in [(scope, split) for scope in ("All books", "Your four books") for split, _ in MARKET_SPLIT]:
-        part = grid[grid.books.eq(scope) & grid.split.eq(split)]
+    # One table per line and side, all books beside the four books (the 12-01 layout the operator asked for):
+    # every EV band down the side, negative bands included; each week, then the total, for each scope.
+    scopes = (("All", "All books"), ("Four", "Your four books"))
+    for split, _ in MARKET_SPLIT:
+        part = grid[grid.split.eq(split)]
         if part.empty:
             continue
-        lines += [f"## {scope} — {split}", ""]
+        lines += [f"## {split}", ""]
         for (lane, line, side), g in part.groupby(["lane", "line", "side"], sort=True):
             weeks = sorted(g.week.unique())
             head = [week_label(w) + ("*" if w in rescored_weeks else "") for w in weeks]
-            lines += [f"### {lane} {line} {side}", "", "| EV band | " + " | ".join(head) + " | All |",
-                      "|---|" + "---:|" * (len(weeks) + 1)]
+            cols = [f"{short} {h}" for short, _ in scopes for h in head + ["all weeks"]]
+            lines += [f"### {lane} {line} {side}", "", "| EV | " + " | ".join(cols) + " |",
+                      "|---|" + "---:|" * len(cols)]
             for band in EV_LABELS:
                 b = g[g.ev_band.astype(str).eq(band)]
                 if b.empty:
                     continue
-                cell = {w: f"{100 * x:+.0f}% ({n})" for w, x, n in zip(b.week, b.roi, b.plays)}
-                n = int(b.plays.sum())
-                lines.append(f"| {band} | " + " | ".join(cell.get(w, "") for w in weeks)
-                             + f" | {100 * (b.roi * b.plays).sum() / n:+.1f}% ({n}) |")
+                cells = []
+                for _, scope in scopes:
+                    s = b[b.books.eq(scope)]
+                    by_week = {w: f"{100 * x:+.1f} ({n})" for w, x, n in zip(s.week, s.roi, s.plays)}
+                    n = int(s.plays.sum())
+                    cells += [by_week.get(w, "–") for w in weeks]
+                    cells.append(f"{100 * (s.roi * s.plays).sum() / n:+.1f} ({n})" if n else "–")
+                lines.append(f"| {band_label(band)} | " + " | ".join(cells) + " |")
             lines.append("")
     return "\n".join(lines) + "\n"
+
+
+def band_label(band: str) -> str:
+    """"-40..-30" -> "−40 to −30", "10..20" -> "+10 to +20" (as in the 12-01 tables)."""
+    if ".." not in band:
+        return band.replace("-", "−").replace("<", "below ").replace("60+", "+60 and up")
+    lo, hi = (int(x) for x in band.split(".."))
+    fmt = lambda v: f"{v:+d}".replace("-", "−") if v else "0"
+    return f"{fmt(lo)} to {fmt(hi)}"
 
 
 def attach_prices(rows: pd.DataFrame, prices: pd.DataFrame, scope: str = "my_books") -> pd.Series:

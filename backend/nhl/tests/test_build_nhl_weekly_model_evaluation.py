@@ -207,8 +207,10 @@ class QualityTests(unittest.TestCase):
         g = ev.weekly_grid(rows, "2026-12-05")
         self.assertEqual(sorted(g[g.books.eq("All books")].week), ["2026-11-28", "2026-12-05"])
         text = ev.render_weeks(g, "2026-12-05", {"2026-11-28"})
-        self.assertIn("| EV band | 11-22 to 11-28* | 11-29 to 12-05 | All |", text)
-        self.assertIn("| 20..30 | +100% (1) | -100% (1) | +0.0% (2) |", text)
+        self.assertIn("| EV | All 11-22 to 11-28* | All 11-29 to 12-05 | All all weeks | Four 11-22 to 11-28* |", text)
+        self.assertIn("| +20 to +30 | +100.0 (1) | -100.0 (1) | +0.0 (2) | +100.0 (1) | -100.0 (1) | +0.0 (2) |", text)
+        self.assertEqual(ev.band_label("-40..-30"), "−40 to −30")
+        self.assertEqual(ev.band_label("-10..0"), "−10 to 0")
 
     def test_grid_splits_market_lines_from_thin_lines(self):
         rows = pd.DataFrame({"game_id": [1, 1], "player_id": [2, 3], "line": [1.5, 1.5]})
@@ -219,8 +221,8 @@ class QualityTests(unittest.TestCase):
                                   "slate_date": ["2026-12-01"] * 2, "p_side": [0.6, 0.6], "win": [1, 0],
                                   "decimal_price": [2.0, 2.0], "decimal_price_all": [2.0, 2.0], "market_books": [2, 1]})
         text = ev.render_weeks(ev.weekly_grid(grid_rows, "2026-12-05"), "2026-12-05", set())
-        self.assertIn("## All books — Market lines (2+ books price both sides)", text)
-        self.assertIn("## Your four books — Thin lines (fewer than 2 books)", text)
+        self.assertIn("## Market lines (2+ books price both sides)", text)
+        self.assertIn("## Thin lines (fewer than 2 books)", text)
 
     def test_placed_wagers_read_the_week_from_station_dailies(self):
         import tempfile
