@@ -6482,6 +6482,10 @@ changed on the site or in station searches.
   - Reading: TOTALS_PPU_3S_MRL is the first Points candidate ahead of production on both log loss and ROI across a full
     sample, and it removes most of the high-EV Under loss. B23 is the alternative for 0.5 Unders. Promotion needs the operator
     (docs/nhl/model_promotion_rules.md).
+  - Route A paired test (x1000, 95% slate-clustered interval, 5,200 paired player-games per line, 3 weeks 11-16..12-05):
+    TOTALS_PPU_3S_MRL log loss / Brier 0.5 -4.31 +-1.93 / -1.80 +-0.82; 1.5 -2.16 +-1.94 / -0.54 +-0.50; 2.5 -1.33 +-1.30 /
+    -0.07 +-0.13. B23 0.5 -4.42 +-1.58 / -1.86 +-0.72; 1.5 -2.02 +-1.48 / -0.47 +-0.46; 2.5 -1.45 +-1.35 / -0.08 +-0.14.
+    Better in 3 of 3 weeks for both. Short of route A on time: 3 retrospective weeks, not 4 shadow weeks.
 ### P2.56 Biggest model-vs-market disagreements: which side was right, by reason
 
 - Status: **MEASURED 2026-11-16, no decision** (operator "Yes, run it", after
