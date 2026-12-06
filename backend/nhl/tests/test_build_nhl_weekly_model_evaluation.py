@@ -210,6 +210,18 @@ class QualityTests(unittest.TestCase):
         self.assertIn("| EV band | 11-22 to 11-28* | 11-29 to 12-05 | All |", text)
         self.assertIn("| 20..30 | +100% (1) | -100% (1) | +0.0% (2) |", text)
 
+    def test_grid_splits_market_lines_from_thin_lines(self):
+        rows = pd.DataFrame({"game_id": [1, 1], "player_id": [2, 3], "line": [1.5, 1.5]})
+        books = ev.market_books(rows, [[1, 2, 1.5, 3]])
+        self.assertEqual(books.tolist(), [3, 0])
+        self.assertEqual(ev.market_split(books).tolist(), [ev.MARKET_SPLIT[0][0], ev.MARKET_SPLIT[1][0]])
+        grid_rows = pd.DataFrame({"lane": ["sog"] * 2, "line": [1.5] * 2, "selected_side": ["OVER"] * 2,
+                                  "slate_date": ["2026-12-01"] * 2, "p_side": [0.6, 0.6], "win": [1, 0],
+                                  "decimal_price": [2.0, 2.0], "decimal_price_all": [2.0, 2.0], "market_books": [2, 1]})
+        text = ev.render_weeks(ev.weekly_grid(grid_rows, "2026-12-05"), "2026-12-05", set())
+        self.assertIn("## All books — Market lines (2+ books price both sides)", text)
+        self.assertIn("## Your four books — Thin lines (fewer than 2 books)", text)
+
     def test_placed_wagers_read_the_week_from_station_dailies(self):
         import tempfile
         from pathlib import Path

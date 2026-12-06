@@ -133,6 +133,29 @@ def _cached_two_sided_keys(day: str, load_candidates) -> dict[str, list | None]:
     return keys
 
 
+def _cached_market_books(day: str, load_candidates) -> dict[str, list | None]:
+    """[game_id, player_id, line, books] per lane: how many books priced both sides of each line before the prediction.
+    Cached apart from the two-sided keys, whose 4-field entries other scripts unpack."""
+    snapshots = len(list((OPERATIONAL / "odds_observations" / "season=2026" / f"slate_date={day}").glob("observation=*")))
+    path = CACHE / "market_books" / f"{day}_{snapshots}_v1.json"
+    if path.is_file():
+        return json.loads(path.read_text())
+    evidence = two_sided_lines.load_evidence(OPERATIONAL, day, candidates=load_candidates())
+    books = {lane: (sorted([int(g), int(p), float(line), int(n)] for (g, p, line), n in found.items())
+                    if found is not None else None)
+             for lane, found in (evidence.get("market_books") or {}).items()}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(books) + "\n")
+    return books
+
+
+def market_books(rows: pd.DataFrame, entries: list | None) -> pd.Series:
+    """Books pricing both sides of each row's line (0 when none)."""
+    found = {(int(e[0]), int(e[1]), float(e[2])): int(e[3]) for e in (entries or [])}
+    return pd.Series([found.get((int(g), int(p), float(line)), 0) for g, p, line in
+                      zip(rows.game_id, rows.player_id, rows.line)], index=rows.index, dtype=int)
+
+
 def mark_two_sided(rows: pd.DataFrame, keys: list | None) -> pd.Series:
     """True/False per row; NA when the slate has no quote evidence for the lane."""
     if keys is None:
@@ -347,8 +370,17 @@ def sog_v2_rescored(before: str, path: Path = SOG_V2_RESCORE) -> pd.DataFrame:
     return pd.concat(out, ignore_index=True)
 
 
+MARKET_SPLIT = (("Market lines (2+ books price both sides)", 2), ("Thin lines (fewer than 2 books)", 0))
+
+
+def market_split(books: pd.Series) -> pd.Series:
+    """The grid's split (operator 2026-12-06 "Yes, add the split"): lines with a real market, 2+ books pricing both
+    sides, apart from lines one book or none prices both ways (mostly alternate lines)."""
+    return pd.Series(np.where(books.fillna(0).ge(2), MARKET_SPLIT[0][0], MARKET_SPLIT[1][0]), index=books.index)
+
+
 def weekly_grid(ev_rows: pd.DataFrame, as_of: str) -> pd.DataFrame:
-    """ROI and plays by scope, lane, line, side, EV band and report week."""
+    """ROI and plays by scope, market split, lane, line, side, EV band and report week."""
     out = []
     for scope, col in (("All books", "decimal_price_all"), ("Your four books", "decimal_price")):
         r = ev_rows[ev_rows[col].gt(1)].copy()
@@ -358,7 +390,8 @@ def weekly_grid(ev_rows: pd.DataFrame, as_of: str) -> pd.DataFrame:
         r["ev"] = (r.p_side * r[col] - 1).round(6)
         r["profit"] = np.where(r.win.eq(1), r[col] - 1, -1.0)
         r["ev_band"] = pd.cut(r.ev, EV_EDGES, labels=EV_LABELS, right=False)
-        g = r.groupby(["lane", "line", "selected_side", "ev_band", "week"], observed=True).profit.agg(["mean", "size"])
+        r["split"] = market_split(r["market_books"] if "market_books" in r else pd.Series(0, index=r.index))
+        g = r.groupby(["split", "lane", "line", "selected_side", "ev_band", "week"], observed=True).profit.agg(["mean", "size"])
         out.append(g.reset_index().rename(columns={"mean": "roi", "size": "plays", "selected_side": "side"}).assign(books=scope))
     return pd.concat(out, ignore_index=True) if out else pd.DataFrame()
 
@@ -370,12 +403,17 @@ def render_weeks(grid: pd.DataFrame, as_of: str, rescored_weeks: set[str]) -> st
              "probability x decimal price - 1, 10-point bands. Cell = ROI per unit staked (plays); one column per review week "
              "(Sunday to Saturday slates), latest on the right, then the total. Weeks marked * use SOG V2's rescored predictions "
              "(same fit, before its first published slate on 2026-11-15). Points start with the current model (2026-11-17). "
+             "Each scope is split into market lines (2+ books price both sides before the prediction) and thin lines "
+             "(fewer, mostly alternate lines). "
              "Rebuilt by the weekly evaluation.", ""]
     if grid.empty:
         return "\n".join(lines + ["No priced predictions."]) + "\n"
-    for scope in ("All books", "Your four books"):
-        lines += [f"## {scope}", ""]
-        for (lane, line, side), g in grid[grid.books.eq(scope)].groupby(["lane", "line", "side"], sort=True):
+    for scope, split in [(scope, split) for scope in ("All books", "Your four books") for split, _ in MARKET_SPLIT]:
+        part = grid[grid.books.eq(scope) & grid.split.eq(split)]
+        if part.empty:
+            continue
+        lines += [f"## {scope} — {split}", ""]
+        for (lane, line, side), g in part.groupby(["lane", "line", "side"], sort=True):
             weeks = sorted(g.week.unique())
             head = [week_label(w) + ("*" if w in rescored_weeks else "") for w in weeks]
             lines += [f"### {lane} {line} {side}", "", "| EV band | " + " | ".join(head) + " | All |",
@@ -836,6 +874,7 @@ def main() -> int:
             mask = on_day & rows.lane.eq(lane)
             rows.loc[mask, "two_sided"] = mark_two_sided(rows[mask], keys.get(key_lane))
             rows.loc[mask, "market_p_over"] = market_p_over(rows[mask], keys.get(key_lane))
+            rows.loc[mask, "market_books"] = market_books(rows[mask], _cached_market_books(day, load_candidates).get(key_lane))
     rows = enrich(rows)
     # The formula lane appears only in the model-vs-market gap table.
     shadow_rows = rows[rows.lane.eq(FORMULA_LANE)]
@@ -894,10 +933,12 @@ def main() -> int:
         day_prices = _cached_prices(day, load_candidates)
         rescored.loc[on_day, "decimal_price"] = attach_prices(rescored[on_day], day_prices).to_numpy()
         rescored.loc[on_day, "decimal_price_all"] = attach_prices(rescored[on_day], day_prices, "all_books").to_numpy()
+        rescored.loc[on_day, "market_books"] = market_books(rescored[on_day],
+                                                            _cached_market_books(day, load_candidates).get("sog")).to_numpy()
     weeks = weekly_grid(pd.concat([rescored, all_ev], ignore_index=True), args.as_of)
     weeks.to_csv(out / "ev_band_weeks.csv", index=False)
     keep = ["lane", "slate_date", "game_id", "player_id", "line", "selected_side", "p_side", "win", "decimal_price",
-            "decimal_price_all"]
+            "decimal_price_all", "market_books"]
     pd.concat([rescored, all_ev], ignore_index=True).reindex(columns=keep).to_csv(out / "ev_rows.csv", index=False)
     rescored_weeks = {week_ending(d, args.as_of) for d in set(rescored.slate_date)} if len(rescored) else set()
     WEEKS_DOC.write_text(render_weeks(weeks, args.as_of, rescored_weeks))

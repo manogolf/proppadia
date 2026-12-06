@@ -73,8 +73,12 @@ def load_evidence(operational_root: Path, slate_date: str, *,
     market_p_over = {lane: ({key[1:4]: float(np.median(values)) for key, values in by_line.items()
                              if key[0] == market} if market in present else None)
                      for lane, market in MARKETS.items()}
+    # How many books priced both sides of each line (the books behind the market median).
+    market_books = {lane: ({key[1:4]: len(values) for key, values in by_line.items() if key[0] == market}
+                           if market in present else None)
+                    for lane, market in MARKETS.items()}
     points = pd.DataFrame([row for row in candidates if row["market_key"] == MARKETS["points"]])
-    return {"keys": keys, "market_p_over": market_p_over, "points_rows": _export_rows(points),
+    return {"keys": keys, "market_p_over": market_p_over, "market_books": market_books, "points_rows": _export_rows(points),
             "quote_count": len(quotes), "candidate_count": len(candidates)}
 
 

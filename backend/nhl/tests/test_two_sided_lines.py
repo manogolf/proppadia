@@ -87,6 +87,8 @@ class TwoSidedLevelTest(unittest.TestCase):
         self.assertEqual(evidence["keys"]["sog"], {(1, 10, 1.5)})
         self.assertAlmostEqual(evidence["market_p_over"]["sog"][(1, 10, 1.5)], 0.80 / 1.07)
         self.assertNotIn((1, 11, 1.5), evidence["market_p_over"]["sog"])
+        # One real book prices player 10 both ways; the placeholder book does not count.
+        self.assertEqual(evidence["market_books"]["sog"], {(1, 10, 1.5): 1})
 
     def test_two_sided_level_does_not_change_grade_projection(self):
         with_level = {"models": {"sog": {"reference": {"overall": {"wins": 1},
