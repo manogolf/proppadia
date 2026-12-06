@@ -250,3 +250,42 @@ class HgbPlayerExclusionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "HGB_PRODUCTION_FEATURE_PREDICTION_IDENTITY_MISMATCH"):
             _build(capture, tmp / "out.csv")
 
+
+
+class ProductionArmTests(unittest.TestCase):
+    """Operator 2026-12-06: the production arm's probabilities replace the capture model's."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.capture = _capture(self.root, ELIGIBLE_IDS)
+        self.arm = pd.read_csv(self.capture / "predictions.csv").assign(
+            expected_points=0.9, prob_over_0_5=0.6, prob_over_1_5=0.3, prob_over_2_5=0.1)
+
+    def build(self, arm):
+        return build_production_prediction_artifact(
+            capture_path=self.capture, output_path=self.root / "points.csv",
+            canonical_games=_canonical_games(), slate_date=SLATE_DATE, parent_run_id=PARENT_RUN,
+            feature_cutoff_utc=CUTOFF, canonical_game_set_sha256=canonical_game_set_hash(CANONICAL_IDS),
+            model_predictions=arm, production_model={"arm": "TOTALS_PPU_3S_MRL", "source": "PRODUCTION_ARM"})
+
+    def test_arm_probabilities_are_production_and_capture_hash_is_kept(self):
+        identity = self.build(self.arm)
+        output = pd.read_csv(identity["path"])
+        for line, p in {0.5: 0.6, 1.5: 0.3, 2.5: 0.1}.items():
+            self.assertAlmostEqual(output[output.line.eq(line)].prob_over.iloc[0], p)
+        self.assertTrue(output.expected_points.eq(0.9).all())
+        self.assertEqual(identity["production_model"]["arm"], "TOTALS_PPU_3S_MRL")
+        self.assertEqual(identity["source_hgb_capture_prediction_sha256"],
+                         hashlib.sha256((self.capture / "predictions.csv").read_bytes()).hexdigest())
+
+    def test_arm_missing_a_capture_identity_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "POINTS_PRODUCTION_ARM_IDENTITY_MISMATCH"):
+            self.build(self.arm.iloc[1:])
+
+    def test_arm_ladder_crossing_is_rejected(self):
+        arm = self.arm.copy()
+        arm.loc[0, "prob_over_1_5"] = 0.7
+        with self.assertRaisesRegex(ValueError, "HGB_PRODUCTION_COHERENCE_FAILED"):
+            self.build(arm)

@@ -2044,6 +2044,20 @@ def _run_independent_daily_lanes(
                 finally:
                     temporary.cleanup()
 
+                # Production Points model (operator 2026-12-06): the production arm scores this
+                # capture; the capture's own model (2f0824cf) stays as the shadow. If the arm cannot
+                # score, this slate keeps the capture's model and the receipt says so.
+                from backend.nhl import points_candidate_shadows as points_arms
+                arm_predictions, production_arm = None, None
+                if points_arms.PRODUCTION_ARM:
+                    try:
+                        arm_predictions, production_arm = points_arms.production_predictions(
+                            Path(hgb_capture_result["capture_path"]))
+                        production_arm["source"] = "PRODUCTION_ARM"
+                    except Exception as arm_error:
+                        production_arm = {"arm": points_arms.PRODUCTION_ARM, "source": "CAPTURE_MODEL_FALLBACK",
+                                          "failure": redact_sensitive_text(f"{type(arm_error).__name__}:{arm_error}")}
+                        print(f"⚠️ Points production arm unavailable; capture model used: {production_arm['failure']}")
                 points_pred_csv = prediction_run_dir / "points_predictions.csv"
                 production_identity = build_production_prediction_artifact(
                     capture_path=Path(hgb_capture_result["capture_path"]),
@@ -2051,6 +2065,7 @@ def _run_independent_daily_lanes(
                     slate_date=slate, parent_run_id=daily_run_id,
                     feature_cutoff_utc=points_cutoff,
                     canonical_game_set_sha256=recorder.canonical_game_set_hash,
+                    model_predictions=arm_predictions, production_model=production_arm,
                 )
                 production_validation = validate_prediction_output(
                     path=points_pred_csv, lane="points", canonical_games=canonical_games,
@@ -2070,6 +2085,14 @@ def _run_independent_daily_lanes(
                         "status": "FAILED_WARN_ONLY",
                         "failure": redact_sensitive_text(f"{type(role_error).__name__}:{role_error}")}
                 model_identity = hgb_capture_result["model_identity"]
+                arm_is_production = arm_predictions is not None
+                fitted_identity = (production_arm["model_identity_sha256"] if arm_is_production
+                                   else model_identity["model_identity_sha256"])
+                production_identity["capture_model_shadow"] = {
+                    "role": "SHADOW" if arm_is_production else "PRODUCTION",
+                    "model_identity_sha256": model_identity["model_identity_sha256"],
+                    "capture_path": hgb_capture_result["capture_path"],
+                    "prediction_sha256": production_identity["source_hgb_capture_prediction_sha256"]}
                 production_identity["model_family"] = "hist_gradient_boosting"
                 production_identity["model_version"] = HGB_AUTHORITY
                 production_identity["production_authority"] = HGB_AUTHORITY
@@ -2105,7 +2128,8 @@ def _run_independent_daily_lanes(
                 production_identity["fitted_model_evidence"] = {
                     "model_family": "hist_gradient_boosting",
                     "model_version": HGB_AUTHORITY,
-                    "fitted_model_identity_sha256": model_identity["model_identity_sha256"],
+                    "fitted_model_identity_sha256": fitted_identity,
+                    "production_arm": production_arm,
                     "prediction_artifact_path": str(points_pred_csv.resolve()),
                     "prediction_artifact_sha256": production_identity["sha256"],
                     "scoring_run_id": daily_run_id,
@@ -2116,7 +2140,9 @@ def _run_independent_daily_lanes(
                          "role": "scorer", "sha256": model_identity["scorer_sha256"]},
                         {"canonical_artifact_path": "backend/nhl/scripts/export_nhl_points_hgb_features.py",
                          "role": "feature_exporter", "sha256": sha256_file(ROOT / "backend/nhl/scripts/export_nhl_points_hgb_features.py")},
-                    ],
+                    ] + ([{"canonical_artifact_path": str(Path(production_arm["contract_path"]).relative_to(ROOT)),
+                           "role": "production_arm_contract", "sha256": production_arm["contract_sha256"]}]
+                         if arm_is_production else []),
                     "scoring_configuration": {
                         "feature_contract": model_identity["feature_contract"],
                         "feature_contract_sha256": model_identity["feature_contract_sha256"],
@@ -2135,9 +2161,11 @@ def _run_independent_daily_lanes(
                     "--pred-csv", points_pred_csv, "--project", "nhl",
                     "--prop", "player_points", "--model-family", "hist_gradient_boosting",
                     "--model-version", HGB_AUTHORITY,
-                    "--feature-hash", f"{HGB_AUTHORITY}:{model_identity['model_identity_sha256']}",
+                    "--feature-hash", f"{HGB_AUTHORITY}:{fitted_identity}",
                     "--model-params-json", json.dumps({
-                        "fitted_model_identity_sha256": model_identity["model_identity_sha256"],
+                        "fitted_model_identity_sha256": fitted_identity,
+                        "production_arm": production_arm["arm"] if arm_is_production else None,
+                        "capture_model_identity_sha256": model_identity["model_identity_sha256"],
                         "model_artifact_sha256": model_identity["model_artifact_sha256"],
                         "feature_contract_sha256": model_identity["feature_contract_sha256"],
                         "history_contract": model_identity["history_contract"],

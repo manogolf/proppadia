@@ -109,3 +109,44 @@ class MemoryTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ProductionSourceTests(unittest.TestCase):
+    """Operator 2026-12-06: production_source reads the arm only when the daily run scored it as production."""
+
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp(dir=Path(__file__).resolve().parents[3] / "tmp"))
+        self.cap = self.root / "cap"
+        self.cap.mkdir()
+        pd.DataFrame({"game_id": [1, 1], "player_id": [7, 8], "expected_points": [0.5, 0.6],
+                      "prob_over_0_5": [0.4, 0.45], "prob_over_1_5": [0.1, 0.12], "prob_over_2_5": [0.02, 0.03]}
+                     ).to_csv(self.cap / "predictions.csv", index=False)
+        (self.cap / "model_identity.json").write_text(json.dumps({"model_identity_sha256": "capturemodel"}))
+
+    def arm_out(self, role):
+        out = self.root / "arm"
+        out.mkdir(exist_ok=True)
+        pd.DataFrame({"game_id": [1, 1], "player_id": [7, 8], "expected_points": [0.8, 0.9],
+                      "prob_over_0_5": [0.5, 0.55], "prob_over_1_5": [0.2, 0.22], "prob_over_2_5": [0.05, 0.06]}
+                     ).to_csv(out / "predictions.csv", index=False)
+        (out / "summary.json").write_text(json.dumps({"role": role, "model_identity_sha256": "armmodel"}))
+        return out
+
+    def source(self, out):
+        from unittest import mock
+        with mock.patch.object(sh, "output_dir", return_value=out):
+            return sh.production_source(self.cap)
+
+    def test_production_scored_arm_is_the_source(self):
+        frame, identity = self.source(self.arm_out("PRODUCTION"))
+        self.assertEqual(identity, "armmodel")
+        self.assertEqual(list(frame.prob_over_0_5), [0.5, 0.55])
+
+    def test_shadow_scored_arm_leaves_the_capture_model(self):
+        frame, identity = self.source(self.arm_out("SHADOW"))
+        self.assertEqual(identity, "capturemodel")
+        self.assertEqual(list(frame.prob_over_0_5), [0.4, 0.45])
+
+    def test_no_arm_output_leaves_the_capture_model(self):
+        _, identity = self.source(self.root / "missing")
+        self.assertEqual(identity, "capturemodel")

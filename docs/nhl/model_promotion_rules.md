@@ -92,6 +92,32 @@ Used when training or live data were wrong, as with the PP-TOI refit
   qualify.
 
 ## Operator decisions outside these routes
+- **2026-12-06, Points: the shadow arm `TOTALS_PPU_3S_MRL` (`d4b46203…`) is
+  production; the goals + assists model `2f0824cf…` is demoted to a shadow,
+  not retired.** Operator: "promote now and demote current production to
+  shadow. we don't want to repeat that mistake by retiring." Route A was not
+  complete: the evidence is three retrospective weeks (11-16..12-05; the arm's
+  live scores equal the retrospective scores wherever both exist), not four
+  live shadow weeks. Paired vs 2f0824cf, x1000, 95% slate-clustered: log loss
+  -4.31 ±1.93 / -2.16 ±1.94 / -1.33 ±1.30 at 0.5 / 1.5 / 2.5; Brier -1.80
+  ±0.82 / -0.54 ±0.50 / -0.07 ±0.13; better in 3 of 3 weeks. ROI at the
+  before-prediction best price, four books, market lines, EV 0+: 0.5 Over
+  +6.1% (628) vs +4.3%; 0.5 Under -2.5% (1,202) vs -1.9%; 1.5 Over +5.6%
+  (270) vs -10.3%. A4 tiers: no line-side worse; worse with n >= 200 only
+  low-usage forwards at 2.5 (+0.07 ±1.85) and early-season players at 2.5
+  (+0.87 ±3.36), both spanning zero; top defense at 0.5 worse with n = 59
+  (+14.8 ±23.8). Calibration (walk-forward Platt) added nothing, so none.
+  Live parity, 12-03..12-05 captures through the production path: equal to
+  the live shadow output, 0 invalid, 0 ladder crossings; side flips vs
+  2f0824cf at 0.5: 18 / 7 / 13, at 1.5: 1 / 0 / 0. How it runs: the arm scores
+  each capture inside the daily run
+  (`points_candidate_shadows.production_predictions`) and its probabilities
+  are `points_predictions.csv`; the capture's own `predictions.csv` stays
+  2f0824cf, graded beside it by `grade_nhl_points_candidate_shadows.py`. If
+  the arm cannot score a slate, that slate keeps 2f0824cf and the receipt
+  says `CAPTURE_MODEL_FALLBACK`. Rollback: `PRODUCTION_ARM = None` in
+  `backend/nhl/points_candidate_shadows.py`. First slate: the first daily run
+  after 2026-12-06 22:00 UTC (the 12-06 runs used 2f0824cf).
 - **2026-11-16, Points: the same recipe refit on frames rebuilt with the
   restored 2024-25 Utah games (`2f0824cf…`) replaces `c940ae2f…` by route B.**
   Operator: the Utah restore is a data correction ("Utah was missing from the

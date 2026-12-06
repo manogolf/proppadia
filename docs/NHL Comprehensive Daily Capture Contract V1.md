@@ -944,6 +944,18 @@ outcomes. In prior-learning mode an absent Saves card is ungradeable, while a
 present invalid or duplicate card still blocks; direct reconciliation keeps
 its exact-one-card contract.
 
+Points production arm (operator 2026-12-06, "promote now and demote current production to
+shadow"): from the first daily run after 2026-12-06 22:00 UTC the Points lane scores the capture
+with the candidate arm `TOTALS_PPU_3S_MRL` (`d4b46203…`;
+`points_candidate_shadows.production_predictions`, output under
+`artifacts/operational/nhl/points_candidate_shadows/.../arm=TOTALS_PPU_3S_MRL/` with
+`"role": "PRODUCTION"`) and `points_predictions.csv` carries its probabilities over the capture's
+predicted identities. The capture itself is unchanged: its `predictions.csv` is the goals + assists
+model below (2f0824cf), now a shadow. The receipt's Points identity records `production_model`,
+`capture_model_shadow` and `fitted_model_evidence.fitted_model_identity_sha256` = the arm's identity;
+the database rows carry `--feature-hash NHL_POINTS_COUNT_HGB_V1:<arm identity>`. If the arm cannot
+score, the slate keeps the capture model (`CAPTURE_MODEL_FALLBACK`). Rollback: `PRODUCTION_ARM = None`.
+
 HGB Points goals + assists model (2026-11-01, P2.39). Production from the
 2026-11-16 slate (manual run 13:35 PT, before every game) is the same recipe refit on
 training frames rebuilt from the database with the restored 2024-25 Utah games (P2.57,

@@ -8,6 +8,10 @@ the postgame reconciliation (participants). Log loss at 0.5 / 1.5 / 2.5 for ever
 production on the same player-games, the paired difference (arm minus production, negative =
 better), and on two-sided Points lines the market's log loss beside them. Read-only.
 
+"Production" here is the capture's own model (2f0824cf): production until 2026-12-06, a shadow after
+the operator promoted TOTALS_PPU_3S_MRL ("promote now and demote current production to shadow"). From
+then on, the MRL arm's rows are production and the comparison is still MRL vs 2f0824cf.
+
     ./bin/python backend/nhl/scripts/grade_nhl_points_candidate_shadows.py --start 2026-11-16 --end 2026-11-22
 """
 from __future__ import annotations

@@ -607,8 +607,14 @@ def capture_from_files(
 def build_production_prediction_artifact(*, capture_path: Path, output_path: Path,
                                          canonical_games: list[Any], slate_date: str,
                                          parent_run_id: str, feature_cutoff_utc: str,
-                                         canonical_game_set_sha256: str) -> dict[str, Any]:
-    """Bind retained HGB probabilities to the normal Points line-grain contract."""
+                                         canonical_game_set_sha256: str,
+                                         model_predictions: pd.DataFrame | None = None,
+                                         production_model: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Bind retained HGB probabilities to the normal Points line-grain contract.
+
+    ``model_predictions`` (game_id, player_id, expected_points, prob_over_0_5/1_5/2_5) replaces the
+    capture's own probabilities: the production arm (points_candidate_shadows.PRODUCTION_ARM, operator
+    2026-12-06). It must cover exactly the capture's predicted identities."""
     from backend.nhl.prediction_lineage import build_canonical_game_map, pregame_game_eligibility
 
     capture_path = Path(capture_path)
@@ -629,6 +635,14 @@ def build_production_prediction_artifact(*, capture_path: Path, output_path: Pat
     if features._merge.eq("right_only").any() or unpredicted != excluded_keys:
         raise ValueError("HGB_PRODUCTION_FEATURE_PREDICTION_IDENTITY_MISMATCH")
     features = features.loc[features._merge.eq("both")].copy()
+    if model_predictions is not None:
+        columns = ["expected_points", "prob_over_0_5", "prob_over_1_5", "prob_over_2_5"]
+        arm = model_predictions[key + columns]
+        if arm.duplicated(key).any():
+            raise ValueError("POINTS_PRODUCTION_ARM_IDENTITY_DUPLICATE")
+        features = features.drop(columns=columns).merge(arm, on=key, how="left", validate="one_to_one")
+        if features[columns].isna().any().any():
+            raise ValueError("POINTS_PRODUCTION_ARM_IDENTITY_MISMATCH")
     canonical = build_canonical_game_map(canonical_games, slate=slate_date,
                                          expected_game_set_hash=canonical_game_set_sha256)
     eligibility = pregame_game_eligibility(canonical_games, feature_cutoff_utc)
@@ -767,6 +781,7 @@ def build_production_prediction_artifact(*, capture_path: Path, output_path: Pat
         "source_hgb_capture_path": str(capture_path.resolve()),
         "source_hgb_capture_prediction_sha256": capture_receipt["prediction_sha256"],
         "phoenix_shadow": phoenix_shadow,
+        "production_model": production_model or {"arm": None, "source": "CAPTURE_MODEL"},
         "player_exclusions": player_exclusions,
         "coherence_crossing_count": 0,
         "validated_prediction_identity": True,

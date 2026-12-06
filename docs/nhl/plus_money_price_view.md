@@ -2,7 +2,7 @@
 
 Rebuilt weekly with the model evaluation. The subject is the model's underdog side: every side of a graded production pick whose model fair odds are plus money (the model gives it under 50%), banded by those fair odds, as the 8rain fair-odds filter would show it at +100 or longer. Each side is settled at one unit at the best quoted price before the prediction, at the operator's books (BetOnline, Novig, Kalshi, Pinnacle) and across all books (members' view). Positive EV means the book's price is longer than the model's fair price. Every side and price is in `priced_rows.csv` under `artifacts/analysis/nhl/price_view/weekly_2026-12-05/`. Collection only: no filter is chosen from these tables until the readiness counts are met.
 
-- Points: goals + assists model (`2f0824cf…`), 18 slates (2026-11-16 to 2026-12-05).
+- Points: goals + assists model (`2f0824cf…`; production to 2026-12-06, then the MRL arm `d4b46203…` — the view's "current" days follow the production identity), 18 slates (2026-11-16 to 2026-12-05).
 - SOG: `NHL_SOG_COUNT_HGB_V2`, 19 slates from 2026-11-15.
 
 ## Readiness

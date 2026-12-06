@@ -70,8 +70,10 @@ def load_predictions(slate_date: str, run_id: str, *, operational: Path = OPERAT
     captures = sorted((operational / "points_hgb_shadow").glob(
         f"season=*/slate_date={slate_date}/run_id={run_id}/phase=*/captured_at=*"))
     if captures and selected_production_authority()["production_authority"] == HGB_AUTHORITY:
-        points = pd.read_csv(captures[-1] / "predictions.csv")
-        points["model_version"] = json.loads((captures[-1] / "model_identity.json").read_text())["model_identity_sha256"]
+        from backend.nhl import points_candidate_shadows
+        # production Points: the production arm's scores when the run used it (operator 2026-12-06)
+        points, identity = points_candidate_shadows.production_source(captures[-1])
+        points["model_version"] = identity
         points["team_id"] = points.player_id.astype("int64").map(teams)
         out["points"] = (points, str(json.loads((captures[-1] / "receipt.json").read_text())["feature_cutoff_utc"]))
     return out

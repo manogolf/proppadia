@@ -6393,6 +6393,14 @@ changed on the site or in station searches.
 
 ### P2.58 Points shadow candidates on hold or proposed (bundled start)
 
+- **2026-12-06: `TOTALS_PPU_3S_MRL` PROMOTED to Points production; 2f0824cf demoted to a
+  shadow (operator "promote now and demote current production to shadow. we don't want to
+  repeat that mistake by retiring").** Evidence, route-A shortfall, parity and rollback:
+  `docs/nhl/model_promotion_rules.md` (2026-12-06 entry). Daily checks: the receipt's
+  `production_model.source` (PRODUCTION_ARM vs CAPTURE_MODEL_FALLBACK); MRL vs 2f0824cf in
+  `grade_nhl_points_candidate_shadows.py` (its "production" column is 2f0824cf). Open:
+  watch top defense at 0.5 (n = 59, worse) and 2.5 early-season / low-usage tiers.
+
 - Status: **STAGE 1 RUNNING 2026-11-16** (was HOLD: start Points shadows together so
   candidates can run side by side rather than one at a time. Production is
   2f0824cf (P2.57).

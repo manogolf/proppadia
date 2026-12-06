@@ -16,7 +16,11 @@ available at the first daily run that the model did not use (P2.55):
 Arms are frozen by ``scripts/freeze_nhl_points_candidate_shadows.py`` under ``CONTRACT_ROOT/arm=<name>/``
 (contract + goals/assists artifact). Each Points capture is scored once per arm into
 ``OUTPUT_ROOT/season=<s>/slate_date=<d>/run_id=<r>/phase=<p>/captured_at=<t>/arm=<name>/``.
-Nothing reads these predictions except the grader; production is unchanged.
+
+Production (operator 2026-12-06, "promote now and demote current production to shadow"): ``PRODUCTION_ARM``
+scores each capture inside the daily run (``production_predictions``) and its probabilities are the run's
+``points_predictions.csv``. The capture's own model (2f0824cf, UTAH_2024) keeps scoring every capture as
+a shadow. The other arms stay shadows.
 """
 from __future__ import annotations
 
@@ -55,6 +59,11 @@ MRL_B23_ARM = "TOTALS_PPU_3S_MRL_B23"
 MRL_LONG_ARM = "PROD_MRL_LONG"
 MRL_ARMS = (MRL_ARM, MRL_B23_ARM, MRL_LONG_ARM)
 MRL_HISTORY = CONTRACT_ROOT / f"arm={MRL_ARM}" / "points_history_2023_2025.csv.gz"
+# Points production model (operator 2026-12-06, "promote now and demote current production to shadow").
+# Rollback: set to None; production returns to the capture's own model (2f0824cf, UTAH_2024 contract),
+# which scores every capture as a shadow meanwhile.
+PRODUCTION_ARM: str | None = MRL_ARM
+PRED_COLS = ["expected_points", "prob_over_0_5", "prob_over_1_5", "prob_over_2_5"]
 TEAM_IDS = {"ANA": 24, "BOS": 6, "BUF": 7, "CAR": 12, "CBJ": 29, "CGY": 20, "CHI": 16, "COL": 21, "DAL": 25,
             "DET": 17, "EDM": 22, "FLA": 13, "LAK": 26, "MIN": 30, "MTL": 8, "NJD": 1, "NSH": 18, "NYI": 2,
             "NYR": 3, "OTT": 9, "PHI": 4, "PIT": 5, "SEA": 55, "SJS": 28, "STL": 19, "TBL": 14, "TOR": 10,
@@ -229,12 +238,15 @@ def output_dir(capture_dir: Path, arm: str, output_root: Path = OUTPUT_ROOT) -> 
     return Path(output_root) / Path(capture_dir).relative_to(CAPTURE_ROOT) / f"arm={arm}"
 
 
-def score_capture(capture_dir: Path, *, output_root: Path = OUTPUT_ROOT, contract_root: Path = CONTRACT_ROOT) -> dict:
-    """Score one Points capture with every frozen arm; existing outputs are left as they are."""
+def score_capture(capture_dir: Path, *, output_root: Path = OUTPUT_ROOT, contract_root: Path = CONTRACT_ROOT,
+                  only: set[str] | None = None, production: bool = False) -> dict:
+    """Score one Points capture with every frozen arm (or ``only`` these); existing outputs are left as they are.
+    ``production`` marks the outputs as the run's production Points (``PRODUCTION_ARM`` inside the daily run)."""
     from backend.nhl.scripts import score_nhl_points_hgb_shadow as scorer
     capture_dir = Path(capture_dir)
     todo = [a for a in arms(contract_root) if not (output_dir(capture_dir, a.name.split("=", 1)[1], output_root)
-                                                    / "summary.json").is_file()]
+                                                    / "summary.json").is_file()
+            and (only is None or a.name.split("=", 1)[1] in only)]
     if not todo:
         return {"status": "EXISTS", "path": str(capture_dir)}
     stamp = pd.Timestamp(re.search(r"captured_at=(\d{8}T\d{6})", str(capture_dir)).group(1), tz="UTC")
@@ -269,12 +281,59 @@ def score_capture(capture_dir: Path, *, output_root: Path = OUTPUT_ROOT, contrac
                    "slate_date": str(frame.slate_date.iloc[0]), "capture_dir": str(capture_dir.relative_to(ROOT)),
                    "rows": int(len(preds)), **meta, "contract_sha256": sha256(arm_dir / "contract.json"),
                    "scored_at_utc": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
-                   "production_unchanged": True, "database_writes": 0}
+                   "role": "PRODUCTION" if production else "SHADOW",
+                   "production_unchanged": not production, "database_writes": 0}
         (out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
         scored.append(name)
     if not scored:
         return {"status": "SKIPPED_INPUTS_MISSING", "missing": ["MRL"], "path": str(capture_dir)}
     return {"status": "SCORED", "arms": scored, "rows": int(len(frame)), "path": str(capture_dir)}
+
+
+def production_predictions(capture_dir: Path, *, output_root: Path = OUTPUT_ROOT,
+                           contract_root: Path = CONTRACT_ROOT) -> tuple[pd.DataFrame, dict[str, Any]]:
+    """Score ``PRODUCTION_ARM`` on a fresh capture and return its predictions (KEYS + PRED_COLS) and identity.
+    Raises when the arm cannot score (its inputs failed); the daily run then keeps the capture's own model."""
+    if not PRODUCTION_ARM:
+        raise RuntimeError("POINTS_PRODUCTION_ARM_NOT_SET")
+    capture_dir = Path(capture_dir)
+    out = output_dir(capture_dir, PRODUCTION_ARM, output_root)
+    if (out / "summary.json").is_file():
+        raise RuntimeError("POINTS_PRODUCTION_ARM_OUTPUT_EXISTS")
+    result = score_capture(capture_dir, output_root=output_root, contract_root=contract_root,
+                           only={PRODUCTION_ARM}, production=True)
+    if PRODUCTION_ARM not in result.get("arms", []):
+        raise RuntimeError(f"POINTS_PRODUCTION_ARM_NOT_SCORED:{result.get('missing')}")
+    summary = json.loads((out / "summary.json").read_text())
+    if PRODUCTION_ARM in MRL_ARMS and "error" in (summary.get("mrl") or {}):
+        raise RuntimeError(f"POINTS_PRODUCTION_ARM_INPUTS_FAILED:{summary['mrl']['error']}")
+    preds = pd.read_csv(out / "predictions.csv")
+    if preds.duplicated(KEYS).any() or preds[PRED_COLS].isna().any().any():
+        raise RuntimeError("POINTS_PRODUCTION_ARM_PREDICTIONS_INVALID")
+    arm_dir = Path(contract_root) / f"arm={PRODUCTION_ARM}"
+    identity = {"arm": PRODUCTION_ARM, "model_identity_sha256": summary["model_identity_sha256"],
+                "contract_path": str(arm_dir / "contract.json"), "contract_sha256": summary["contract_sha256"],
+                "predictions_path": str(out / "predictions.csv"), "predictions_sha256": sha256(out / "predictions.csv"),
+                "summary_path": str(out / "summary.json"), "odds_observation": summary.get("odds_observation"),
+                "coverage": summary.get("coverage"),
+                "mrl_rows_matched": (summary.get("mrl") or {}).get("sog_rows_matched")}
+    return preds[KEYS + PRED_COLS], identity
+
+
+def production_source(capture_dir: Path, output_root: Path = OUTPUT_ROOT) -> tuple[pd.DataFrame, str]:
+    """A capture's production Points predictions (wide, as its predictions.csv) and their model identity:
+    the production arm's output when the daily run scored it as production, else the capture's own model."""
+    capture_dir = Path(capture_dir)
+    cap = pd.read_csv(capture_dir / "predictions.csv")
+    if PRODUCTION_ARM:
+        out = output_dir(capture_dir, PRODUCTION_ARM, output_root)
+        summary = json.loads((out / "summary.json").read_text()) if (out / "summary.json").is_file() else {}
+        if summary.get("role") == "PRODUCTION":
+            arm = pd.read_csv(out / "predictions.csv")[KEYS + PRED_COLS]
+            frame = cap.drop(columns=[c for c in PRED_COLS if c in cap]).merge(arm, on=KEYS, how="left",
+                                                                               validate="one_to_one")
+            return frame, summary["model_identity_sha256"]
+    return cap, json.loads((capture_dir / "model_identity.json").read_text())["model_identity_sha256"]
 
 
 def captures_for(slate_date: str, capture_root: Path = CAPTURE_ROOT) -> list[Path]:
