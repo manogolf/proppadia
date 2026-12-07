@@ -30,11 +30,6 @@ CMD
       ;;
     daily)
       cat <<'CMD'
-./bin/python backend/nhl/scripts/run_nhl_scheduled_daily.py
-CMD
-      ;;
-    daily-only)
-      cat <<'CMD'
 ./bin/python -m backend.nhl.cli daily --with-odds
 CMD
       ;;
@@ -87,8 +82,7 @@ CMD
 description_for() {
   case "$1" in
     env) echo "Load backend env vars into shell" ;;
-    daily) echo "Manual run of the full scheduled sequence: daily predictions, cross-market capture, 8rain upload file, station upload, shadows" ;;
-    daily-only) echo "Daily predictions only: no 8rain upload file, no station upload" ;;
+    daily) echo "Run NHL daily pipeline; a READY run ends with the cross-market capture and the 8rain upload file (upload it manually)" ;;
     denali-upload) echo "Build full SOG book-upload CSV" ;;
     candidates) echo "Build policy-selected candidate upload CSV + dated card files" ;;
     eight-rain-export) echo "Build, validate, and report one immutable current-slate raw reference export from the latest valid capture and current NHL catalog" ;;
@@ -104,7 +98,6 @@ description_for() {
 ids=(
   env
   daily
-  daily-only
   denali-upload
   candidates
   eight-rain-export

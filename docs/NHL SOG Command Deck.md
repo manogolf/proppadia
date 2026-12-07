@@ -51,15 +51,11 @@ P2.117). After a manual export, upload with
 `./bin/python backend/nhl/scripts/upload_nhl_8rain_station.py` (`--check` for a
 dry run only). Each run's result is in
 `artifacts/operational/nhl/scheduled_daily/YYYY-MM-DD/<run>/summary.json`.
-For a manual run at any other time, run the same sequence (`bin/nhl_ops.sh show daily`),
-which makes the 8rain file and uploads it:
-
-```bash
-./bin/python backend/nhl/scripts/run_nhl_scheduled_daily.py
-```
-
-The daily command alone (step 1, `bin/nhl_ops.sh show daily-only`) makes predictions only:
-no upload file and no station upload (the 2026-12-06 15:38 PT manual run). The single steps
+The manual run is step 1, `./bin/python -m backend.nhl.cli daily --with-odds`
+(`bin/nhl_ops.sh show daily`). Since 2026-12-06 a READY `--with-odds` run ends with steps 2
+and 3 itself (cross-market capture, then the 8rain export; warn-only) and prints
+`NHL_8RAIN_FILE=<csv>` and the upload command; it does not upload. The scheduled runner passes
+`--no-8rain-file` and runs those steps, plus the station upload, on its own. The single steps
 below still work at any other time.
 
 1. Run today's normal pipeline and acquire fresh odds:
@@ -200,9 +196,9 @@ Step 2. Run NHL daily pipeline.
 ./bin/python -m backend.nhl.cli daily --with-odds
 ```
 
-This is the canonical comprehensive runner (`bin/nhl_ops.sh show daily-only`). It does not
-make the 8rain file or upload it; for that run `run_nhl_scheduled_daily.py`
-(`bin/nhl_ops.sh show daily`). Git retains removed `backend/nhl/scripts/nhl_all.sh`; the reported
+This is the canonical comprehensive runner. `bin/nhl_ops.sh daily` is its
+wrapper. A READY `--with-odds` run ends with the cross-market capture and the 8rain upload file
+(`--no-8rain-file` skips them; the scheduled runner uses it). Git retains removed `backend/nhl/scripts/nhl_all.sh`; the reported
 historical `backend/nhl/scripts/cli.py` has no retained tracked Git object.
 Neither is an independent current implementation.
 Operational slate dates use Eastern Time (America/New_York). Omit `--with-odds` for an explicitly

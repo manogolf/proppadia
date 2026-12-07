@@ -133,7 +133,8 @@ def main(argv: list[str] | None = None) -> int:
         # Trial (P2.64): Daily Faceoff line combinations with power-play units; non-blocking, collection only.
         ("00b_dailyfaceoff_lineups_trial", [PYTHON, ROOT / "backend/nhl/scripts/collect_nhl_dailyfaceoff_lineups.py",
                                             "--slate-date", slate]),
-        ("01_daily_with_odds", [PYTHON, "-m", "backend.nhl.cli", "daily", "--with-odds"]),
+        # --no-8rain-file: steps 02-04 below build and upload the file (the manual daily builds its own).
+        ("01_daily_with_odds", [PYTHON, "-m", "backend.nhl.cli", "daily", "--with-odds", "--no-8rain-file"]),
         ("02_cross_market_capture", [PYTHON, ROOT / "backend/nhl/scripts/run_nhl_mainline_cross_market_capture_warn_only.py",
                                      "--slate-date", slate, "--phase", phase, "--env-file", ENV_FILE]),
         ("03_8rain_export", [PYTHON, ROOT / "backend/nhl/scripts/run_nhl_8rain_export.py", "--latest-refresh"]),

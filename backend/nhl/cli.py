@@ -4016,6 +4016,36 @@ def cmd_daily(with_odds: bool, morning_only: bool = False,
     return receipt_path
 
 
+def manual_8rain_file(receipt_path: Path | None) -> str | None:
+    """After a READY manual daily: the cross-market capture and the 8rain export, as the manual run always
+    ended (operator 2026-12-06). No station upload: the operator uploads. Warn-only; returns the CSV path."""
+    from backend.nhl.scripts.run_nhl_scheduled_daily import has_cross_market_package
+    path = Path(receipt_path) if receipt_path else None
+    if path is not None and path.is_dir():
+        path = path / "parent_receipt.json"
+    receipt = json.loads(path.read_text()) if path is not None and path.is_file() else {}
+    if receipt.get("final_classification") != "READY":
+        print(f"⚠️ 8rain file not built: daily classification {receipt.get('final_classification')}")
+        return None
+    slate = str(receipt.get("slate_date"))
+    phase = "REFRESH" if has_cross_market_package(slate) else "AUTO"
+    capture = sp.run([str(PY), str(SCRIPTS_DIR / "run_nhl_mainline_cross_market_capture_warn_only.py"),
+                      "--slate-date", slate, "--phase", phase, "--env-file", str(ROOT / "backend/.env")],
+                     cwd=ROOT, capture_output=True, text=True)
+    if capture.returncode != 0:   # the export falls back to today's newest valid package, as in the scheduled run
+        print(f"⚠️ cross-market capture exit {capture.returncode}; exporting from the newest valid package")
+    export = sp.run([str(PY), str(SCRIPTS_DIR / "run_nhl_8rain_export.py"), "--latest-refresh"],
+                    cwd=ROOT, capture_output=True, text=True)
+    csv = next((line.split(":", 1)[1].strip() for line in export.stdout.splitlines() if line.startswith("CSV:")), None)
+    if export.returncode != 0 or not csv:
+        print(f"⚠️ 8rain export failed (exit {export.returncode}): "
+              f"{redact_sensitive_text(export.stderr.strip().splitlines()[-1] if export.stderr.strip() else '')}")
+        return None
+    print(f"NHL_8RAIN_FILE={csv}")
+    print(f"Upload: ./bin/python backend/nhl/scripts/upload_nhl_8rain_station.py --slate-date {slate}")
+    return csv
+
+
 # ---------- entrypoint ----------
 
 def build_arg_parser() -> argparse.ArgumentParser:
@@ -4027,6 +4057,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
     d.add_argument("--odds-phase", choices=PHASES, default=os.environ.get("NHL_DAILY_PHASE", "EARLY"),
                    help="Governed append-only odds/roster observation phase")
     d.add_argument("--morning-only", action="store_true", help="Prepare stable upstream state only; skip scoring and market-timed work")
+    d.add_argument("--no-8rain-file", action="store_true",
+                   help="Skip the capture + 8rain export after a READY --with-odds run (the scheduled runner does its own)")
     d.add_argument(
         "--reuse-roster-observation", type=Path, default=None,
         help="Explicit verified immutable roster package to reuse; validation failure stops before DB/provider access.",
@@ -4089,10 +4121,15 @@ def main(argv: Sequence[str] | None = None):
     args = ap.parse_args(argv)
 
     if args.cmd == "daily":
-        cmd_daily(with_odds=args.with_odds, morning_only=args.morning_only,
-                  odds_phase=args.odds_phase,
-                  reuse_roster_observation=args.reuse_roster_observation,
-                  reuse_odds_observation=args.reuse_odds_observation)
+        receipt_path = cmd_daily(with_odds=args.with_odds, morning_only=args.morning_only,
+                                 odds_phase=args.odds_phase,
+                                 reuse_roster_observation=args.reuse_roster_observation,
+                                 reuse_odds_observation=args.reuse_odds_observation)
+        if args.with_odds and not args.morning_only and not args.no_8rain_file:
+            try:   # never fails the daily
+                manual_8rain_file(receipt_path)
+            except Exception as error:
+                print(f"⚠️ 8rain file not built: {redact_sensitive_text(error)}")
     elif args.cmd == "fetch-odds":
         fetch_odds(days_from=args.days_from, slate=args.slate, phase=args.phase)
     elif args.cmd == "refresh-rosters-all":

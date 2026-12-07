@@ -109,10 +109,50 @@ class ScheduledDailyTests(unittest.TestCase):
             steps = json.loads(printed.call_args[0][0])["steps"]
             self.assertTrue(steps[0][1].endswith("collect_nhl_projected_lineups.py"))
             self.assertTrue(steps[1][1].endswith("collect_nhl_dailyfaceoff_lineups.py"))
-            self.assertEqual(steps[2][-2:], ["daily", "--with-odds"])
+            self.assertEqual(steps[2][-3:], ["daily", "--with-odds", "--no-8rain-file"])
             self.assertIn(phase, steps[3])
             self.assertEqual(steps[4][-1], "--latest-refresh")
 
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ManualDailyFileTests(unittest.TestCase):
+    """Operator 2026-12-06: the manual `cli daily --with-odds` ends with the capture and the 8rain file."""
+
+    def setUp(self):
+        import tempfile
+        self.root = Path(tempfile.mkdtemp(dir=Path(__file__).resolve().parents[3] / "tmp"))
+
+    def receipt(self, classification):
+        run = self.root / "run_id=x"
+        run.mkdir()
+        (run / "parent_receipt.json").write_text(json.dumps({"final_classification": classification,
+                                                             "slate_date": "2026-12-06"}))
+        return run
+
+    def test_ready_run_captures_then_exports_and_returns_the_csv(self):
+        from unittest import mock
+        from backend.nhl import cli
+        calls = []
+
+        def fake_run(cmd, **kw):
+            calls.append([str(c) for c in cmd])
+            out = "CSV: /x/nhl_8rain_raw_manual_upload.csv\n" if "run_nhl_8rain_export.py" in str(cmd[1]) else ""
+            return mock.Mock(returncode=0, stdout=out, stderr="")
+        with mock.patch.object(cli.sp, "run", side_effect=fake_run), \
+                mock.patch("backend.nhl.scripts.run_nhl_scheduled_daily.has_cross_market_package", return_value=True):
+            csv = cli.manual_8rain_file(self.receipt("READY"))
+        self.assertEqual(csv, "/x/nhl_8rain_raw_manual_upload.csv")
+        self.assertIn("run_nhl_mainline_cross_market_capture_warn_only.py", calls[0][1])
+        self.assertEqual(calls[0][calls[0].index("--phase") + 1], "REFRESH")
+        self.assertIn("run_nhl_8rain_export.py", calls[1][1])
+        self.assertFalse(any("upload_nhl_8rain_station" in c for call in calls for c in call))   # operator uploads
+
+    def test_not_ready_run_builds_nothing(self):
+        from unittest import mock
+        from backend.nhl import cli
+        with mock.patch.object(cli.sp, "run") as run:
+            self.assertIsNone(cli.manual_8rain_file(self.receipt("FAILED")))
+        run.assert_not_called()
