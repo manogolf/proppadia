@@ -60,7 +60,8 @@ POLL_SECONDS = 300
 OUT = books.OUT / "live_maker"
 LEDGER_FIELDS = ["slate_date", "environment", "sent_at_utc", "event_id", "starts_ts", "market_id", "description", "outcome_id",
                  "side", "best_bid_over", "best_bid_under", "fair_over", "margin", "maker_price", "american", "contracts",
-                 "payout_usd", "stake_usd", "ttl_ms", "watch_run", "client_id", "order_id", "http_status", "error"]
+                 "payout_usd", "stake_usd", "ttl_ms", "watch_run", "client_id", "order_id", "http_status", "error",
+                 *paper.MODEL_FIELDS]   # model columns: measurement only (operator 2026-12-07, P2.65)
 
 
 def ledger_path(slate_date: str) -> Path:
@@ -165,6 +166,7 @@ def current_orders(slate_date: str, events: list[dict], now: datetime, only_even
     if len(orders):
         run, role, unexplained = paper.watch_flags(books.OUT.parent / "input_watch", slate_date, now)
         orders["watch_run"], orders["skip_reason"] = run, paper.skip_reasons(orders, role, unexplained)
+        orders[paper.MODEL_FIELDS] = paper.model_columns(orders, books.OUT.parent / "8rain_uploads")
     return orders
 
 
@@ -184,6 +186,8 @@ def send_orders(pick: pd.DataFrame, host: str, key: tuple, slate_date: str, env:
     """Send each order and append it to the ledger. Returns False when the run must stop (connection lost after sending)."""
     path = ledger_path(slate_date)
     path.parent.mkdir(parents=True, exist_ok=True)
+    if path.is_file() and list(pd.read_csv(path, nrows=0).columns) != LEDGER_FIELDS:   # older file: add the new columns
+        pd.read_csv(path, keep_default_na=False).reindex(columns=LEDGER_FIELDS).to_csv(path, index=False)
     for row in pick.itertuples(index=False):
         now_ms = int(time.time() * 1000)
         if int(row.starts_ts) - now_ms < 60_000:

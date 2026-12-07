@@ -34,6 +34,12 @@ maker would not post, read from the latest input watch run at or before posting 
   direction DOWN). 2026-11-24 check: these Overs won 47% against a 54% market price.
 ``summary.csv`` reports each line for all orders, the kept ones and the skipped ones (``orders_set``).
 
+Model agreement (operator 2026-12-07, "Yes, build it"; P2.65): measurement only, the order price is unchanged. Each
+order carries the production model's probability for its side (``model_p``) and ``model_edge`` = model_p - maker_price,
+read from the latest 8rain upload file of the slate exported at or before posting (``model_file``; the fair the station
+shows: SOG, Points and Saves at every line). Anytime goals has no model, so those stay blank. ``summary.csv`` adds the
+sets ``model_for`` (model_edge > 0) and ``model_against`` (model_edge <= 0).
+
 Output under ``artifacts/operational/nhl/novig/paper_maker/``: ``season=<s>/slate_date=<d>/orders.csv``
 (posted orders), ``graded.csv`` once graded, and ``summary.csv`` (season to date by line and side).
 """
@@ -41,6 +47,7 @@ from __future__ import annotations
 
 import json
 import math
+from zoneinfo import ZoneInfo
 import re
 import unicodedata
 from datetime import datetime, timezone
@@ -58,7 +65,11 @@ MIN_LEVEL_USD = 1.0      # ignore price levels that cost less than this to buy (
 POST_WINDOW_HOURS = (1.0, 6.0)
 ORDER_FIELDS = ["slate_date", "posted_at_utc", "observation", "event_id", "starts_ts", "market_id", "description",
                 "market_type", "strike", "outcome_id", "side", "best_bid_over", "best_bid_under", "fair_over",
-                "margin", "maker_price", "american", "contracts", "payout_usd", "watch_run", "skip_reason"]
+                "margin", "maker_price", "american", "contracts", "payout_usd", "watch_run", "skip_reason", "model_file", "model_p", "model_edge"]
+MODEL_FIELDS = ["model_file", "model_p", "model_edge"]
+MODEL_MARKETS = {"POINTS": "points", "SHOTS_ON_GOAL": "shots_on_goal", "SAVES": "saves"}   # no anytime goals model
+EXPORT_STAMP = re.compile(r"_upload_\d{4}-\d{2}-\d{2}_(\d{8}T\d{6})\d*EST_")
+ET = ZoneInfo("America/New_York")
 SKIP_UNEXPLAINED, SKIP_ROLE_DOWN_OVER = "unexplained gap", "role down Over"
 
 
@@ -174,6 +185,69 @@ def skip_reasons(orders: pd.DataFrame, role: dict[str, str], unexplained: set[st
     return out
 
 
+def _p_american(a) -> float:
+    a = float(str(a).replace("+", ""))
+    return -a / (-a + 100) if a < 0 else 100 / (a + 100)
+
+
+def _model_keys(name: str) -> tuple[str, str]:
+    """Spelling-proof keys for one player: the name with spaces dropped and German umlaut spellings folded (O'Reilly =
+    o-reilly, Nugent-Hopkins, Stuetzle = Stutzle), then first initial + surname (Alex = Alexander Wennberg)."""
+    n = _name(name.replace("-", " ")).split()
+    full = "".join(n)
+    full = full.replace("ue", "u").replace("oe", "o").replace("ae", "a")
+    short = (n[0][:1] + "".join(n[1:])).replace("ue", "u").replace("oe", "o").replace("ae", "a") if len(n) > 1 else full
+    return full, short
+
+
+def model_view(upload_root: Path, slate_date: str, posted_at: datetime) -> tuple[str, dict]:
+    """(file name, probability by (market, player, line, side)) from the slate's latest 8rain upload file exported at or
+    before ``posted_at`` (export stamps are Eastern time); ("", {}) when there is none."""
+    tag = posted_at.astimezone(ET).strftime("%Y%m%dT%H%M%S")
+    files = [(m.group(1), f) for f in (upload_root / slate_date).glob("nhl_8rain_raw_manual_upload_*.csv")
+             if (m := EXPORT_STAMP.search(f.name)) and m.group(1) <= tag]
+    if not files:
+        return "", {}
+    f = max(files)[1]
+    d = pd.read_csv(f, dtype={"WIN %": str})
+    d = d[d.SECTION.eq("player_prop")]
+    view, shorts = {}, {}
+    for mk, sel, pt, sd, w in zip(d.MARKET, d.SELECTOR, d.POINT, d.SIDE, d["WIN %"]):
+        full, short = _model_keys(str(sel))
+        view[(mk, full, float(pt), str(sd).capitalize())] = _p_american(w)
+        shorts.setdefault((mk, short), set()).add(full)
+    for (mk, short), fulls in shorts.items():      # initial + surname only where it names one player
+        if len(fulls) == 1:
+            full = next(iter(fulls))
+            for (m2, f2, pt, sd), p in list(view.items()):
+                if m2 == mk and f2 == full:
+                    view.setdefault((mk, "~" + short, pt, sd), p)
+    return f.name, view
+
+
+def model_columns(orders: pd.DataFrame, upload_root: Path) -> pd.DataFrame:
+    """``MODEL_FIELDS`` for each order from the model view at its posting time (sent time for live orders)."""
+    when = orders["posted_at_utc"] if "posted_at_utc" in orders else orders["sent_at_utc"]
+    if "market_type" not in orders:   # the live ledger keeps only the description: "Mitch Marner 0.5 POINTS"
+        parts = orders.description.astype(str).str.rsplit(n=2)
+        orders = orders.assign(market_type=parts.str[-1], strike=pd.to_numeric(parts.str[-2], errors="coerce"))
+    out = pd.DataFrame({"model_file": "", "model_p": np.nan, "model_edge": np.nan}, index=orders.index)
+    for (slate, t), g in orders.groupby([orders.slate_date.astype(str), when.astype(str)]):
+        name, view = model_view(upload_root, slate, pd.Timestamp(t).to_pydatetime())
+        if not view:
+            continue
+        p = []
+        for mt, desc, k, sd in zip(g.market_type, g.description, g.strike, g.side):
+            full, short = _model_keys(" ".join(str(desc).split()[:-2]))
+            mk = MODEL_MARKETS.get(mt)
+            p.append(view.get((mk, full, float(k), sd), view.get((mk, "~" + short, float(k), sd))))
+        p = pd.Series(p, index=g.index, dtype=float)
+        out.loc[g.index[p.notna().to_numpy()], "model_file"] = name
+        out.loc[g.index, "model_p"] = p.round(4)
+        out.loc[g.index, "model_edge"] = (p - pd.to_numeric(g.maker_price)).round(4)
+    return out
+
+
 def with_margin(d: pd.DataFrame) -> pd.DataFrame:
     """Rows written before 2026-12-01 have no margin column: they are the 1-point orders."""
     m = pd.to_numeric(d["margin"], errors="coerce") if "margin" in d else pd.Series(np.nan, index=d.index)
@@ -192,6 +266,7 @@ def post(root: Path, books: pd.DataFrame, events: list[dict], *, slate_date: str
         run, role, unexplained = watch_flags(root.parent / "input_watch", slate_date, posted_at)
         orders["watch_run"] = run
         orders["skip_reason"] = skip_reasons(orders, role, unexplained)
+        orders[MODEL_FIELDS] = model_columns(orders, root.parent / "8rain_uploads")
         skipped = int(orders.skip_reason.ne("").sum())
         folder.mkdir(parents=True, exist_ok=True)
         if path.is_file():   # rewrite so an older file gains any new columns
@@ -273,7 +348,9 @@ def summary(root: Path) -> pd.DataFrame:
                           "first_slate": x.slate_date.min(), "last_slate": x.slate_date.max()})
     reason = g.skip_reason.fillna("").astype(str) if "skip_reason" in g else pd.Series("", index=g.index)
     flagged = g.watch_run.fillna("").astype(str).ne("") if "watch_run" in g else pd.Series(False, index=g.index)
-    sets = [("all", g), ("kept", g[flagged & reason.eq("")]), ("skipped", g[flagged & reason.ne("")])]
+    edge = pd.to_numeric(g["model_edge"], errors="coerce") if "model_edge" in g else pd.Series(np.nan, index=g.index)
+    sets = [("all", g), ("kept", g[flagged & reason.eq("")]), ("skipped", g[flagged & reason.ne("")]),
+            ("model_for", g[edge.gt(0)]), ("model_against", g[edge.le(0)])]
     parts = []
     for margin, name, x in ((m, n, x[x.margin.eq(m)]) for m in MARGINS for n, x in sets):   # never pooled across margins
         if x.empty:

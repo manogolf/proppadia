@@ -5419,6 +5419,16 @@ changed on the site or in station searches.
   bid 51.5%). Hand tally of 12-06 fills: model for 2-1 (Dahlin pending), model against 0-1.
   Operator lean: add the model probability and edge to both ledgers and split the paper fills
   back to 11-22 by model for / against; decide 12-07. Operator 12-07: decide after the ledger checks.
+- **Decided 2026-12-07 (operator "Yes, build it"): built.** `novig_paper_maker.model_columns` adds `model_p`, `model_edge`,
+  `model_file` to paper and live orders from the latest 8rain upload file at or before posting (99%+ of SOG/Points/Saves
+  orders matched; goals blank); `summary.csv` sets model_for / model_against. Backfilled paper 11-22..12-07 and live 12-04..12-06
+  (`tmp/roi/backfill_maker_model_columns.py`, columns added only). The live 12-06 edges match the hand tally (Rust +15.0,
+  Dahlin +11.3, Caufield +4.5, Frondell +4.0, Malkin -1.75).
+  - Paper fills 11-22..12-06, 1-point orders (`tmp/roi/review_1207_model_split.py`): model for 1,136 fills +$24.6 (+0.5%,
+    SE 2.6); against 878 fills -$34.7 (-0.9%, SE 2.8); no model (goals) 585 fills +1.1%. By line: SOG 1.5 for +2.1 vs against
+    -7.4; SOG 2.5 +6.9 vs +1.5; Points 0.5 for -3.5 vs against +4.5 (Points model was 2f0824cf until 12-06); Saves -5.6 vs
+    +6.8. Edge bands not ordered (0..5 +3.1, 5..10 -4.7, 10+ +3.8). Reading: no split clears 1 SE; SOG leans with the model,
+    Points and Saves against it. Watch forward by line before any skip rule.
 - 12-07 review, ledger checks (paper ledger 11-22..12-06, 14 slates; scratch `tmp/roi/review_1207_{ledger,refill,refill_read}.py`,
   rebalance rerun `tmp/roi/review_1207_rebalance.txt`). Profit only; markouts for the skip and goals groups were not rerun.
   - Margin, outcomes posted at both (12-01..12-06): 1 point 915 fills, -$51.4 (-1.1%); 2 points 393 fills, +$2.3 (+0.1%).

@@ -113,6 +113,53 @@ class PaperMakerTest(unittest.TestCase):
         self.assertEqual((tot.loc["kept", "orders"], tot.loc["kept", "profit_usd"]), (1, 5.0))   # no watch run: neither set
         self.assertEqual((tot.loc["skipped", "orders"], tot.loc["skipped", "profit_usd"]), (1, -5.0))
 
+    def test_model_columns_read_the_latest_upload_file_at_or_before_posting(self):
+        """P2.65 (operator 2026-12-07): model probability and edge per order; measurement only, prices unchanged."""
+        def upload(folder, stamp, rows):
+            f = folder / f"nhl_8rain_raw_manual_upload_2026-11-23_{stamp}123456EST_abc.csv"
+            pd.DataFrame([dict(LEAGUE="nhl", DATE="2026-11-23", HOME="h", AWAY="a", DOUBLEHEADER=0, SECTION="player_prop",
+                               MARKET=m, SELECTOR=sel, POINT=pt, SIDE=sd, **{"WIN %": w}) for m, sel, pt, sd, w in rows]).to_csv(f, index=False)
+        rows = []
+        for market, desc, mtype, strike in (("a", "Ryan O'Reilly 0.5 POINTS", "POINTS", 0.5),
+                                            ("b", "Tim Stuetzle 1.5 SHOTS_ON_GOAL", "SHOTS_ON_GOAL", 1.5),
+                                            ("c", "Alex Wennberg 0.5 POINTS", "POINTS", 0.5),
+                                            ("d", "Ryan O'Reilly 0.5 PLAYER_GOALS", "PLAYER_GOALS", 0.5)):
+            rows += [dict(r, description=desc) for r in book(market, mtype=mtype, strike=strike)]
+        with tempfile.TemporaryDirectory(dir="tmp") as d:
+            root = Path(d).resolve() / "novig"
+            up = root.parent / "8rain_uploads/2026-11-23"
+            up.mkdir(parents=True)
+            # posting 19:30Z = 14:30 ET: the 11:34 ET file is used, the 14:34 ET file is not
+            upload(up, "20261123T113400", [("points", "ryan-o-reilly", 0.5, "over", "+150"), ("points", "ryan-o-reilly", 0.5, "under", "-150"),
+                                           ("shots_on_goal", "tim-stutzle", 1.5, "over", "-300"), ("shots_on_goal", "tim-stutzle", 1.5, "under", "+300"),
+                                           ("points", "alexander-wennberg", 0.5, "over", "+100"), ("points", "alexander-wennberg", 0.5, "under", "-100")])
+            upload(up, "20261123T143400", [("points", "ryan-o-reilly", 0.5, "over", "+900"), ("points", "ryan-o-reilly", 0.5, "under", "-900")])
+            pm.post(root, pd.DataFrame(rows), [{"eventId": "e1", "startsTs": START}], slate_date="2026-11-23",
+                    season=2026, posted_at=NOW, observation="obs")
+            o = pd.read_csv(root / "paper_maker/season=2026/slate_date=2026-11-23/orders.csv")
+        o = o[o.margin.eq(0.01)]
+        o = o.set_index(o.market_id + "-" + o.side)
+        self.assertAlmostEqual(o.loc["a-Over", "model_p"], 0.4)
+        self.assertAlmostEqual(o.loc["a-Over", "model_edge"], round(0.4 - o.loc["a-Over", "maker_price"], 4))
+        self.assertAlmostEqual(o.loc["b-Under", "model_p"], 0.25)          # Stuetzle = Stutzle
+        self.assertAlmostEqual(o.loc["c-Under", "model_p"], 0.5)           # Alex = Alexander Wennberg (only one A. Wennberg)
+        self.assertTrue(pd.isna(o.loc["d-Over", "model_p"]) and pd.isna(o.loc["d-Over", "model_file"]))   # no goals model
+        self.assertIn("20261123T113400", o.loc["a-Over", "model_file"])
+
+    def test_summary_splits_model_for_and_against(self):
+        with tempfile.TemporaryDirectory(dir="tmp") as d:
+            root = Path(d).resolve()
+            folder = root / "paper_maker/season=2026/slate_date=2026-12-06"
+            folder.mkdir(parents=True)
+            base = dict(slate_date="2026-12-06", market_type="POINTS", strike=0.5, side="Under", status="WIN", margin=0.01,
+                        filled_contracts=1000, stake_usd=5.0, profit_usd=5.0, watch_run="r", skip_reason="")
+            pd.DataFrame([dict(base, model_edge=0.11), dict(base, model_edge=-0.02, status="LOSS", profit_usd=-5.0),
+                          dict(base, model_edge=None)]).to_csv(folder / "graded.csv", index=False)
+            out = pm.summary(root)
+        tot = out[out.line.eq("ALL")].set_index("orders_set")
+        self.assertEqual((tot.loc["model_for", "orders"], tot.loc["model_for", "profit_usd"]), (1, 5.0))
+        self.assertEqual((tot.loc["model_against", "orders"], tot.loc["model_against", "profit_usd"]), (1, -5.0))
+
     def test_rows_without_a_margin_are_the_one_point_ledger_and_margins_are_never_pooled(self):
         with tempfile.TemporaryDirectory(dir="tmp") as d:
             root = Path(d).resolve()

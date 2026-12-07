@@ -534,7 +534,12 @@ run at or before posting (`watch_run`): `unexplained gap` (the player has a gap 
 explain, any lane: both sides of all his markets) and `role down Over` (SOG Over orders for a
 role-down player). `summary.csv` gives each line for `orders_set` all, kept and skipped (orders with
 no watch run are in all only). Slates 2026-11-22 to 11-25 were marked afterwards from the watch runs
-that existed at their posting times. A ledger failure is recorded in the capture's summary (`paper_maker_error`) and never stops
+that existed at their posting times. Model agreement (operator 2026-12-07, P2.65; measurement only, order prices unchanged):
+each paper and live order carries `model_p` (the production model's probability for its side), `model_edge` (model_p minus
+maker_price) and `model_file` (the slate's latest 8rain upload file exported at or before posting, the fair the station
+shows; SOG, Points and Saves; anytime goals has no model and stays blank). `summary.csv` adds `orders_set` model_for
+(edge above 0) and model_against. Paper slates from 2026-11-22 and live slates 12-04..12-06 were filled in afterwards from
+the upload files that existed at each posting time; the 12-07 live ledger was left to the running loop. A ledger failure is recorded in the capture's summary (`paper_maker_error`) and never stops
 the capture. Season replay with the same fill rule:
 `backend/nhl/scripts/research_nhl_novig_paper_maker.py`. Market listings carry Novig's fee terms
 (`fee.charged: WHEN_LIVE`): pregame trades are not charged.

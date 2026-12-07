@@ -162,3 +162,20 @@ def test_restart_tops_up_games_sent_under_a_smaller_share(monkeypatch, tmp_path)
     assert priced == [{"g1"}]
     ledger = pd.read_csv(path, keep_default_na=False)
     assert ledger[ledger.event_id.eq("g1")].stake_usd.astype(float).sum() == 23.0   # $5 + three $6 orders, within $25
+
+
+def test_an_older_ledger_gains_the_model_columns_before_appending(monkeypatch, tmp_path):
+    """12-07: the 12-05/12-06 ledgers predate model_p/model_edge; sending keeps their rows and adds the columns."""
+    monkeypatch.setattr(live, "OUT", tmp_path)
+    path = live.ledger_path("2026-12-07")
+    path.parent.mkdir(parents=True)
+    old = [f for f in live.LEDGER_FIELDS if f not in live.paper.MODEL_FIELDS]
+    pd.DataFrame([{**{k: "" for k in old}, "order_id": "old", "starts_ts": 10**15}]).to_csv(path, index=False, columns=old)
+    row = {**{k: "" for k in live.LEDGER_FIELDS}, "market_id": "m", "outcome_id": "o", "maker_price": 0.6, "starts_ts": 10**15,
+           "model_p": 0.64, "model_edge": 0.04, "model_file": "f.csv"}
+    monkeypatch.setattr(live, "send", lambda host, key, body: (201, "new", ""))
+    monkeypatch.setattr(live, "order_body", lambda row, now_ms: {"ttl": 1, "clientId": "c"})
+    assert live.send_orders(pd.DataFrame([row]), "host", ("k", None), "2026-12-07", "live")
+    ledger = pd.read_csv(path, keep_default_na=False)
+    assert list(ledger.columns) == live.LEDGER_FIELDS and list(ledger.order_id) == ["old", "new"]
+    assert ledger.model_edge.tolist() == ["", "0.04"]
