@@ -5411,6 +5411,14 @@ changed on the site or in station searches.
       Personal use only. Reading: no sharp-book gap filled and no history before ours; not pursued.
 
 ### P2.65 Novig order books and taker flow (trial, 2026-11-22 to 2026-12-31)
+
+- **Open for the 12-07 review (raised 2026-12-06): model agreement on maker fills is not tracked.**
+  Maker fair is the Novig book midpoint; neither ledger stores the model's probability or edge.
+  On 12-06, 6 of 15 late live orders bid an Under above the model's own Under probability
+  (Carlsson -6.9 points), and the largest model edges were bid at market (Dahlin, model 62.9% vs
+  bid 51.5%). Hand tally of 12-06 fills: model for 2-1 (Dahlin pending), model against 0-1.
+  Operator lean: add the model probability and edge to both ledgers and split the paper fills
+  back to 11-22 by model for / against; decide 12-07.
 - Operator 2026-11-22: a claim that Novig is backed by syndicates and a side "unproportionally
   loaded" shows their position; the operator's screenshots (Tage Thompson 3+ SOG) showed resting
   money under "3+ Yes" ($300-$403 per level) that is No-side makers (confirmed on the Make tab:
