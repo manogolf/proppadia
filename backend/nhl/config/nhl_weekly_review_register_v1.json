@@ -313,6 +313,13 @@
       "kind": "setting",
       "status": "TRY",
       "check": "weekly: SOG 1.5 Over ROI for fair -500..-133 at Edge 6-10 (backtest 10-25..12-05, four books +14.2%, 163, 4.1/slate; all books +7.6%, 201); the cut-off Edge 10+ was -15.6% (38) four, -8.4% (51) all; F3 (EV +20..+30 skip) overlaps the cap"
+    },
+    {
+      "backlog": "P2.65",
+      "item": "Novig maker half-point rebalancing vs static (replay, forward from 2026-12-08, pre-registered 2026-12-07)",
+      "kind": "forward test",
+      "status": "counting",
+      "check": "weekly report only: half point minus static, total and SE (tmp/roi/half_point_forward.py); decide after 20+ forward slates: candidate only if above 0 and at least 2 SE"
     }
   ]
 }
