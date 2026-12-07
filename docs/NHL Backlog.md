@@ -6400,6 +6400,14 @@ changed on the site or in station searches.
   `production_model.source` (PRODUCTION_ARM vs CAPTURE_MODEL_FALLBACK); MRL vs 2f0824cf in
   `grade_nhl_points_candidate_shadows.py` (its "production" column is 2f0824cf). Open:
   watch top defense at 0.5 (n = 59, worse) and 2.5 early-season / low-usage tiers.
+- **2026-12-06: station Points searches for MRL (operator "Yes, record them").** From the MRL
+  backtest 11-16..12-05 (four books, best price before the prediction; fair x EV grid local in
+  `tmp/roi/`, not committed): Points 0.5 Over EV 0 to 30, Fair Odds blank
+  (+5.8%, 627); Points 0.5 Under Fair Odds -133 to -100 (model 50-57%), EV 0 to 10 (+10.8%, 213;
+  EV alone lost -2.8% on 1,196); Points 1.5 Over EV 10 to 30, Fair Odds blank (+21.5% at 10-20,
+  +56.9% at 20-30, n 72 / 25). The old Fair Odds -133 floor (October: the model overrated its
+  underdog sides) is dropped for Overs: MRL's underdog Overs won 44.0% vs 42.5% expected, +7.8%.
+  Weekly review register F9, F10 and the Under setting item; one 18-slate backtest, not live yet.
 
 - Status: **STAGE 1 RUNNING 2026-11-16** (was HOLD: start Points shadows together so
   candidates can run side by side rather than one at a time. Production is

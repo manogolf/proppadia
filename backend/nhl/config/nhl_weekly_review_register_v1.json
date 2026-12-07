@@ -88,7 +88,7 @@
       "source": "EV band grid 2026-12-05",
       "decision": "PENDING",
       "decided": "",
-      "note": "Proposed WATCH. Model expects too few points (P2.99, P2.103); fix on the model side, not a skip rule."
+      "note": "Proposed WATCH. Model expects too few points (P2.99, P2.103); fix on the model side, not a skip rule. Found on 2f0824cf; Points production is MRL from 2026-12-06, so read it on MRL weeks."
     },
     {
       "id": "F5",
@@ -108,7 +108,7 @@
       "source": "EV band grid 2026-12-05",
       "decision": "PENDING",
       "decided": "",
-      "note": "Proposed WATCH. Stronger at all books than at the four."
+      "note": "Proposed WATCH. Stronger at all books than at the four. Found on 2f0824cf; Points production is MRL from 2026-12-06, so read it on MRL weeks."
     },
     {
       "id": "F6",
@@ -170,6 +170,49 @@
       "decision": "PENDING",
       "decided": "",
       "note": "Proposed WATCH. All books only; few plays."
+    },
+    {
+      "id": "F9",
+      "finding": "Points 0.5 Over at EV 0 to +30 wins (MRL; station search, Fair Odds blank)",
+      "lane": "points",
+      "line": 0.5,
+      "sides": [
+        "OVER"
+      ],
+      "bands": [
+        "0..10",
+        "10..20",
+        "20..30"
+      ],
+      "books": [
+        "Your four books",
+        "All books"
+      ],
+      "source": "MRL backtest 11-16..12-05 (tmp/roi/points_mrl_band_table.md); station search adopted by operator 2026-12-06",
+      "decision": "TRY",
+      "decided": "2026-12-06",
+      "note": "Backtest four books +5.8% (627); every fair band positive at EV 0-10, so no Fair Odds range."
+    },
+    {
+      "id": "F10",
+      "finding": "Points 1.5 Over at EV +10 to +30 wins (MRL; station search, Fair Odds blank)",
+      "lane": "points",
+      "line": 1.5,
+      "sides": [
+        "OVER"
+      ],
+      "bands": [
+        "10..20",
+        "20..30"
+      ],
+      "books": [
+        "Your four books",
+        "All books"
+      ],
+      "source": "MRL backtest 11-16..12-05 (tmp/roi/points_mrl_band_table.md); station search adopted by operator 2026-12-06",
+      "decision": "TRY",
+      "decided": "2026-12-06",
+      "note": "Backtest four books +21.5% (72) at 10-20, +56.9% (25) at 20-30; EV 0-10 lost -6.4% (163)."
     }
   ],
   "items": [
@@ -249,6 +292,13 @@
       "kind": "trial",
       "status": "running to 2026-12-31",
       "check": "keep or stop at 12-31"
+    },
+    {
+      "backlog": "P2.58",
+      "item": "Station search Points 0.5 Under: Fair Odds -133 to -100 (model 50-57%), EV 0 to 10 (MRL, adopted 2026-12-06)",
+      "kind": "setting",
+      "status": "TRY",
+      "check": "weekly: Under 0.5 ROI for model fair 50-57% at EV 0-10 (backtest +10.8%, 213); the EV grid alone cannot show the fair band"
     }
   ]
 }
