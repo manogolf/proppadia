@@ -306,6 +306,13 @@
       "kind": "setting",
       "status": "TRY",
       "check": "weekly: SOG 1.5 Under ROI at EV 10+ with no fair range (backtest 10-25..12-05, four books +15.7%, 268, 6.7/slate; all books +11.0%, 486); against the old Edge 10+ fair -300..-133 (four +25.3%, 41); F1 (EV 10..30) covers most of it"
+    },
+    {
+      "backlog": "P2.77",
+      "item": "Station search SOG 1.5 Over: Fair Odds -500 to -133, Edge 6 to 10 (station screenshot 2026-12-07; operator keeps it). The cap at 10 was not in the earlier record (Edge 6+)",
+      "kind": "setting",
+      "status": "KEEP",
+      "check": "weekly: SOG 1.5 Over ROI for fair -500..-133 at Edge 6-10 (backtest 10-25..12-05, four books +14.2%, 163, 4.1/slate; all books +7.6%, 201); the cut-off Edge 10+ was -15.6% (38) four, -8.4% (51) all; F3 (EV +20..+30 skip) overlaps the cap"
     }
   ]
 }
