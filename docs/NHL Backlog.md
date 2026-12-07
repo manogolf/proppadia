@@ -3750,6 +3750,13 @@ question differs: whether the model can say which of our resting orders are the 
   model-vs-close check; the HGB generations do not sort fills (SOG 1.5 V2 kept -2.6 vs skipped -3.5; Points 2f0824cf +4.1 (11.1) vs
   +0.1 (8.9)). Also seen: replay making on SOG since 11-15 (V2 period) is -3.0 (1.5) and -2.9 (2.5), matching the daily ledger's
   SOG 1.5 -3.6%. Script `tmp/roi/maker_model.py`, log `tmp/maker_model.log` (grids by model EV), rows `tmp/roi/maker_model_rows.pkl`.
+- Live SOG 2.5 Under pick order, checked 2026-12-07 (operator: "if A does perform better then let's look at that option").
+  The live maker (`novig_live_maker.select`) fills each game's $25 in Novig market-id order; market ids are UUIDv7, so that is the
+  time the line was set, oldest first (as found 12-06). Paper ledger 11-22..12-06, 1-point SOG 2.5 Under orders, skip flags out, 14
+  slates, 107 games, each game filled to $25 by one rule: oldest line first 426 orders, 163 fills, +$132.94 on $843.56 (+15.8%);
+  model edge first 404 / 140, +$58.80 on $731.67 (+8.0%); newest first +14.3%; every order +6.8%. Model-edge first minus oldest
+  first -$74.14 (SE 61.13 by slate). Oldest-first picks the bigger shooters (mean fair over 0.434 vs 0.405). Kept as is (operator);
+  agrees with this item's result that the current models do not sort fills. Scratch `tmp/roi/sog25_pick_order.py`.
 
 ### P2.114 Points: power-play scoring for top power-play players, on the weekly long fit (research only, pre-registered 2026-12-03)
 
