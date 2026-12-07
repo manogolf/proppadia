@@ -3757,6 +3757,11 @@ question differs: whether the model can say which of our resting orders are the 
   model edge first 404 / 140, +$58.80 on $731.67 (+8.0%); newest first +14.3%; every order +6.8%. Model-edge first minus oldest
   first -$74.14 (SE 61.13 by slate). Oldest-first picks the bigger shooters (mean fair over 0.434 vs 0.405). Kept as is (operator);
   agrees with this item's result that the current models do not sort fills. Scratch `tmp/roi/sog25_pick_order.py`.
+- Same orders by slate size, 2026-12-07 (operator: "larger slates underperformed smaller slates ... perhaps an adjustment to per
+  game"). Oldest first to $25 a game, games = paper-ledger events that slate. 1-4 games 5 slates, $80.76 staked, +11.4% (SE 28.2);
+  5-9 4 slates, $208.78, +4.3% (20.8); 10+ 5 slates, $554.02, +20.7% (6.2), all five 10+ slates profitable. No big-slate penalty for
+  this plan, as the 11-26 replay found for the maker (the station's big-slate loss was taker forecasting). $25 a game kept.
+  Scratch `tmp/roi/sog25_slate_size.py`.
 
 ### P2.114 Points: power-play scoring for top power-play players, on the weekly long fit (research only, pre-registered 2026-12-03)
 
