@@ -6614,7 +6614,15 @@ changed on the site or in station searches.
   existing two-sided no-vig median), current models only, so it starts at
   2026-11-15 (one slate so far). Tests in
   `test_build_nhl_weekly_model_evaluation.py`. First report: week ending 11-22.
-- Open: update `SEARCHES` when the operator changes a search (11-28 filter review).
+- Done 2026-12-07 (operator: update the weekly search list before the 12-13 review): `SEARCHES` now holds the searches as
+  saved in the station (register setting items): Points 0.5 Over EV 0-30; Points 0.5 Under fair -122..-100 EV 0-10; Points
+  1.5 Over EV 10-30; SOG 1.5 Over fair -500..-133 Edge 6-10; SOG 1.5 Under EV 10+, fair blank. EV and Edge are after Novig's
+  taker fee (`TAKER_FEE` 3% x (1 - P) of stake, applied to every best price as if taken at Novig; slightly undercounts
+  no-fee books near a threshold). Searches read both sides of each prediction (`both_sides`, now with `market_p_side`), so
+  fair-blank searches include the side the model makes the underdog. Check on the saved 12-05 rows (market filter by 2+
+  books): SOG Under 1.5 four books 218 plays +18.1%, SOG Over 1.5 132 +14.5%, matching the 12-07 backtests. The Points
+  rows there are the earlier model (2f0824cf): Points 1.5 Over EV 10-30 went 9-64 (-43%) on it; the MRL figures come from
+  the 12-13 report on. Still open: update `SEARCHES` with each recorded station change.
 - **Market timing check, 2026-11-16** (operator: the model and the books
   both lack lineups when lines open, so lineups are not the reason).
   `--market-time morning|1pm|close` (morning = quotes up to 06:30 PT, as

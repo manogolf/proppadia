@@ -208,28 +208,55 @@ def gap_table(rows: pd.DataFrame, week: list[str]) -> pd.DataFrame:
         if len(frame) else frame
 
 
-# The operator's 8rain searches (screenshots 2026-11-16): edge = model minus the
-# implied probability of the best price at the operator's books (points, as 8rain
-# shows it); model range = the Fair Odds filter. NHL Backlog P2.55.
-SEARCHES = (("Points Under 0.5", "points", 0.5, "UNDER", 0.04, 0.10, 0.5714, 0.75),
-            ("Points Over 0.5", "points", 0.5, "OVER", 0.05, 1.0, 0.5714, 0.8333),
-            ("SOG Over 1.5", "sog", 1.5, "OVER", 0.06, 1.0, 0.5714, 0.8333),
-            ("SOG Under 1.5", "sog", 1.5, "UNDER", 0.10, 1.0, 0.5714, 0.75))
+# The operator's 8rain searches as saved in the station (NHL Backlog P2.55; register "setting" items). Each row:
+# (name, lane, line, side, measure, low, high, fair low, fair high). measure "ev" = model probability x price - 1,
+# "edge" = model probability minus the price's implied probability; both after fees, as the station filters
+# ("EV, Edge, and their filters include fees"). Fair low/high = the Fair Odds filter as model probability (None = blank).
+# Updated 2026-12-07 (operator): Points 0.5 Over EV 0-30; Points 0.5 Under fair -122..-100 EV 0-10; Points 1.5 Over
+# EV 10-30 (all 2026-12-06); SOG 1.5 Over fair -500..-133 Edge 6-10; SOG 1.5 Under EV 10+ after fees, fair blank.
+SEARCHES = (("Points Over 0.5", "points", 0.5, "OVER", "ev", 0.0, 0.30, None, None),
+            ("Points Under 0.5", "points", 0.5, "UNDER", "ev", 0.0, 0.10, 0.5, 0.5495),
+            ("Points Over 1.5", "points", 1.5, "OVER", "ev", 0.10, 0.30, None, None),
+            ("SOG Over 1.5", "sog", 1.5, "OVER", "edge", 0.06, 0.10, 0.5714, 0.8333),
+            ("SOG Under 1.5", "sog", 1.5, "UNDER", "ev", 0.10, np.inf, None, None))
+# Novig's pregame taker fee from 2026-12-01: 0.03 x P x (1 - P) per contract, i.e. 3% x (1 - P) of the stake (the station's
+# Record Play: $0.13 on $10 at 55.6%). Applied to every best price, as if taken at Novig: the four books' best price can be a
+# no-fee book (BetOnline, Pinnacle), so plays near a threshold are slightly undercounted there.
+TAKER_FEE = 0.03
+
+
+def after_fee(decimal_price: pd.Series) -> pd.Series:
+    """Decimal price net of the taker fee (the fee is paid on top of the stake)."""
+    return decimal_price / (1 + TAKER_FEE * (1 - 1 / decimal_price))
+
+
+def _side_rows(rows: pd.DataFrame) -> pd.DataFrame:
+    """Rows with ``p_side`` and ``market_p_side``: both sides when given (``both_sides``), else the model's pick only."""
+    if "p_side" in rows and "market_p_side" in rows:
+        return rows
+    return rows.assign(p_side=rows.p_pick, market_p_side=rows.market_p_pick)
+
+
+def _qualifies(r: pd.DataFrame, lane, line, side, measure, lo, hi, plo, phi) -> pd.Series:
+    net = after_fee(r.decimal_price)
+    value = r.p_side * net - 1 if measure == "ev" else r.p_side - 1 / net
+    keep = r.lane.eq(lane) & r.line.astype(float).eq(line) & r.selected_side.eq(side) & value.between(lo, hi)
+    return keep & r.p_side.between(plo, phi) if plo is not None else keep
 
 
 def search_table(rows: pd.DataFrame, week: list[str]) -> pd.DataFrame:
-    """The operator's searches on priced two-sided rows: wins vs model, market fair and price."""
-    need = {"decimal_price", "market_p_pick"}
-    if not need <= set(rows.columns):
+    """The operator's searches on priced two-sided rows (both sides when given): wins vs model, market fair and price.
+    Price and ROI are after the taker fee."""
+    if "decimal_price" not in rows or not ({"market_p_pick", "market_p_side"} & set(rows.columns)):
         return pd.DataFrame()
-    priced = rows[rows.decimal_price.gt(1) & rows.market_p_pick.notna()].copy()
-    priced["implied"] = 1 / priced.decimal_price
-    priced["edge"] = priced.p_pick - priced.implied
-    priced["profit"] = np.where(priced.win.eq(1), priced.decimal_price - 1, -1.0)
+    r = _side_rows(rows)
+    priced = r[r.decimal_price.gt(1) & r.market_p_side.notna()].copy()
+    priced["net"] = after_fee(priced.decimal_price)
+    priced["implied"] = 1 / priced.net
+    priced["profit"] = np.where(priced.win.eq(1), priced.net - 1, -1.0)
     out = []
-    for name, lane, line, side, lo, hi, plo, phi in SEARCHES:
-        g = priced[priced.lane.eq(lane) & priced.line.astype(float).eq(line) & priced.selected_side.eq(side)
-                   & priced.edge.between(lo, hi) & priced.p_pick.between(plo, phi)]
+    for name, lane, line, side, measure, lo, hi, plo, phi in SEARCHES:
+        g = priced[_qualifies(priced, lane, line, side, measure, lo, hi, plo, phi)]
         if g.empty:
             continue
         w = g[g.slate_date.isin(week)]
@@ -237,9 +264,9 @@ def search_table(rows: pd.DataFrame, week: list[str]) -> pd.DataFrame:
         out.append({"search": name, "plays": int(len(g)), "per_slate": len(g) / slates if slates else np.nan,
                     "week_wins": int(w.win.sum()), "week_losses": int(len(w) - w.win.sum()),
                     "wins": int(g.win.sum()), "losses": int(len(g) - g.win.sum()), "win_rate": float(g.win.mean()),
-                    "model_p": float(g.p_pick.mean()), "market_p": float(g.market_p_pick.mean()),
+                    "model_p": float(g.p_side.mean()), "market_p": float(g.market_p_side.mean()),
                     "price_p": float(g.implied.mean()), "roi": float(g.profit.mean()),
-                    "price_beats_market": float((g.market_p_pick * g.decimal_price > 1).mean())})
+                    "price_beats_market": float((g.market_p_side * g.net > 1).mean())})
     return pd.DataFrame(out)
 
 
@@ -270,6 +297,8 @@ def both_sides(rows: pd.DataFrame) -> pd.DataFrame:
     other = rows.assign(selected_side=np.where(rows.selected_side.eq("OVER"), "UNDER", "OVER"), win=1 - rows.win)
     out = pd.concat([rows.assign(model_pick=True), other.assign(model_pick=False)], ignore_index=True)
     out["p_side"] = np.where(out.selected_side.eq("OVER"), out.p_over, 1 - out.p_over)
+    if "market_p_over" in out:
+        out["market_p_side"] = np.where(out.selected_side.eq("OVER"), out.market_p_over, 1 - out.market_p_over)
     return out
 
 
@@ -307,13 +336,10 @@ def placed_wagers(week: list[str], root: Path = DAILY_WAGERS) -> pd.DataFrame:
 
 def search_rows(rows: pd.DataFrame) -> pd.DataFrame:
     """The rows each search would play at the four books' price (same rule as ``search_table``), tagged by search."""
-    r = rows[rows.decimal_price.gt(1)].copy()
-    r["edge"] = r.p_pick - 1 / r.decimal_price
-    out = []
-    for name, lane, line, side, lo, hi, plo, phi in SEARCHES:
-        g = r[r.lane.eq(lane) & r.line.astype(float).eq(line) & r.selected_side.eq(side)
-              & r.edge.between(lo, hi) & r.p_pick.between(plo, phi)]
-        out.append(g.assign(p_side=g.p_pick))
+    r = _side_rows(rows) if "p_side" not in rows else rows
+    r = r[r.decimal_price.gt(1)]
+    out = [r[_qualifies(r, lane, line, side, measure, lo, hi, plo, phi)]
+           for _, lane, line, side, measure, lo, hi, plo, phi in SEARCHES]
     return pd.concat(out, ignore_index=True) if out else pd.DataFrame()
 
 
@@ -869,7 +895,7 @@ def _wl(frame: pd.DataFrame) -> str:
 def render(as_of: str, week: list[str], records: pd.DataFrame, rows: pd.DataFrame, pulse: str | None,
            log_note: str = "", schedule_note: str = "", shadow_rows: pd.DataFrame | None = None,
            current_starts: dict[str, str] | None = None, ev_rows: pd.DataFrame | None = None,
-           placed: pd.DataFrame | None = None) -> str:
+           placed: pd.DataFrame | None = None, search_source: pd.DataFrame | None = None) -> str:
     wk = rows[rows.slate_date.isin(week)]
     starts = current_starts or {"sog": SOG_START, "points": POINTS_START}
     lines = [f"# NHL weekly model evaluation — week ending {as_of}", "",
@@ -938,10 +964,12 @@ def render(as_of: str, week: list[str], records: pd.DataFrame, rows: pd.DataFram
                      f"{r.log_loss_model:.4f} | {r.log_loss_market:.4f} |")
     if gaps.empty:
         lines.append("| — | no priced two-sided rows | | | | | | | | |")
-    searches = search_table(rows, week)
+    src = search_source if search_source is not None and len(search_source) else rows   # both sides when given
+    searches = search_table(src, week)
     lines += ["", "## Your searches vs the market (current models, season to date)", "",
-              "The operator's 8rain searches applied to the current models' picks on two-sided lines, at the best "
-              "price quoted before the prediction at BetOnline, Novig, Kalshi or Pinnacle. Market = the median no-vig "
+              "The operator's 8rain searches as saved in the station (EV or Edge, Fair Odds range) applied to the current models' "
+              "predictions on both sides of two-sided lines, at the best price quoted before the prediction at BetOnline, "
+              "Novig, Kalshi or Pinnacle, after Novig's taker fee (the station's filters include fees). Market = the median no-vig "
               "probability on that side across books, as in the gap table. A search finds real edge only if its win rate beats "
               "the market, not just the model; the price has to beat the market too for a profit. "
               "Price beats market = share of plays whose price was better than market fair (NHL Backlog P2.55).", "",
@@ -953,7 +981,7 @@ def render(as_of: str, week: list[str], records: pd.DataFrame, rows: pd.DataFram
                      f"{_pct(r.price_p)} | {100 * r.roi:+.1f}% | {_pct(r.price_beats_market)} |")
     if searches.empty:
         lines.append("| — | no priced plays | | | | | | | | | |")
-    weekly = week_search_table(rows, week)
+    weekly = week_search_table(src, week)
     lines += ["", "## Your searches this week (all books, then your four books)", "",
               "The same searches on this week's plays only. All books = the best price quoted before the prediction at any "
               "book; your four books = BetOnline, Novig, Kalshi or Pinnacle. Plays differ between the two because the "
@@ -978,7 +1006,8 @@ def render(as_of: str, week: list[str], records: pd.DataFrame, rows: pd.DataFram
         grids += [("All books", ev_grid(ev_rows, "decimal_price_all")), ("Your four books", ev_grid(ev_rows, "decimal_price"))]
     lines += grid_lines(grids) if grids else ["No priced predictions this week."]
     practice = []
-    srows = search_rows(wk) if "decimal_price" in wk and len(wk) else pd.DataFrame()
+    swk = src[src.slate_date.astype(str).isin(week)]
+    srows = search_rows(swk) if "decimal_price" in swk and len(swk) else pd.DataFrame()
     if not srows.empty:
         practice.append(("Searches (four books)", ev_grid(srows, "decimal_price")))
     if placed is not None and not placed.empty:
@@ -1157,11 +1186,12 @@ def main() -> int:
         MONTH_DOC.write_text(render_month(weeks, args.as_of, rescored_weeks, register, books))
     placed = placed_wagers(week)
     report = render(args.as_of, week, records, rows, pulse_line, log_note, schedule_note,
-                    shadow_rows=shadow_rows, current_starts=current_starts, ev_rows=ev_rows, placed=placed)
+                    shadow_rows=shadow_rows, current_starts=current_starts, ev_rows=ev_rows, placed=placed,
+                    search_source=all_ev)
     seg.to_csv(out / "segments.csv", index=False)
     gap_table(pd.concat([rows, shadow_rows], ignore_index=True), week).to_csv(out / "gap_bands.csv", index=False)
-    search_table(rows, week).to_csv(out / "searches_vs_market.csv", index=False)
-    week_search_table(rows, week).to_csv(out / "searches_this_week.csv", index=False)
+    search_table(all_ev if len(all_ev) else rows, week).to_csv(out / "searches_vs_market.csv", index=False)
+    week_search_table(all_ev if len(all_ev) else rows, week).to_csv(out / "searches_this_week.csv", index=False)
     doc = DOCS / f"weekly_model_evaluation_{args.as_of}.md"
     doc.write_text(report)
     (out / "summary.json").write_text(json.dumps({

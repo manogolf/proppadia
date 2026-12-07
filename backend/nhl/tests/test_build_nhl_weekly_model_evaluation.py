@@ -141,27 +141,42 @@ class QualityTests(unittest.TestCase):
         self.assertIn("| sog | over 15 above | OVER | 1-0 | 1-0 |", text)
 
     def test_searches_compare_wins_with_model_market_and_price(self):
+        """Station searches as saved 2026-12-07: SOG Over 1.5 fair -500..-133 Edge 6-10, Points Under 0.5 fair -122..-100
+        EV 0-10, all after Novig's taker fee (3% x (1 - P) of the stake)."""
         import numpy as np
         rows = pd.DataFrame({
             "lane": ["sog", "sog", "sog", "points", "points"], "line": [1.5, 1.5, 1.5, 0.5, 0.5],
             "selected_side": ["OVER", "OVER", "OVER", "UNDER", "UNDER"],
             "slate_date": ["2026-11-15", "2026-11-16", "2026-11-16", "2026-11-16", "2026-11-16"],
-            "p_pick": [0.70, 0.66, 0.70, 0.65, 0.65], "market_p_pick": [0.60, 0.55, np.nan, 0.58, 0.58],
-            # SOG: edge 0.70-0.588 qualifies, 0.66-0.625 (3.5) does not, no market drops; Points: edge 0.65-0.588 qualifies
-            "decimal_price": [1.70, 1.60, 1.70, 1.70, 1.25], "win": [1, 0, 1, 0, 1]})
+            "p_pick": [0.70, 0.66, 0.70, 0.52, 0.52], "market_p_pick": [0.66, 0.55, np.nan, 0.50, 0.50],
+            # SOG at 1.60: net 1.5822, edge 0.70-0.632 = 6.8 qualifies; 0.66 is 2.8 (no); no market drops.
+            # Points at 2.00: net 1.9704, EV +2.5% qualifies; at 1.80 EV is negative (no)
+            "decimal_price": [1.60, 1.60, 1.60, 2.00, 1.80], "win": [1, 0, 1, 0, 1]})
         table = ev.search_table(rows, ["2026-11-16"]).set_index("search")
         sog = table.loc["SOG Over 1.5"]
         self.assertEqual((sog.plays, sog.wins, sog.losses, sog.week_wins), (1, 1, 0, 0))
-        self.assertAlmostEqual(sog.market_p, 0.60)
-        self.assertAlmostEqual(sog.roi, 0.70)
+        self.assertAlmostEqual(sog.market_p, 0.66)
+        self.assertAlmostEqual(sog.roi, 1.60 / (1 + 0.03 * (1 - 1 / 1.60)) - 1)   # paid after the fee
         self.assertAlmostEqual(sog.price_beats_market, 1.0)
-        pts = table.loc["Points Under 0.5"]   # 1.25 is edge 0.65-0.80 < 0: excluded
+        pts = table.loc["Points Under 0.5"]
         self.assertEqual((pts.plays, pts.losses), (1, 1))
-        self.assertAlmostEqual(pts.price_beats_market, 0.0)
+        # an edge of 10+ points is outside the SOG Over search now (operator: Edge 6 to 10)
+        wide = ev.search_table(rows.assign(decimal_price=1.40), ["2026-11-16"])
+        self.assertNotIn("SOG Over 1.5", set(wide.search) if len(wide) else set())
         text = ev.render("2026-11-16", ["2026-11-16"], ev.model_records({"2026-11-16": summary(V3, V3)}),
                          rows.assign(grading_state="WIN", p_over=0.6, y_over=1, band="x", two_sided=True), None)
         self.assertIn("## Your searches vs the market", text)
         self.assertIn("| SOG Over 1.5 | 1 |", text)
+
+    def test_fair_blank_searches_use_both_sides_of_each_prediction(self):
+        """SOG Under 1.5 EV 10+ with no fair range takes Unders the model makes the underdog (operator 2026-12-07)."""
+        rows = pd.DataFrame({"lane": ["sog", "sog"], "line": [1.5, 1.5], "selected_side": ["UNDER", "UNDER"],
+                             "slate_date": ["2026-12-06"] * 2, "p_side": [0.45, 0.45], "market_p_side": [0.40, 0.40],
+                             # 2.50: net 2.4558, EV +10.5% (in); 2.40: net 2.3585, EV +6.1% (out)
+                             "decimal_price": [2.50, 2.40], "win": [1, 0]})
+        t = ev.search_table(rows, ["2026-12-06"]).set_index("search")
+        self.assertEqual((t.loc["SOG Under 1.5", "plays"], t.loc["SOG Under 1.5", "wins"]), (1, 1))
+        self.assertAlmostEqual(t.loc["SOG Under 1.5", "model_p"], 0.45)
 
     def test_prices_attach_to_the_selected_side_at_my_books_only(self):
         rows = pd.DataFrame({"lane": ["sog"], "game_id": [1], "player_id": [2], "line": [1.5], "selected_side": ["OVER"]})
@@ -313,8 +328,8 @@ class QualityTests(unittest.TestCase):
         rows = pd.DataFrame({
             "lane": ["sog", "sog"], "line": [1.5, 1.5], "selected_side": ["OVER", "OVER"],
             "slate_date": ["2026-11-15", "2026-11-16"], "p_pick": [0.70, 0.70], "market_p_pick": [0.60, 0.60],
-            # this week's play qualifies at the all-books price (edge 0.70-0.588) but not at the four books' (0.70-0.667)
-            "decimal_price_all": [1.70, 1.70], "decimal_price": [1.70, 1.50], "win": [1, 0]})
+            # this week's play qualifies at the all-books price (edge 6.8 after the fee) but not at the four books' (0.4)
+            "decimal_price_all": [1.60, 1.60], "decimal_price": [1.60, 1.45], "win": [1, 0]})
         table = ev.week_search_table(rows, ["2026-11-16"])
         self.assertEqual(table.books.tolist(), ["All books"])
         self.assertEqual((table.plays[0], table.losses[0]), (1, 1))
