@@ -299,6 +299,13 @@
       "kind": "setting",
       "status": "TRY",
       "check": "weekly: Under 0.5 ROI for model fair 50-55% at EV 0-10 (backtest about +14.3%, 148; the dropped 55-57% band was +2.7%, 65); the EV grid alone cannot show the fair band"
+    },
+    {
+      "backlog": "P2.77",
+      "item": "Station search SOG 1.5 Under: EV 10 and up, Fair Odds blank (already saved in the station; recorded 2026-12-07, operator: stay with it for now). Replaces the recorded fair -300..-133, Edge 10+",
+      "kind": "setting",
+      "status": "TRY",
+      "check": "weekly: SOG 1.5 Under ROI at EV 10+ with no fair range (backtest 10-25..12-05, four books +15.7%, 268, 6.7/slate; all books +11.0%, 486); against the old Edge 10+ fair -300..-133 (four +25.3%, 41); F1 (EV 10..30) covers most of it"
     }
   ]
 }
