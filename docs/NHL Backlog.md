@@ -5418,7 +5418,29 @@ changed on the site or in station searches.
   (Carlsson -6.9 points), and the largest model edges were bid at market (Dahlin, model 62.9% vs
   bid 51.5%). Hand tally of 12-06 fills: model for 2-1 (Dahlin pending), model against 0-1.
   Operator lean: add the model probability and edge to both ledgers and split the paper fills
-  back to 11-22 by model for / against; decide 12-07.
+  back to 11-22 by model for / against; decide 12-07. Operator 12-07: decide after the ledger checks.
+- 12-07 review, ledger checks (paper ledger 11-22..12-06, 14 slates; scratch `tmp/roi/review_1207_{ledger,refill,refill_read}.py`,
+  rebalance rerun `tmp/roi/review_1207_rebalance.txt`). Profit only; markouts for the skip and goals groups were not rerun.
+  - Margin, outcomes posted at both (12-01..12-06): 1 point 915 fills, -$51.4 (-1.1%); 2 points 393 fills, +$2.3 (+0.1%).
+    By line, 2 points beat 1 on Goals (+5.9 vs -3.3), SOG 2.5 (+10.9 vs +6.5), Saves; worse on SOG 1.5 (-5.2 vs -0.4);
+    Points equal (-6.2 vs -6.1). Six slates, fills about 0.4x; no decision, keep both posted.
+  - Skip filter (tag only): kept 2,896 fills +$42.7 (+0.3%); role down Over 40 fills -$3.2 (-1.9%); unexplained gap 56 fills
+    -$3.0 (-1.1%). After 12-01 both skipped groups made money (+4.2%, +6.2%; 24 and 18 fills). Too small to stop posting them.
+  - Fills after the 12-01 taker fee, 1-point orders: fill rate 25.4% (11-22..11-30) to 15.0% (12-01..12-06), lower on
+    every lane and side (Points Under 35.4 to 16.3%, SOG Under 44.1 to 32.2%, Goals Under 28.3 to 13.9%). Consistent with
+    the fee; the before/after split cannot rule out other causes. ROI -0.6% after vs +0.9% before.
+  - Anytime goals lane (11-27..12-06): 607 fills, +$70.6 (+1.7%), $7.06 a slate vs SOG +$86.2 (+1.6%), $8.62; Points
+    -$91.9 (-4.0%); Saves -$30.8. Goals Unders carry it (516 fills +2.2%); Overs fill 2.5% of orders, -6.7%.
+  - Points refills forward (replay R with large-taker reloads, now 09-29..12-06): 11-26..12-06 +$70 on 4,747 added
+    contracts, +1.5 c each (0.2 SE), Under +$96, Over -$26. The 10-28..11-25 lead (+$2,983, 3.1 SE) did not repeat.
+  - Ledger vs replay (static, 1 point, Points/SOG/Saves): 11-22..11-30 replay -2.6% vs ledger -0.9%, daily ROI
+    correlation 0.74; 12-01..12-06 replay +0.1% vs ledger +0.7%, correlation 0.36. Same direction; the replay is a fair guide.
+  - Rebalancing rerun: half-point move minus static +$441 (SE 303) on the 12 added slates 11-24..12-06, +$465 (SE 569) on
+    the 55 earlier slates; full point +$10 / -$282. Half a point leads in both windows, about 1.5 SE forward; static
+    lost -3.3% on the added slates.
+  - Rule W (P2.67) live from 11-29: removal candidates went 6-9, -$46 if backed (removing them saved $46). P2.44
+    removals since 11-06: 221-224, -$304 over 29 slates.
+  - P2.66: the 11-24 reading found no candidate cell, so there is no rule to confirm forward; nothing run.
 - Operator 2026-11-22: a claim that Novig is backed by syndicates and a side "unproportionally
   loaded" shows their position; the operator's screenshots (Tage Thompson 3+ SOG) showed resting
   money under "3+ Yes" ($300-$403 per level) that is No-side makers (confirmed on the Make tab:
