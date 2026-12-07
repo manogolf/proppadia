@@ -6408,6 +6408,9 @@ changed on the site or in station searches.
   +56.9% at 20-30, n 72 / 25). The old Fair Odds -133 floor (October: the model overrated its
   underdog sides) is dropped for Overs: MRL's underdog Overs won 44.0% vs 42.5% expected, +7.8%.
   Weekly review register F9, F10 and the Under setting item; one 18-slate backtest, not live yet.
+  Same day (operator "Yes, record it"): the Under search narrowed to Fair Odds -122 to -100
+  (model 50-55%), EV 0 to 10: about +14.3% on 148 (8.2 a slate vs 11.8); the dropped 55-57% band
+  returned +2.7% (65). Cells are small (about ±20 points each).
 
 - Status: **STAGE 1 RUNNING 2026-11-16** (was HOLD: start Points shadows together so
   candidates can run side by side rather than one at a time. Production is

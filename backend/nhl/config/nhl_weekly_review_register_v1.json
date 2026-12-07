@@ -295,10 +295,10 @@
     },
     {
       "backlog": "P2.58",
-      "item": "Station search Points 0.5 Under: Fair Odds -133 to -100 (model 50-57%), EV 0 to 10 (MRL, adopted 2026-12-06)",
+      "item": "Station search Points 0.5 Under: Fair Odds -122 to -100 (model 50-55%), EV 0 to 10 (MRL; adopted 2026-12-06 at -133, narrowed to -122 the same day)",
       "kind": "setting",
       "status": "TRY",
-      "check": "weekly: Under 0.5 ROI for model fair 50-57% at EV 0-10 (backtest +10.8%, 213); the EV grid alone cannot show the fair band"
+      "check": "weekly: Under 0.5 ROI for model fair 50-55% at EV 0-10 (backtest about +14.3%, 148; the dropped 55-57% band was +2.7%, 65); the EV grid alone cannot show the fair band"
     }
   ]
 }
