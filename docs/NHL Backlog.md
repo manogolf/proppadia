@@ -5451,6 +5451,19 @@ changed on the site or in station searches.
   - Rule W (P2.67) live from 11-29: removal candidates went 6-9, -$46 if backed (removing them saved $46). P2.44
     removals since 11-06: 221-224, -$304 over 29 slates.
   - P2.66: the 11-24 reading found no candidate cell, so there is no rule to confirm forward; nothing run.
+- **Pre-registered 2026-12-07 (operator: "pre-register half-point"), before any forward slate: half-point rebalancing vs static.**
+  - Question: does moving the line half a point per full fill (``--shifts`` 0.005) earn more than resting static (0)?
+    Earlier: +$465 (SE 569) on 55 slates to 11-23 and +$441 (SE 303) on 11-24..12-06, both read before this registration.
+  - Data: forward slates only, 2026-12-08 on (games by ET date), through the P2.65 trial end (12-31). The replay unchanged:
+    `research_nhl_novig_paper_maker.py --margins 0.01 --shifts 0,0.005` (posted 3 h out, fair = last taker no-vig, margin
+    1 point, $100 payout per side, takers on both sides in time order, sizes not refilled, lanes Points 0.5, SOG 1.5/2.5, Saves).
+  - Measure: per slate, profit at 0.005 minus profit at 0; total and SE = sqrt(slates) x SD of the daily differences.
+    Reported beside: ROI and fills for each, and the difference by lane (descriptive only).
+  - Rule (fixed): a candidate for the paper ledger only if, with 20+ forward slates, the difference is above 0 and at least
+    2 SE. Otherwise no change. Interim reads (weekly review) are reports only; no early stop and no change of shift, margin,
+    window or lanes. Reader: `tmp/roi/half_point_forward.py <replay out dir>` (prints PASS or NOT YET / FAIL; dry run on
+    11-24..12-06 reproduces +$441, SE 303).
+  - Not in scope: the live maker (one line, one side; no rebalancing possible) and the 2-point margin.
 - Operator 2026-11-22: a claim that Novig is backed by syndicates and a side "unproportionally
   loaded" shows their position; the operator's screenshots (Tage Thompson 3+ SOG) showed resting
   money under "3+ Yes" ($300-$403 per level) that is No-side makers (confirmed on the Make tab:
