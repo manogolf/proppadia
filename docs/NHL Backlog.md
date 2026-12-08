@@ -3800,6 +3800,13 @@ question differs: whether the model can say which of our resting orders are the 
   2.5 Under fills 11-22..12-06 (282 matched, 279 agree with Novig's settlement): 107 lost, 9 of them (8.4%) only on pulled-goalie
   shots, -$49.45; fills +$112.42 (+7.6%). Market prices are full-game, so this is already in the price; avoiding it needs a pregame
   sign of who trails late (untested). Scratch `tmp/roi/empty_net_shots.py`, player-games `tmp/roi/empty_net_player_games.pkl`.
+- Underdogs flipped more? 2026-12-07 (operator: "Yes, test it"). Own team's pregame win probability: 2025-26 mean no-vig across
+  books at T-15 (`normalized_moneyline_history.csv`, all 2,624 team-games), 2026-27 Novig MONEY last pregame trade, both sides
+  normalised (929 of 962). High shooters (prior 2.5+ SOG/game), flipped Under to Over by pulled-goalie shots: big dog <.40 3.9%
+  (643), dog .40-.47 3.4%, pick 3.5%, fav .53-.60 3.3%, big fav .60+ 2.3% (1,241). Dogs (<.47) vs favourites (>.53) pooled about
+  3.6% vs 2.9%, about 1.3 SE; 2025-26 3.5 vs 3.1, 2026-27 4.0 vs 1.9. Favourites' shooters take as many pulled-goalie shots (empty
+  net) as dogs' (extra attacker), 0.13-0.15 a game. Direction as expected, size under 1 point of Under win rate: no rule. Scratch
+  `tmp/roi/empty_net_dogs.py`.
 
 ### P2.114 Points: power-play scoring for top power-play players, on the weekly long fit (research only, pre-registered 2026-12-03)
 
