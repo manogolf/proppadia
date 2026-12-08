@@ -3666,7 +3666,9 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
      live one).
   2. ~~The first live run~~ DONE 2026-12-04: `--approve-day`, 4 games, 15 orders all accepted (201), $85.70 posted of $100;
      sent 11:32/12:32/13:32/14:33 PT. Schaefer SOG 2.5 No (40.5%, fair Over 58.5%) filled and lost.
-  3. A reader for the subaccount's fills and settlements (read key from setup). Found 2026-12-05: `GET /v3/portfolio/fills`
+  3. ~~A reader for the subaccount's fills and settlements~~ DONE 2026-12-07: `--reconcile` (graded.csv per slate, summary.csv
+     running totals). Backfill 12-04..12-07: 40+10 fills, 26-20-1, +$2.16 on $252.43 (+0.9%); 12-07 4-6, -$11.70, matching the
+     operator's app screenshots. Found 2026-12-05: `GET /v3/portfolio/fills`
      works with the read key (`items`: fillId, orderId, qty, cost, taker, ts in ms; newest first). First pull, 36 orders sent
      12-04..12-05, 8 filled (10 fills): Schaefer 1.4 min after posting, Reinhart 0.4 and 2.2 min, the rest 44-249 min.
      Novig's book is public (`GET /v3/public/catalog/markets/{id}/book`, no signature; WebSocket `book` channel), shows no owner,

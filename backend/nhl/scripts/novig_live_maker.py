@@ -18,6 +18,7 @@ written to disk, ``backend/.env``, logs or the ledger. Its ID comes from ``setup
     ./bin/python backend/nhl/scripts/novig_live_maker.py                # live, games 1-6h out now
     ./bin/python backend/nhl/scripts/novig_live_maker.py --approve-day  # live, approve the day in the morning
     ./bin/python backend/nhl/scripts/novig_live_maker.py --balance      # subaccount cash and positions (read key; no trading key)
+    ./bin/python backend/nhl/scripts/novig_live_maker.py --reconcile    # fills, results and running totals (read keys; sends nothing)
 
 Morning approval (``--approve-day``, operator 2026-12-04): run it in the morning, check the day's games, type ``yes`` and give
 the trading key once. The process then stays running (keeping the Mac awake with ``caffeinate``) and sends each game's order
@@ -26,7 +27,8 @@ from the book at that moment, with the same skip flags and the same daily cap. I
 running it again resumes without sending any market twice (the ledger).
 
 Ledger: ``artifacts/operational/nhl/novig/live_maker/season=<s>/slate_date=<d>/orders.csv`` (one row per order sent, with
-Novig's order ID or the refusal). Fills and results need a read key on the trading subaccount (not built yet).
+Novig's order ID or the refusal). ``--reconcile`` (operator 2026-12-07) adds ``graded.csv`` beside it (Novig's fills by order,
+cost, settlement, profit) and ``season=<s>/summary.csv`` (per slate and running totals, high shooters apart).
 """
 from __future__ import annotations
 
@@ -279,9 +281,8 @@ def check_key(host: str, key: tuple) -> None:
     print(f"Trading key accepted by Novig (subaccount key ...{key[0][-4:]}).")
 
 
-def balance(host: str = LIVE_HOST) -> dict:
-    """The maker subaccount's cash and open positions, read with its trading::read key from setup (moves nothing).
-    Novig documents one ``balance`` figure per subaccount, not split into free and held by resting orders."""
+def maker_read_key() -> tuple[str, tuple]:
+    """The maker subaccount's ID and its ``trading::read`` key from setup (backend/.env). Never the trading key."""
     from dotenv import dotenv_values
     from cryptography.hazmat.primitives.serialization import load_pem_private_key
     import base64
@@ -289,7 +290,119 @@ def balance(host: str = LIVE_HOST) -> dict:
     sub, key_id, pem = (v.get(k) for k in ("NOVIG_MAKER_SUBACCOUNT_ID", "NOVIG_MAKER_READ_KEY_ID", "NOVIG_MAKER_READ_PRIVATE_KEY_B64"))
     if not (sub and key_id and pem):
         raise SystemExit("No maker read key in backend/.env (setup_novig_maker_account.py writes it).")
-    key = (key_id, load_pem_private_key(base64.b64decode(pem), None))
+    return sub, (key_id, load_pem_private_key(base64.b64decode(pem), None))
+
+
+FILLS_LIMIT = 500
+RESULT_FIELDS = ["filled_contracts", "fill_count", "first_fill_utc", "cost_usd", "status", "settled_value", "return_usd",
+                 "profit_usd"]
+HIGH_SHOOTER_PRICE = 0.5   # Under priced below this = a high shooter (P2.115 watch, operator 2026-12-07)
+
+
+def fetch_fills(key: tuple) -> pd.DataFrame:
+    """The maker subaccount's fills (``GET /v3/portfolio/fills``, its read key; newest first). qty is contracts, cost dollars."""
+    items = novig_api.get("/v3/portfolio/fills", {"limit": FILLS_LIMIT}, key=key).get("items", [])
+    if len(items) >= FILLS_LIMIT:
+        print(f"Warning: {len(items)} fills returned, the page limit; older fills may be missing.")
+    f = pd.DataFrame(items, columns=["fillId", "orderId", "qty", "cost", "ts"] if not items else None)
+    f["qty"] = pd.to_numeric(f.qty)
+    f["cost"] = pd.to_numeric(f.cost)
+    return f
+
+
+def outcome_status(market_ids, lookup=None) -> dict:
+    """Settled status per outcome: WIN, LOSS or a void's settled value; None while unsettled. Saved market history first, then
+    a read-only ``/v3/history/markets/{id}`` lookup (general read key) for markets not in it; nothing is written there."""
+    status: dict = {}
+    hist = books.OUT / "market_history" / "markets.csv"
+    have = set()
+    if hist.is_file():
+        h = pd.read_csv(hist)
+        h = h[h.market_id.isin(set(market_ids))]
+        have = set(h.market_id)
+        for row in h.itertuples():
+            for o in json.loads(row.outcomes):
+                status[o["outcome_id"]] = o["status"]
+    lookup = lookup or (lambda market_id: novig_api.get(f"/v3/history/markets/{market_id}"))
+    for market_id in sorted(set(market_ids) - have):
+        m = lookup(market_id)
+        for o in m.get("outcomes") or []:
+            status[o.get("outcomeId")] = o.get("status") if m.get("status") == "SETTLED" else None
+    return status
+
+
+def grade(orders: pd.DataFrame, fills: pd.DataFrame, status: dict) -> pd.DataFrame:
+    """One row per accepted order: what filled (Novig's fills), what it cost, how it settled, and the profit (settled only)."""
+    o = orders[orders.order_id.astype(str).ne("")].copy()
+    for c in ("maker_price", "stake_usd", "contracts", "payout_usd"):
+        o[c] = pd.to_numeric(o[c])
+    g = fills.assign(fill_utc=pd.to_datetime(fills.ts, unit="ms", utc=True)).groupby("orderId").agg(
+        filled_contracts=("qty", "sum"), fill_count=("qty", "size"), first_fill_utc=("fill_utc", "min"), cost_usd=("cost", "sum"))
+    o = o.join(g, on="order_id")
+    o["filled_contracts"] = o.filled_contracts.fillna(0)
+    o["fill_count"] = o.fill_count.fillna(0).astype(int)
+    o["cost_usd"] = o.cost_usd.fillna(0.0).round(4)
+    o["first_fill_utc"] = o.first_fill_utc.map(lambda t: t.isoformat().replace("+00:00", "Z") if pd.notna(t) else "")
+    o["status"] = o.outcome_id.map(status)
+    o["settled_value"] = o.status.map(paper.settled_value)
+    o["return_usd"] = (o.filled_contracts / 100 * o.settled_value).round(4)
+    o["profit_usd"] = (o.return_usd - o.cost_usd).where(o.settled_value.notna()).round(4)
+    o.loc[o.filled_contracts.eq(0), ["return_usd", "profit_usd"]] = 0.0
+    return o[[c for c in LEDGER_FIELDS if c in o] + RESULT_FIELDS]
+
+
+def summarize(graded: pd.DataFrame) -> pd.DataFrame:
+    """Per slate and running: orders, fills, stake, profit and ROI on settled fills, high shooters (Under < .50) apart."""
+    rows = []
+    for slate, x in graded.groupby("slate_date"):
+        f = x[x.filled_contracts > 0]
+        done = f[f.profit_usd.notna()]
+        hs = done[done.maker_price < HIGH_SHOOTER_PRICE]
+        rows.append({"slate_date": slate, "orders": len(x), "filled": len(f), "fill_rate": round(len(f) / len(x), 3) if len(x) else 0,
+                     "unsettled_fills": len(f) - len(done), "staked_usd": round(done.cost_usd.sum(), 2),
+                     "profit_usd": round(done.profit_usd.sum(), 2), "won": int(done.status.eq("WIN").sum()),
+                     "lost": int(done.status.eq("LOSS").sum()), "void": int((~done.status.isin(["WIN", "LOSS"])).sum()),
+                     "high_shooter_fills": len(hs), "high_shooter_won": int(hs.status.eq("WIN").sum()),
+                     "high_shooter_profit_usd": round(hs.profit_usd.sum(), 2)})
+    s = pd.DataFrame(rows)
+    if len(s):
+        s["roi"] = (s.profit_usd / s.staked_usd.where(s.staked_usd > 0)).round(4)
+        s["running_staked_usd"] = s.staked_usd.cumsum().round(2)
+        s["running_profit_usd"] = s.profit_usd.cumsum().round(2)
+        s["running_roi"] = (s.running_profit_usd / s.running_staked_usd.where(s.running_staked_usd > 0)).round(4)
+    return s
+
+
+def reconcile(slates: list[str] | None = None, *, env: str = "live", fills: pd.DataFrame | None = None, lookup=None) -> pd.DataFrame:
+    """Grade each slate's live ledger against Novig's fills and settlements (read keys only; sends nothing). Writes
+    ``graded.csv`` beside each slate's ``orders.csv`` and ``summary.csv`` per season (rebuilt from every graded slate)."""
+    have = sorted(p.parent.name.split("=", 1)[1] for p in OUT.glob("season=*/slate_date=*/orders.csv"))
+    slates = [d for d in have if slates is None or d in slates]
+    if not slates:
+        return pd.DataFrame()
+    if fills is None:
+        fills = fetch_fills(maker_read_key()[1])
+    for slate in slates:
+        orders = sent_today(slate, env)
+        if not len(orders):
+            continue
+        accepted = orders[orders.order_id.astype(str).ne("")]
+        graded = grade(orders, fills, outcome_status(accepted.market_id.unique(), lookup))
+        graded.to_csv(ledger_path(slate).with_name("graded.csv"), index=False)
+    out = []
+    for season_dir in sorted(OUT.glob("season=*")):
+        parts = [pd.read_csv(p, keep_default_na=False, na_values=[""]) for p in sorted(season_dir.glob("slate_date=*/graded.csv"))]
+        if parts:
+            s = summarize(pd.concat(parts, ignore_index=True))
+            s.to_csv(season_dir / "summary.csv", index=False)
+            out.append(s)
+    return pd.concat(out, ignore_index=True) if out else pd.DataFrame()
+
+
+def balance(host: str = LIVE_HOST) -> dict:
+    """The maker subaccount's cash and open positions, read with its trading::read key from setup (moves nothing).
+    Novig documents one ``balance`` figure per subaccount, not split into free and held by resting orders."""
+    sub, key = maker_read_key()
     out = {}
     for name, path in (("balance", f"/v3/account/subaccounts/{sub}/balance"), ("positions", "/v3/account/positions")):
         r = requests.get(host + path, headers=novig_api.signed_headers(key[0], key[1], "GET", path), timeout=30)
@@ -300,13 +413,26 @@ def balance(host: str = LIVE_HOST) -> dict:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--slate-date", default=datetime.now(books.ET).strftime("%Y-%m-%d"))
+    ap.add_argument("--slate-date", default=None, help="ET slate date (default today)")
     ap.add_argument("--dry-run", action="store_true", help="list the orders only; no key, nothing sent")
     ap.add_argument("--paper", action="store_true", help="Novig's paper exchange instead of live")
     ap.add_argument("--approve-day", action="store_true", help="approve the day now; each game's orders go out ~4.5h before it")
     ap.add_argument("--check-key", action="store_true", help="only confirm the trading key with Novig; sends nothing")
     ap.add_argument("--balance", action="store_true", help="subaccount cash and open positions (read key; sends nothing)")
+    ap.add_argument("--reconcile", action="store_true", help="grade sent orders on Novig's fills and settlements, running totals "
+                    "(read keys; sends nothing); every slate, or --slate-date if given")
     a = ap.parse_args()
+    if a.reconcile:
+        s = reconcile([a.slate_date] if a.slate_date else None, env="paper" if a.paper else "live")
+        if not len(s):
+            print("No ledger to reconcile.")
+            return 0
+        cols = ["slate_date", "orders", "filled", "unsettled_fills", "won", "lost", "void", "staked_usd", "profit_usd", "roi",
+                "high_shooter_fills", "high_shooter_won", "high_shooter_profit_usd", "running_profit_usd", "running_roi"]
+        print(s[cols].to_string(index=False))
+        print(f"Ledger {OUT}/season=*/summary.csv and graded.csv per slate.")
+        return 0
+    a.slate_date = a.slate_date or datetime.now(books.ET).strftime("%Y-%m-%d")
     if a.balance:
         b = balance()
         print(f"Maker subaccount: ${b['balance_usd']:.2f} cash, {b['open_positions']} open positions (Novig, live).")

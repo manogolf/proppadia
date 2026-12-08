@@ -179,3 +179,48 @@ def test_an_older_ledger_gains_the_model_columns_before_appending(monkeypatch, t
     ledger = pd.read_csv(path, keep_default_na=False)
     assert list(ledger.columns) == live.LEDGER_FIELDS and list(ledger.order_id) == ["old", "new"]
     assert ledger.model_edge.tolist() == ["", "0.04"]
+
+
+def _sent_ledger(path, rows):
+    import csv
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=live.LEDGER_FIELDS)
+        w.writeheader()
+        for r in rows:
+            w.writerow({k: r.get(k, "") for k in live.LEDGER_FIELDS})
+
+
+def test_reconcile_grades_fills_and_keeps_running_totals(monkeypatch, tmp_path):
+    monkeypatch.setattr(live, "OUT", tmp_path / "live_maker")
+    monkeypatch.setattr(live.books, "OUT", tmp_path)          # no saved market history: every market looked up
+    base = dict(environment="live", market_type="SHOTS_ON_GOAL", strike="2.5", side="Under", contracts="1000", payout_usd="10")
+    _sent_ledger(live.ledger_path("2026-12-04"), [
+        dict(base, slate_date="2026-12-04", market_id="m1", outcome_id="o1", order_id="A", maker_price="0.40", stake_usd="4.00"),
+        dict(base, slate_date="2026-12-04", market_id="m2", outcome_id="o2", order_id="B", maker_price="0.60", stake_usd="6.00"),
+        dict(base, slate_date="2026-12-04", market_id="m3", outcome_id="o3", order_id="", maker_price="0.55", stake_usd="5.50",
+             error="REFUSED")])
+    _sent_ledger(live.ledger_path("2026-12-05"), [
+        dict(base, slate_date="2026-12-05", market_id="m4", outcome_id="o4", order_id="C", maker_price="0.50", stake_usd="5.00"),
+        dict(base, slate_date="2026-12-05", market_id="m5", outcome_id="o5", order_id="D", maker_price="0.45", stake_usd="4.50"),
+        dict(base, slate_date="2026-12-05", market_id="m6", outcome_id="o6", order_id="E", maker_price="0.70", stake_usd="7.00")])
+    fills = pd.DataFrame([dict(orderId="A", qty=600, cost=2.40, ts=1), dict(orderId="A", qty=400, cost=1.60, ts=2),
+                          dict(orderId="B", qty=1000, cost=6.00, ts=3), dict(orderId="C", qty=1000, cost=5.00, ts=4),
+                          dict(orderId="D", qty=1000, cost=4.50, ts=5)])
+    settled = {"m1": "LOSS", "m2": "WIN", "m4": "0.439", "m5": None, "m6": "WIN"}
+    lookup = lambda mid: {"status": "SETTLED" if settled[mid] else "OPEN", "outcomes": [{"outcomeId": "o" + mid[1:], "status": settled[mid]}]}
+    s = live.reconcile(fills=fills, lookup=lookup)
+    g = pd.read_csv(live.ledger_path("2026-12-04").with_name("graded.csv"))
+    assert list(g.order_id) == ["A", "B"]                                  # refused orders are not graded
+    assert g.filled_contracts.tolist() == [1000, 1000] and g.fill_count.tolist() == [2, 1]
+    assert g.profit_usd.tolist() == [-4.0, 4.0]
+    g5 = pd.read_csv(live.ledger_path("2026-12-05").with_name("graded.csv"))
+    assert g5.set_index("order_id").profit_usd.round(2).to_dict()["C"] == -0.61   # void at Novig's settled value
+    assert pd.isna(g5.set_index("order_id").profit_usd["D"])                      # unsettled
+    assert g5.set_index("order_id").profit_usd["E"] == 0                          # not filled
+    s = s.set_index("slate_date")
+    assert s.loc["2026-12-04", "staked_usd"] == 10.0 and s.loc["2026-12-04", "profit_usd"] == 0.0
+    assert s.loc["2026-12-04", "high_shooter_fills"] == 1 and s.loc["2026-12-04", "high_shooter_profit_usd"] == -4.0
+    assert s.loc["2026-12-05", "unsettled_fills"] == 1 and s.loc["2026-12-05", "void"] == 1
+    assert s.loc["2026-12-05", "running_profit_usd"] == -0.61 and s.loc["2026-12-05", "running_staked_usd"] == 15.0
+    assert (live.OUT / "season=2026" / "summary.csv").is_file()

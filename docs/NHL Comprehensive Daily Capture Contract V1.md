@@ -572,7 +572,13 @@ the games). Within a game, markets go in Novig market-ID order until its $25 is 
 - Retries happen only on 429/503. A connection error after sending stops the run, so a retry can't place a second order.
 - Ledger: `artifacts/operational/nhl/novig/live_maker/season=<s>/slate_date=<d>/orders.csv`, one row per order sent, with
   Novig's order ID or its refusal code. It holds no key.
-- Fills and results: the setup's `trading::read` key can read them; the reader is not built yet.
+- Fills and results, `--reconcile` (operator 2026-12-07, "Yes, build it"; read keys only, sends nothing): pulls the subaccount's
+  fills (`GET /v3/portfolio/fills`, the maker read key from setup; one page of 500, warns if full) and each accepted order's
+  settlement (saved `market_history/markets.csv` first, else a read-only `/v3/history/markets/{id}` lookup, not saved). Writes
+  `graded.csv` beside each slate's `orders.csv` (accepted orders only: filled contracts, fill count, first fill, cost, status,
+  settled value, return, profit; voids at Novig's settled value; profit blank until settled, 0 when unfilled) and
+  `season=<s>/summary.csv`, rebuilt from every graded slate: orders, fills, fill rate, settled stake and profit, ROI, won/lost/void,
+  high shooters (Under priced below .50) apart, running stake, profit and ROI. `--slate-date` regrades one slate.
 
 06:00 PT odds-only trial (operator-approved 2026-10-22; slates 2026-10-23 to
 2026-10-29). `backend/nhl/scripts/run_nhl_early_prop_odds_trial.py`
