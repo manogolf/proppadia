@@ -3807,6 +3807,13 @@ question differs: whether the model can say which of our resting orders are the 
   3.6% vs 2.9%, about 1.3 SE; 2025-26 3.5 vs 3.1, 2026-27 4.0 vs 1.9. Favourites' shooters take as many pulled-goalie shots (empty
   net) as dogs' (extra attacker), 0.13-0.15 a game. Direction as expected, size under 1 point of Under win rate: no rule. Scratch
   `tmp/roi/empty_net_dogs.py`.
+- Game total x high shooter, 2026-12-08 (operator: "probably a threat to under 2.5 when a high shooter and high scoring game are
+  aligning"). Plan orders (paper 11-22..12-07, 442; live 12-04..12-07, 103; all matched) by morning median total line (6.0 or less /
+  6.5+, as P2.118). Paper, all orders win vs price: high shooters (Under < .50) 6.0 or less 61.0% vs .438 (41), 6.5+ 46.3% vs .432
+  (67); others 59.2% vs .595 (142), 63.5% vs .593 (192). Fills ROI: high 6.0 or less +60.4% (21), 6.5+ +24.0% (24); others +0.9% (53),
+  +7.2% (75); all 6.0 or less +14.9%, 6.5+ +10.6%. High shooters' margin over price falls from +17 to +3 points in 6.5+ games (about
+  1.4 SE) but stays positive; others do better in 6.5+. Live too small (high shooters 2-5 in each band). Direction as the operator
+  expected, not separated: no rule; recheck at the 12-13 review. Scratch `tmp/roi/sog25_total_shooter.py`.
 
 ### P2.114 Points: power-play scoring for top power-play players, on the weekly long fit (research only, pre-registered 2026-12-03)
 
