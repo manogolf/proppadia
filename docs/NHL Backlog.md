@@ -3791,6 +3791,15 @@ question differs: whether the model can say which of our resting orders are the 
   46%). So the live high-shooter slump matches paper on the same days; the earlier "live is the reverse of paper" compared
   different periods. Live by band incl. 12-07 evening: < .40 1-2, .40-.45 2-4, .45-.50 0-3 (Kucherov void). Scratch
   `tmp/roi/sog25_elite.py`.
+- Pulled-goalie shots, 2026-12-07 (operator: "Measure the empty net shots."). Stored official play-by-play (`research_nhl_points_onice_xg`
+  PBP_2025 + fills, PBP_2026; 1,793 regular-season games, 2025-26 and 2026-27 to 12-06); `situationCode` gives each goalie's state at
+  each shot on goal. 55.4 SOG a game; 1.32 by a team with its own goalie pulled (extra attacker) and 0.38 at an empty net, 3.1% of
+  all SOG; 67.9% of games have at least one. Skater games (prior season-to-date SOG/game, 10+ games, 48,854): Over 2.5 22.5%, 21.3%
+  without pulled-goalie shots, so 1.2% of player-games flip Under to Over on them (5.3% of Overs); by tier <1.5 0.4%, 1.5-2.0 1.2%,
+  2.0-2.5 2.3%, 2.5-3.0 3.0%, 3.0+ 3.6%. 77% of flips are extra-attacker shots by the trailing team, not empty-net shots. Paper SOG
+  2.5 Under fills 11-22..12-06 (282 matched, 279 agree with Novig's settlement): 107 lost, 9 of them (8.4%) only on pulled-goalie
+  shots, -$49.45; fills +$112.42 (+7.6%). Market prices are full-game, so this is already in the price; avoiding it needs a pregame
+  sign of who trails late (untested). Scratch `tmp/roi/empty_net_shots.py`, player-games `tmp/roi/empty_net_player_games.pkl`.
 
 ### P2.114 Points: power-play scoring for top power-play players, on the weekly long fit (research only, pre-registered 2026-12-03)
 
