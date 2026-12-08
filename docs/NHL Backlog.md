@@ -3762,6 +3762,13 @@ question differs: whether the model can say which of our resting orders are the 
   5-9 4 slates, $208.78, +4.3% (20.8); 10+ 5 slates, $554.02, +20.7% (6.2), all five 10+ slates profitable. No big-slate penalty for
   this plan, as the 11-26 replay found for the maker (the station's big-slate loss was taker forecasting). $25 a game kept.
   Scratch `tmp/roi/sog25_slate_size.py`.
+- Same orders by team shot rates, 2026-12-07 (operator: "run it", after COL@NYI went 64 shots and all three Under fills lost).
+  Each fill joined to that slate's first SOG feature file (`sog_feature_inputs`, last-10 team shots for and opponent shots allowed per
+  game) by player name via `names_identity.csv`; 402 of 426 orders matched, 155 fills, all +13.1%, won 63.2% at a 55.3% average price.
+  Thirds of fills, ROI / win minus price (SE): team shots for low +11.2% / +8.9 (6.8), mid +6.2 / +2.9, high +22.4 / +12.1 (6.9);
+  opponent allowed low +3.4 / +4.6, mid +21.8 / +11.4, high +16.3 / +8.7; both added (pace) low +6.8 / +7.7, mid +3.8 / +0.6, high
+  (>57.4) +28.7 / +15.4 (6.8). Fill rate the same by pace (38-40%). No sign takers pick off Unders on high-shot teams; the price
+  already allows for them. No skip rule. Scratch `tmp/roi/sog25_team_shots.py`.
 
 ### P2.114 Points: power-play scoring for top power-play players, on the weekly long fit (research only, pre-registered 2026-12-03)
 
