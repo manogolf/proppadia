@@ -3782,6 +3782,13 @@ question differs: whether the model can say which of our resting orders are the 
   a rule (skipping Unders under .50 would have cut paper's best group). Same markets 12-04..12-06: live 37 fills +$13.85 (+6.9%),
   paper 30 +$0.00; live-only 7 (live price sent at another time, or equal-price queue) won 71%, +$12.90. Scratch
   `tmp/roi/live_maker_grade.py`. Recheck weekly: high-shooter live fills vs unfilled, beside paper.
+- Elite vs high shooters, 2026-12-07 (operator: "is there a separation in high shooters that become elite?"). Paper, every SOG 2.5
+  Under 1-pt order 11-22..12-06, filled won minus price (SE): Under < .40 10 fills +31 pts; .40-.45 19 fills +14.8 (11.4); .45-.50
+  31 fills +17.0 (9.0); .50+ 222 fills +0.5 (3.3). No elite separation; the gain sits in every band under .50. By period, paper
+  11-22..12-03 high shooters (< .50) 49 fills about +22 pts, but 12-04..12-06 (the live days) 11 fills about +2 (.40-.50 won 44% at
+  46%). So the live high-shooter slump matches paper on the same days; the earlier "live is the reverse of paper" compared
+  different periods. Live by band incl. 12-07 evening: < .40 1-2, .40-.45 2-4, .45-.50 0-3 (Kucherov void). Scratch
+  `tmp/roi/sog25_elite.py`.
 
 ### P2.114 Points: power-play scoring for top power-play players, on the weekly long fit (research only, pre-registered 2026-12-03)
 
