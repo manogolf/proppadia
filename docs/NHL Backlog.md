@@ -3769,6 +3769,19 @@ question differs: whether the model can say which of our resting orders are the 
   opponent allowed low +3.4 / +4.6, mid +21.8 / +11.4, high +16.3 / +8.7; both added (pace) low +6.8 / +7.7, mid +3.8 / +0.6, high
   (>57.4) +28.7 / +15.4 (6.8). Fill rate the same by pace (38-40%). No sign takers pick off Unders on high-shot teams; the price
   already allows for them. No skip rule. Scratch `tmp/roi/sog25_team_shots.py`.
+- Filled vs unfilled, 2026-12-07 (operator: "we are waiting for the highest shooters to fill ... when they play better teams they
+  don't take"). Paper, every order graded: high shooters (Under price < .50) filled 39, won 64.1% at 44.6% (+19.6 pts); unfilled 60,
+  45.0% at 42.7% (+2.3). Fill rate 38-41% whatever the opponent's shots allowed; vs stingy opponents filled +30.3 pts, unfilled
+  -6.8. No adverse selection on paper.
+- Live graded, 2026-12-07 (operator: "Yes, grade live"). Fills from `GET /v3/portfolio/fills` with the maker subaccount's read key
+  (`NOVIG_MAKER_READ_KEY_ID`; the general read key returns no items), settlement from `market_history/markets.csv` or a read-only
+  `/v3/history/markets/{id}` lookup (not saved). 12-04..12-07 settled: 91 orders, 40 filled (44%), $215.69 staked, -$1.10 (-0.5%);
+  12-04 +$6.27, 12-05 +$4.89, 12-06 +$2.70, 12-07 1 pm game -$14.95 (3 of 3 lost); 12 evening orders not yet settled; Kucherov void.
+  High shooters (Under < .50): 11 fills won 27.3% at 43.5%, -$17.54 (-38.8%), while their 14 unfilled won 64.3%; others 29 fills won
+  65.5% at 59.3%, +$16.44 (+9.6%). Live is the reverse of paper on high shooters, about 1.1 SE below price on 11 fills: a watch, not
+  a rule (skipping Unders under .50 would have cut paper's best group). Same markets 12-04..12-06: live 37 fills +$13.85 (+6.9%),
+  paper 30 +$0.00; live-only 7 (live price sent at another time, or equal-price queue) won 71%, +$12.90. Scratch
+  `tmp/roi/live_maker_grade.py`. Recheck weekly: high-shooter live fills vs unfilled, beside paper.
 
 ### P2.114 Points: power-play scoring for top power-play players, on the weekly long fit (research only, pre-registered 2026-12-03)
 
