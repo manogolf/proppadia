@@ -6608,7 +6608,12 @@ changed on the site or in station searches.
     1.13 / 1.33. Defenses are more spread: goals allowed per game sd 0.46 to Dec 7 (prior 0.35-0.43), points allowed per
     game VAN 11.9, SJS 10.4 vs CAR 5.9, MIN 6.4. Without VAN 0.92; without VAN, SJS 0.80; without those and CAR, MIN 0.59
     +- 0.16. Reading: different, partly because the extremes are wider, still above prior seasons without them.
-  - Open: shadow MATCHUP_SEASON live; this season's defense weight vs last season's (K); offense-side layer (team and
+  - Shadow added 2026-12-08 (operator "Yes, add the shadow"): derived arm `MATCHUP_SEASON` (`backend/nhl/points_matchup_shadow.py`,
+    runner and grader hooked; contract section "Points candidate shadows"). Regular-season games only (preseason excluded);
+    retro 11-16..12-08 from data before each slate: beta this season 0.88-0.98 (SE 0.11-0.14), used 0.74-0.86. Grader
+    11-16..12-07: log loss vs 2f0824cf 0.5 -5.29 (MRL -4.43), 1.5 -3.00 (-2.46), 2.5 -1.82 (-1.45); two-sided 0.5 lines
+    0.6462 vs market 0.6466 and MRL 0.6475; 1.5 0.3878 vs 0.3933; 2.5 0.2485 vs 0.2538. Live from 12-09.
+  - Open: this season's defense weight vs last season's (K); offense-side layer (team and
     player finishing against league, the ANA side); projected starting goalie; rookie rating at observed rate.
 
 - Status: **STAGE 1 RUNNING 2026-11-16** (was HOLD: start Points shadows together so

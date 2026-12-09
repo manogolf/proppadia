@@ -29,11 +29,17 @@ from scipy.stats import poisson
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 from backend.nhl import points_candidate_shadows as shadow  # noqa: E402
+from backend.nhl import points_matchup_shadow as matchup  # noqa: E402
 
 KEYS = ["game_id", "player_id"]
 LINES = (0.5, 1.5, 2.5)
 OUT = ROOT / "artifacts/analysis/nhl/points_candidate_shadow_grades"
 POSTGAME = ROOT / "artifacts/operational/nhl/postgame_reconciliation"
+
+
+def arm_names() -> list[str]:
+    """Frozen arms plus the derived MATCHUP_SEASON (2026-12-08)."""
+    return [a.name.split("=", 1)[1] for a in shadow.arms()] + [matchup.ARM]
 
 
 def log_loss(p: np.ndarray, y: np.ndarray) -> np.ndarray:
@@ -44,8 +50,7 @@ def log_loss(p: np.ndarray, y: np.ndarray) -> np.ndarray:
 def slate_rows(day: str) -> pd.DataFrame:
     stamp = lambda c: pd.Timestamp(re.search(r"captured_at=(\d{8}T\d{6})", str(c)).group(1), tz="UTC")  # noqa: E731
     caps = [c for c in shadow.captures_for(day) if (c / "predictions.csv").is_file()
-            and any(shadow.output_dir(c, a.name.split("=", 1)[1]).joinpath("predictions.csv").is_file()
-                    for a in shadow.arms())]
+            and any(shadow.output_dir(c, name).joinpath("predictions.csv").is_file() for name in arm_names())]
     if not caps:
         return pd.DataFrame()
     first = pd.to_datetime(pd.read_csv(caps[0] / "features.csv").game_start_utc, utc=True).min()
@@ -54,8 +59,7 @@ def slate_rows(day: str) -> pd.DataFrame:
         return pd.DataFrame()
     cap = max(before, key=stamp)
     frame = pd.read_csv(cap / "predictions.csv")[KEYS + ["expected_points"]].rename(columns={"expected_points": "PRODUCTION"})
-    for a in shadow.arms():
-        name = a.name.split("=", 1)[1]
+    for name in arm_names():
         f = shadow.output_dir(cap, name) / "predictions.csv"
         if f.is_file():
             frame = frame.merge(pd.read_csv(f)[KEYS + ["expected_points"]].rename(columns={"expected_points": name}),
@@ -97,7 +101,7 @@ def main() -> int:
     if frame.empty:
         print("NHL_POINTS_CANDIDATE_GRADES=" + json.dumps({"status": "NO_GRADED_ROWS", "days": days}))
         return 0
-    names = ["PRODUCTION"] + [a.name.split("=", 1)[1] for a in shadow.arms() if a.name.split("=", 1)[1] in frame]
+    names = ["PRODUCTION"] + [n for n in arm_names() if n in frame]
     frame = frame.dropna(subset=["PRODUCTION"])
     rows = []
     # each arm on the player-games it scored (a later arm starts later), production on the same rows

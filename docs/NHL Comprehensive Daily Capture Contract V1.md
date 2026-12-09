@@ -263,6 +263,15 @@ Fifth arm `PROD_MRL_LONG` (2026-12-03, P2.105/P2.106/P2.108; operator "regardles
 on every regular season 2016-17..2025-26 (440,837 rows; 2016-17..2023-24 from the P2.105 backfill with 2015-16 as warm-up,
 2024-25 on from the research build; MRL coverage 97.6%+). Same live MRL inputs, shared points history and parity as
 `TOTALS_PPU_3S_MRL`. First slate 2026-12-03 (both pregame captures scored before puck drop).
+Derived arm `MATCHUP_SEASON` (2026-12-08; operator "Yes, add the shadow"; `backend/nhl/points_matchup_shadow.py`, research
+`scripts/research_nhl_points_matchup.py`): no fitted artifact. After the frozen arms, each capture's production predictions
+(`TOTALS_PPU_3S_MRL`) are multiplied by F ** (beta - 0.37): F = the opponent's goals allowed per game this regular season before
+the slate, blended with 40 games of its 2025-26 rate, over the mean of all teams; beta = this season's player-game bend (Poisson,
+regular-season games before the slate, baseline season-to-date points per game blended with 20 games of last season) shrunk to
+0.21 with spread 0.27; 0.37 = production's own bend. Sources: postgame reconciliations (`canonical_skater_outcomes.csv`) and the
+restored 2023-25 outcomes; read only. Output `arm=MATCHUP_SEASON/` (predictions + summary with beta used, beta this season and
+its SE, rows, factor range). 2026-11-16..12-08 scored retrospectively 2026-12-08 from data before each slate; live from 12-09.
+The grader includes it (`arm_names()`).
 
 SOG candidate shadows (2026-11-20, P2.60; operator "SOG PP-unit shadow"). Arms frozen under
 `artifacts/analysis/nhl/sog_candidate_shadows_2026-11-20/arm=<name>/` (contract + HGB Poisson artifact;
