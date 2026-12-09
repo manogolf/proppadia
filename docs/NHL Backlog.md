@@ -3779,6 +3779,16 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
        +2.1%, 1,515 / 1,497), 2.5 -3.6% (V2 -6.7%). 12-08 alone: two-sided 1.5 -4.3, 2.5 -5.5 vs V2. Why earlier tests said
        matchup did not matter: they asked whether it beat the market or earned ROI (P2.84 player-vs-team history; the opponent's
        last-10 shots allowed already in V2); none measured whether V2 bends as much as games do. It does not (half).
+     - Live fills by matchup (operator 2026-12-09: "lines are fairly stable once published ... knowledge in most cases, and we
+       are circling that with competitive stat comparisons at player and team level. run on makers fills."; scratch
+       `tmp/roi/maker_fills_matchup.py`). 140 live orders 12-04..12-08, each on the last MATCHUP_SOG run before it was sent.
+       Team level does not separate the fills: mean opponent factor filled losers 1.020, filled winners 1.008, unfilled 1.016;
+       stingy / average / loose opponents filled won minus price -2.1 / -19.9 / -2.8 pts. Player level does: Unders on players V2
+       expects 2.3+ SOG, 42 fills won 33.3% at .501, -$76.26 (stingy D 3 of 10); everyone else 21 fills won 71.4% at .619,
+       +$19.95 (cutoff 2.0 / 2.2 / 2.5: -$73.06 / -$76.51 / -$50.56). V2 and MATCHUP_SOG agree on 130 of 140 orders; flagged
+       fills -16.8 pts under both. The current skips already remove 61 of the 82 high-shooter orders (32 fills, -$76.81); the
+       21 kept (10 fills) came out +$0.54. Unfilled orders beat price in every group (+8 to +16). Cutoff chosen after seeing
+       these fills. Candidate: skip SOG 2.5 Unders on players V2 expects 2.3+ SOG, any opponent. Not applied; operator decides.
 
 ### P2.115 Novig making: the model chooses which orders to post (research only, pre-registered 2026-12-03)
 
