@@ -3771,6 +3771,14 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
        Unders either model prices below the market still won +0.6 (V2) / +1.0 (arm) over price. Reading: V2 under-reacts to
        the opponent by half (a model fix, candidate shadow), but the market does not, so a matchup screen does not separate the
        losing Unders; the live losses are in which orders takers pick (P2.116 fill study), not in a public mispricing.
+     - Shadow MATCHUP_SOG added 2026-12-09 (operator: "frustrating as it is because I've repeated matchup and each time have
+       been shown that it does not matter. add the shadow."): `backend/nhl/sog_matchup_shadow.py`, opponent only (PRIOR_B 0.82,
+       SD 0.05, MODEL_B 0.43), on every run from 11-16 (68 runs scored after the fact on 12-09; this season's bend 0.76). Grades
+       11-16..12-08 (21 slates, scored after the fact): log loss vs V2 x1000, all player-games 1.5 -0.48, 2.5 -0.16; two-sided
+       lines 1.5 0.6665 vs V2 0.6673 (market 0.6642), 2.5 0.6304 vs 0.6311 (market 0.6264); four books EV 0+ ROI 1.5 +2.0% (V2
+       +2.1%, 1,515 / 1,497), 2.5 -3.6% (V2 -6.7%). 12-08 alone: two-sided 1.5 -4.3, 2.5 -5.5 vs V2. Why earlier tests said
+       matchup did not matter: they asked whether it beat the market or earned ROI (P2.84 player-vs-team history; the opponent's
+       last-10 shots allowed already in V2); none measured whether V2 bends as much as games do. It does not (half).
 
 ### P2.115 Novig making: the model chooses which orders to post (research only, pre-registered 2026-12-03)
 

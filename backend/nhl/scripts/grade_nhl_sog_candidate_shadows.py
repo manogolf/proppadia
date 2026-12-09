@@ -34,6 +34,7 @@ from scipy.stats import poisson
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 from backend.nhl import sog_candidate_shadows as shadow  # noqa: E402
+from backend.nhl import sog_matchup_shadow as matchup  # noqa: E402
 
 KEYS = ["game_id", "player_id"]
 OUT = ROOT / "artifacts/analysis/nhl/sog_candidate_shadow_grades"
@@ -45,9 +46,15 @@ def log_loss(p: np.ndarray, y: np.ndarray) -> np.ndarray:
     return -(y * np.log(p) + (1 - y) * np.log(1 - p))
 
 
+def arm_names(day: str, retrospective: bool = False) -> list[str]:
+    """Frozen arms that run on ``day`` plus the derived MATCHUP_SOG (live record only, from its first slate)."""
+    names = [n for n in (a.name.split("=", 1)[1] for a in shadow.arms()) if shadow.runs_on(n, day, retrospective)]
+    return names + ([matchup.ARM] if not retrospective and day >= matchup.FIRST_SLATE else [])
+
+
 def slate_rows(day: str, retrospective: bool = False) -> pd.DataFrame:
     stamp = lambda c: pd.Timestamp(re.search(r"captured_at=(\d{8}T\d{6})", str(c)).group(1), tz="UTC")  # noqa: E731
-    names = [n for n in (a.name.split("=", 1)[1] for a in shadow.arms()) if shadow.runs_on(n, day, retrospective)]
+    names = arm_names(day, retrospective)
     root = shadow.RETRO_OUTPUT_ROOT if retrospective else shadow.OUTPUT_ROOT
     caps = [c for c in shadow.runs_for(day)
             if all((shadow.output_dir(day, shadow.run_id_of(c), n, root) / "predictions.csv").is_file() for n in names)]
@@ -177,7 +184,7 @@ def main() -> int:
         print("NHL_SOG_CANDIDATE_GRADES=" + json.dumps({"status": "NO_GRADED_ROWS", "days": days}))
         return 0
     # each arm is graded on the slates it ran (ARM_FIRST_SLATE), against V2 on the same player-games
-    names = ["V2"] + [a.name.split("=", 1)[1] for a in shadow.arms() if a.name.split("=", 1)[1] in frame.columns]
+    names = ["V2"] + [n for n in [a.name.split("=", 1)[1] for a in shadow.arms()] + [matchup.ARM] if n in frame.columns]
     frame = frame.dropna(subset=["V2"])
     rows = []
     for line in shadow.LINES:

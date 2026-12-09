@@ -11,6 +11,9 @@ run's own files and that day's morning odds observation).
 features (from 2026-10-25) into ``sog_candidate_shadows_retrospective/``, V2 rescored on each run's features
 as the production column; the live record is untouched. The arms were chosen after seeing these slates.
 
+Each run also gets the derived arm MATCHUP_SOG (``sog_matchup_shadow``; V2 x the opponent's shots-allowed factor to this
+season's bend; operator 2026-12-09), from 2026-11-16; not in the retrospective record.
+
     ./bin/python backend/nhl/scripts/run_nhl_sog_candidate_shadows.py --slate-date 2026-11-21
     ./bin/python backend/nhl/scripts/run_nhl_sog_candidate_shadows.py --start 2026-11-16 --end 2026-11-19
 """
@@ -28,6 +31,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 from backend.nhl import sog_candidate_shadows as shadow  # noqa: E402
+from backend.nhl import sog_matchup_shadow as matchup  # noqa: E402
 
 FIRST_SLATE = "2026-11-16"
 RETRO_FIRST_SLATE = "2026-10-25"   # first daily run with V2 feature columns
@@ -50,6 +54,8 @@ def main() -> int:
         for cap in shadow.runs_for(day):
             try:
                 results.append({"slate_date": day, **shadow.score_run(cap, day, retrospective=args.retrospective)})
+                if not args.retrospective and day >= matchup.FIRST_SLATE:   # derived arm from V2 (2026-12-09)
+                    results.append({"slate_date": day, **matchup.score_run(cap, day)})
             except Exception as error:  # one bad run never stops the others
                 results.append({"slate_date": day, "status": "ERROR", "run_id": shadow.run_id_of(cap),
                                 "error": f"{type(error).__name__}:{error}"})

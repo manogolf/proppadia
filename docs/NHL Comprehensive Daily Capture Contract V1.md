@@ -320,6 +320,15 @@ against per 60). Each run rebuilds the inputs from the database (research login,
 run's meta and never holds up other arms. Live parity (2026-11-30, 180 player-games): stability, ice-time rank and attempt share
 equal; linemate rate and presence 93% equal; opponent defence differs (mean 0.9 attempts per 60, about a third of one SD) because
 live uses tonight's candidate list and training who dressed. First slate 2026-12-02.
+Derived arm `MATCHUP_SOG` (2026-12-09; operator "add the shadow"; `backend/nhl/sog_matchup_shadow.py`, research
+`research_nhl_sog_matchup_bend.py`, NHL Backlog P2.116 "SOG matchup bend"): V2's expected SOG from the run's `sog_hgb_features.csv`
+times F^(b - 0.43), F = the opponent's shots allowed per game this season (postgame reconciliations, `official_sog`, strictly before
+the slate) blended with 40 games of its 2025-26 rate, over that day's mean; b = this season's Poisson bend of SOG on F (baseline =
+season-to-date SOG per game + 20 games of last season), shrunk to 0.82 (SD 0.05); 0.43 is V2's own bend. Opponent only. No fitted
+artifact; scored by the same runner after the frozen arms on every run from slate 2026-11-16 (11-16..12-08 scored on 2026-12-09
+from those runs' stored files), graded by `grade_nhl_sog_candidate_shadows.py` beside them; not in the retrospective record.
+Output `arm=MATCHUP_SOG/` (frozen arms' columns + `opp_id`, `opp_factor`; summary with the bend used). Shadow only.
+
 Sixth arm `SOG_MR_LINEUP_OUT` (2026-12-02, P2.89; operator "Yes, shadow it"; identity `785e0e0f…`): `SOG_MR_LINEUP`'s inputs + top
 teammate out (`backend/nhl/sog_teammate_out.py`: players in the team's previous game this season who are missing tonight, rated by
 SOG per game over their last 10 games; `out_top3`, `out_sog`, `out_share`). Training uses who actually sat; live counts a
