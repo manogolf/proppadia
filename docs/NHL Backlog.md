@@ -6567,6 +6567,23 @@ changed on the site or in station searches.
     team scoring over 20 slates; the market's total does (0.23). Likely what the market has that season rates lack: the
     confirmed starting goalie (team-level save rate mixes starters and backups; no pregame starter source yet, P2.41) and
     same-day lineup news. Next candidate: starting-goalie save rate as the opponent factor once a pregame starter source exists.
+- **2026-12-08: team scoring by opponent defense, every team, 2023-24..2026-27 (operator: "anaheim can't be the only team";
+  "this is about how the model evaluates hockey", not ROI; measures wanted: fluidity and depth).** NHL API schedules, cached
+  `tmp/roi/team_games_2023_2026.csv`; scripts `tmp/roi/team_matchup_swing.py`, `tmp/roi/team_matchup_pregame.py`.
+  - Anaheim vs opponent goals-allowed thirds (season-end): 2.28 / 3.13 / 3.45 goals per game over four seasons; every season
+    the same order. Against OTT since 2023-24: 5-1, 2-1, 4-3, 1-5, 2-3, 0-2, 6-3, 1-6.
+  - League, season-end thirds (hindsight): stingy 2.7, leaky 3.4-3.7; swing 0.53-0.94 goals a season. Every team bends.
+  - Defense known before the game (to-date goals allowed per game blended with last season, K games): swing 0.32 (K 0),
+    0.36 (K 20), 0.39 (K 40), about 12%; October-November 0.12 with this season only vs 0.36 with 40 games of last season.
+    Longer history is what makes the opponent measure usable early.
+  - Team-specific extra swing (Anaheim 1.16 vs league 0.75) does not repeat season to season (correlations -0.20..0.15);
+    spread across teams (sd 0.42) is what game-to-game scoring alone gives (0.46). The general opponent effect repeats; a
+    team's own sensitivity to it did not in these four seasons.
+  - Production Points (MRL) has no opponent goals-allowed, save-rate or goalie input; its only opponent inputs are top and
+    depth defense shot attempts against (plus the market's totals). Earlier opponent tests (11-01, rolling last 20, this
+    season only) measured about 10% and were judged on all-row log loss. Next: matchup-first Points (opponent defense from
+    this season plus prior seasons, player and team level, projected starter), judged first on whether it reproduces the
+    team-by-defense pattern above, then accuracy, then ROI.
 
 - Status: **STAGE 1 RUNNING 2026-11-16** (was HOLD: start Points shadows together so
   candidates can run side by side rather than one at a time. Production is
