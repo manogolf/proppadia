@@ -3758,6 +3758,19 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
        (23 fills, 47.8% at .568, -$20.49); high shooter vs weak D 11 (4 fills, -$12.13); model against 49 (21 fills, -$35.64).
        12-08 kept: 4 fills, 0 won, -$21.05. Contribution tracking added at the operator's request: `skipped.csv`,
        `skipped_graded.csv`, `rules.csv` (contract "Novig live maker").
+     - SOG matchup bend (operator 2026-12-09: "there is learning from more data. yes build it"; script
+       `backend/nhl/scripts/research_nhl_sog_matchup_bend.py`, report `artifacts/analysis/nhl/sog_matchup_bend_2026-12-09/report.md`).
+       Every regular-season player-game 2023-24 on; opponent shots allowed (F) and own team shots for (G) per game, this season
+       before the date + K=40 games of last season; player baseline + K=20 games of last season. Hockey's opponent bend is large
+       and steady: b +0.78 (2024), +0.86 (2025), +0.77 (2026 to date); V2 bends +0.42 / +0.43, about half. Own team c -0.13 to
+       +0.03. MATCHUP_SOG (V2 x F^gap x G^gap, gaps relearned daily from this season, shrunk to last season's, N0 3000): log loss
+       vs V2 x1000 -0.03 (0.13) 2025-10..12, -0.86 (0.19) 2026-01..04, -0.20 (0.27) 2026-10..11-30; vs loosest-fifth opponents
+       this season actual 1.059, V2 1.006, arm 1.038 of baseline (stingiest .912 / .920 / .889, overshoots). Screen on all 6,872
+       two-sided SOG 2.5 lines 2026-10..11-30 (median no-vig, last snapshot before puck drop): the market already prices the
+       matchup (Under .659 vs stingiest fifth, .633 vs loosest) and Unders beat price in every fifth (+1.6 to +0.5, SE 1.2);
+       Unders either model prices below the market still won +0.6 (V2) / +1.0 (arm) over price. Reading: V2 under-reacts to
+       the opponent by half (a model fix, candidate shadow), but the market does not, so a matchup screen does not separate the
+       losing Unders; the live losses are in which orders takers pick (P2.116 fill study), not in a public mispricing.
 
 ### P2.115 Novig making: the model chooses which orders to post (research only, pre-registered 2026-12-03)
 
