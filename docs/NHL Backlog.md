@@ -6551,6 +6551,22 @@ changed on the site or in station searches.
     high-team-total games (-9.1%, 530), which scaling eases (-6.5% to -7.7%, fewer bets).
   - Reading: a more accurate forecaster (about 2 SE at alpha 0.5-0.75, alphas not pre-registered); ROI change small. Not in
     production; promotion would follow docs/nhl/model_promotion_rules.md and needs the operator. 12-08 not graded yet.
+- **2026-12-08: matchup from our own stats, no market (operator: "pit the player against shots allowed"; conversion =
+  goals per SOG).** ANA@OTT prompt: ANA 3.7 goals/game on 14.0% shooting (2nd) from 26.6 SOG (22nd); OTT allows 10.3%;
+  26.6 x 10.3% = 2.74, the market's 2.71. Test (scratch `tmp/roi/points_conversion_matchup.py` / `.txt`, constants fixed
+  before grading): goals = production SOG expected shots x player conversion (this season, shrunk 100 SOG to this season's
+  league 11.5%) x opponent factor (goals per SOG allowed, shrunk 400 SOG, over league; range 0.83-1.19); assists = shrunk
+  assists per game x team factor (team expected SOG over its SOG per game x opponent factor). 11-16..12-07, 20 slates, 5,540
+  player-games.
+  - Signal: team factor vs actual team points corr 0.01 (market implied goals 0.23 on the same span). Opponent save rate
+    alone as a multiplier on MRL: log loss 0.5 -0.04 (SE 0.45) at alpha 0.5, +0.37 at 1.0; 1.5 and 2.5 within 0.2.
+  - Built from scratch (PURE): +13.5 x1000 at 0.5 (SE 3.9), much worse; Overs +0.4% vs production +7.6%.
+  - MRL x team factor: worse (+0.6 / +5.6 at alpha 0.5 / 1.0); its level ran high (listed players' expected SOG exceed the
+    team's SOG per game; mean points 0.50-0.55 vs 0.47 actual), but the factor carries no signal either way.
+  - Reading: the ANA@OTT arithmetic did not generalize. Season shooting % and team save rate allowed do not predict tonight's
+    team scoring over 20 slates; the market's total does (0.23). Likely what the market has that season rates lack: the
+    confirmed starting goalie (team-level save rate mixes starters and backups; no pregame starter source yet, P2.41) and
+    same-day lineup news. Next candidate: starting-goalie save rate as the opponent factor once a pregame starter source exists.
 
 - Status: **STAGE 1 RUNNING 2026-11-16** (was HOLD: start Points shadows together so
   candidates can run side by side rather than one at a time. Production is
