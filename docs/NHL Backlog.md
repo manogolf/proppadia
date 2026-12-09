@@ -3814,6 +3814,13 @@ question differs: whether the model can say which of our resting orders are the 
   +7.2% (75); all 6.0 or less +14.9%, 6.5+ +10.6%. High shooters' margin over price falls from +17 to +3 points in 6.5+ games (about
   1.4 SE) but stays positive; others do better in 6.5+. Live too small (high shooters 2-5 in each band). Direction as the operator
   expected, not separated: no rule; recheck at the 12-13 review. Scratch `tmp/roi/sog25_total_shooter.py`.
+- Opponent shots allowed, 2026-12-08 (operator: are the losses making matchups matter more?). The SOG model already takes
+  `opp_sa_10`. Same plan orders joined to the slate's `sog_features.csv` (`opp_d10_sf_allowed_per_game`; 373 of 442 paper matched by
+  name), split in thirds (cuts 25.9 / 28.4). Paper win minus price: opponent allows few +2.0 pts (127, ROI +0.3%), middle +4.3 (122,
+  +23.0%), many +8.5 (117, +21.6%); about 1 SE apart, and the market already prices Unders cheaper against high-volume-allowing
+  opponents (.539 vs .563). 12-01..12-07 every third shrank (-0.2 / +0.6 / +3.3). 12-08 live (NHL counts, 15 graded): opponent
+  allows few 1-6, middle 1-3, many 0-3. Losses are not gathering in soft matchups; the decline is across matchups. No rule;
+  recheck at the 12-13 review. Scratch `tmp/roi/sog25_matchup.py`.
 
 ### P2.114 Points: power-play scoring for top power-play players, on the weekly long fit (research only, pre-registered 2026-12-03)
 
