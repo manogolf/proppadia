@@ -280,6 +280,35 @@ def test_live_skips_books_lean_over():
     assert live.live_skips(o, {}, bp) == [live.SKIP_BOOKS_LEAN_OVER, "", ""]
 
 
+def test_live_skips_high_volume_shooter_any_opponent():
+    from backend.nhl import novig_paper_maker as paper
+    o = pd.DataFrame({"description": ["Aaa Bbb 2.5 SHOTS_ON_GOAL", "Ccc Ddd 2.5 SHOTS_ON_GOAL", "Eee Fff 2.5 SHOTS_ON_GOAL"],
+                      "maker_price": [0.60, 0.60, 0.60], "model_edge": [0.02, 0.02, 0.02], "skip_reason": ["", "", ""]})
+    v2 = {}
+    for name, lam in [("Aaa Bbb", 2.3), ("Ccc Ddd", 2.29)]:
+        full, short = paper._model_keys(name)
+        v2[full], v2["~" + short] = lam, lam
+    assert live.live_skips(o, {}, {}, v2) == [live.SKIP_HIGH_VOLUME, "", ""]
+
+
+def test_v2_expected_sog_reads_the_latest_run_before_now(monkeypatch, tmp_path):
+    from datetime import datetime, timezone
+    feats, runs, names = tmp_path / "f", tmp_path / "r", tmp_path / "n"
+    for stamp, lam in (("20261208T134905", 2.0), ("20261208T193409", 2.6)):
+        rid = f"nhldaily_{stamp}123456Z_abc"
+        (feats / "season=2026" / "slate_date=2026-12-08" / f"run_id={rid}").mkdir(parents=True)
+        (runs / rid).mkdir(parents=True)
+        pd.DataFrame({"player_id": [1], "hgb_expected_sog": [lam]}).to_csv(runs / rid / "sog_hgb_features.csv", index=False)
+    names.mkdir()
+    pd.DataFrame({"player_id": [1], "full_name": ["Aaa Bbb"]}).to_csv(names / "names_2026-12-08.csv", index=False)
+    monkeypatch.setattr(live, "SOG_FEATURES", feats)
+    monkeypatch.setattr(live, "DAILY_RUNS", runs)
+    monkeypatch.setattr(live, "NAMES", names)
+    early = live.v2_expected_sog("2026-12-08", datetime(2026, 12, 8, 15, tzinfo=timezone.utc))
+    late = live.v2_expected_sog("2026-12-08", datetime(2026, 12, 8, 20, tzinfo=timezone.utc))
+    assert set(early.values()) == {2.0} and set(late.values()) == {2.6}
+
+
 def test_books_under_p_reads_the_last_snapshot_before_now(monkeypatch, tmp_path):
     import json
     from datetime import datetime, timezone

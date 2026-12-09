@@ -3788,7 +3788,11 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
        +$19.95 (cutoff 2.0 / 2.2 / 2.5: -$73.06 / -$76.51 / -$50.56). V2 and MATCHUP_SOG agree on 130 of 140 orders; flagged
        fills -16.8 pts under both. The current skips already remove 61 of the 82 high-shooter orders (32 fills, -$76.81); the
        21 kept (10 fills) came out +$0.54. Unfilled orders beat price in every group (+8 to +16). Cutoff chosen after seeing
-       these fills. Candidate: skip SOG 2.5 Unders on players V2 expects 2.3+ SOG, any opponent. Not applied; operator decides.
+       these fills. Applied 2026-12-09 (operator "Yes, add the rule"): live skip `high-volume shooter` (V2 2.3+ SOG, any
+       opponent), after `model against Under`. Replay with all rules in order (in-sample, cutoff chosen on these fills): model
+       against 21 fills -$35.64; high-volume 25 fills won 40.0% at .488, -$27.37; books lean Over 12 fills -$4.70 (was 23,
+       -$20.49); high shooter vs weak D now catches none (high-volume comes first); kept 21 orders, 5 fills won 4 at .572,
+       +$11.40 (about one fill a day). Unfilled high-volume orders ran -4.9 pts under price, so the rule gives up little.
 
 ### P2.115 Novig making: the model chooses which orders to post (research only, pre-registered 2026-12-03)
 

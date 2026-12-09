@@ -570,12 +570,16 @@ orders already sent that slate (operator 2026-12-05, "make it $25 per game"; fro
 the games). Within a game, markets go in Novig market-ID order until its $25 is used.
 Live-only skips (operator 2026-12-08, "remove the orders that will lose"; P2.116 fill study: filled Unders the model
 disagreed with ran -17 pts under price, high shooters -16). On top of the paper skip flags, the live maker drops a SOG 2.5 Under
-when (a) the model's own price at send time is at or below our price (`model against Under`), or (b) the Under is priced below
+when (a) the model's own price at send time is at or below our price (`model against Under`), or (a2) V2 expects the player to
+take at least 2.3 SOG, any opponent (`high-volume shooter`; V2's `hgb_expected_sog` from the slate's latest daily run at or before
+send time; operator 2026-12-09, "Yes, add the rule"; fills 12-04..12-08: these Unders 42 fills won 33.3% at .501, -$76.26,
+everyone else +$19.95; team-level opponent strength did not separate fills), or (b) the Under is priced below
 .50 (a high shooter) and the opponent allows at least the slate median of shots per game over its last 10
 (`opp_d10_sf_allowed_per_game` from the slate's latest SOG feature run at or before send time; `high shooter vs weak D`), or
 (c) the other books' median no-vig P(Under) at SOG 2.5, from each player's latest odds snapshot at or before send time (Novig
 excluded), is more than half a point below Novig's (maker price + margin) (`books lean Over`; operator 2026-12-08, "Yes, add
-it"). A missing model price, opponent figure or book quote skips nothing. The batch and dry-run lines print how many each rule
+it"). Rules apply in that order; the first that fits names the skip. A missing model price, V2 figure, opponent figure or book
+quote skips nothing. The batch and dry-run lines print how many each rule
 removed. The paper ledger is unchanged.
 Each step's contribution (operator 2026-12-08, "keep track of each steps contribution"): when orders go out, the line's
 skip-flagged orders are appended to `skipped.csv` beside `orders.csv` (inputs and reason; nothing sent). `--reconcile` grades

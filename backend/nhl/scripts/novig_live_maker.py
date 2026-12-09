@@ -70,6 +70,10 @@ SKIP_BOOKS_LEAN_OVER = "books lean Over"             # other books' median no-vi
 BOOKS_LEAN = 0.005                                    # Novig's (maker price + margin), last odds snapshot before send
 # (operator 2026-12-08 "Yes, add it": books are not sharper than Novig, but takers fill where they lean Over and those lose)
 ODDS = ROOT / "artifacts/operational/nhl/odds_observations"
+SKIP_HIGH_VOLUME = "high-volume shooter"          # V2 expects at least HIGH_VOLUME_SOG shots, any opponent (operator
+HIGH_VOLUME_SOG = 2.3                             # 2026-12-09 "Yes, add the rule"; fills 12-04..12-08: these Unders 42
+                                                  # fills won 33.3% at .501, -$76.26; everyone else +$19.95)
+DAILY_RUNS = ROOT / "backend/nhl/data/processed/daily_runs"
 SOG_FEATURES = ROOT / "artifacts/operational/nhl/sog_feature_inputs"
 NAMES = ROOT / "backend/nhl/exports/daily/names"
 LEDGER_FIELDS = ["slate_date", "environment", "sent_at_utc", "event_id", "starts_ts", "market_id", "description", "outcome_id",
@@ -182,9 +186,11 @@ def current_orders(slate_date: str, events: list[dict], now: datetime, only_even
         orders["watch_run"], orders["skip_reason"] = run, paper.skip_reasons(orders, role, unexplained)
         orders[paper.MODEL_FIELDS] = paper.model_columns(orders, books.OUT.parent / "8rain_uploads")
         opp_sa, books_p = opponent_shots_allowed(slate_date, now), books_under_p(slate_date, now)
+        v2 = v2_expected_sog(slate_date, now)
         orders["opp_sa"] = [_lookup(opp_sa, d) for d in orders.description]
         orders["books_p_under"] = [_lookup(books_p, d) for d in orders.description]
-        orders["skip_reason"] = live_skips(orders, opp_sa, books_p)
+        orders["v2_expected_sog"] = [_lookup(v2, d) for d in orders.description]
+        orders["skip_reason"] = live_skips(orders, opp_sa, books_p, v2)
     return orders
 
 
@@ -208,6 +214,32 @@ def opponent_shots_allowed(slate_date: str, now: datetime) -> dict[str, float]:
     f = f.merge(pd.read_csv(names, usecols=["player_id", "full_name"]).drop_duplicates("player_id"), on="player_id")
     out = {}
     for name, v in zip(f.full_name, f.opp_d10_sf_allowed_per_game):
+        if pd.notna(v):
+            full, short = paper._model_keys(str(name))
+            out.setdefault(full, float(v))
+            out.setdefault("~" + short, float(v))
+    return out
+
+
+def v2_expected_sog(slate_date: str, now: datetime) -> dict[str, float]:
+    """Player name key -> V2's expected SOG (``hgb_expected_sog``) from the slate's latest daily run at or before ``now``
+    (the run named by its SOG feature folder); empty when none."""
+    runs = []
+    for d in (SOG_FEATURES / f"season={books.season_of(slate_date)}" / f"slate_date={slate_date}").glob("run_id=*"):
+        m = re.search(r"(\d{8}T\d{6})", d.name)
+        run_id = d.name.split("=", 1)[1]
+        f = DAILY_RUNS / run_id / "sog_hgb_features.csv"
+        if m and f.is_file():
+            t = datetime.strptime(m.group(1), "%Y%m%dT%H%M%S").replace(tzinfo=timezone.utc)
+            if t <= now:
+                runs.append((t, f))
+    names = NAMES / f"names_{slate_date}.csv"
+    if not runs or not names.is_file():
+        return {}
+    f = pd.read_csv(max(runs)[1], usecols=["player_id", "hgb_expected_sog"]).drop_duplicates("player_id")
+    f = f.merge(pd.read_csv(names, usecols=["player_id", "full_name"]).drop_duplicates("player_id"), on="player_id")
+    out = {}
+    for name, v in zip(f.full_name, f.hgb_expected_sog):
         if pd.notna(v):
             full, short = paper._model_keys(str(name))
             out.setdefault(full, float(v))
@@ -261,7 +293,7 @@ def _lookup(by_name: dict[str, float], description: str):
 
 
 SKIPPED_FIELDS = ["slate_date", "environment", "priced_at_utc", "event_id", "starts_ts", "market_id", "description", "outcome_id",
-                  "side", "maker_price", "model_p", "model_edge", "opp_sa", "books_p_under", "skip_reason"]
+                  "side", "maker_price", "model_p", "model_edge", "opp_sa", "books_p_under", "v2_expected_sog", "skip_reason"]
 
 
 def line_orders(orders: pd.DataFrame) -> pd.DataFrame:
@@ -293,9 +325,11 @@ def skipped_note(orders: pd.DataFrame) -> str:
     return ("; skipped: " + ", ".join(f"{n} {r}" for r, n in c.items())) if len(c) else ""
 
 
-def live_skips(orders: pd.DataFrame, opp_sa: dict[str, float], books_p: dict[str, float] | None = None) -> list[str]:
-    """The paper skip reason, else the live-only ones. A missing model price, opponent figure or book quote skips nothing."""
-    books_p = books_p or {}
+def live_skips(orders: pd.DataFrame, opp_sa: dict[str, float], books_p: dict[str, float] | None = None,
+               v2: dict[str, float] | None = None) -> list[str]:
+    """The paper skip reason, else the live-only ones. A missing model price, opponent figure, book quote or V2 figure skips
+    nothing."""
+    books_p, v2 = books_p or {}, v2 or {}
     vals = [v for k, v in opp_sa.items() if not k.startswith("~")]
     median = float(pd.Series(vals).median()) if vals else float("inf")
     out = []
@@ -307,6 +341,8 @@ def live_skips(orders: pd.DataFrame, opp_sa: dict[str, float], books_p: dict[str
             out.append(reason)
         elif pd.notna(edge) and edge <= 0:
             out.append(SKIP_MODEL_AGAINST)
+        elif (lam := v2.get(full, v2.get("~" + short))) is not None and lam >= HIGH_VOLUME_SOG:
+            out.append(SKIP_HIGH_VOLUME)
         elif price < HIGH_SHOOTER_PRICE and sa is not None and sa >= median:
             out.append(SKIP_HIGH_SHOOTER_WEAK_D)
         elif (bp := books_p.get(full, books_p.get("~" + short))) is not None and bp < price + MARGIN - BOOKS_LEAN:
