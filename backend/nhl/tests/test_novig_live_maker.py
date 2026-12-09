@@ -224,3 +224,46 @@ def test_reconcile_grades_fills_and_keeps_running_totals(monkeypatch, tmp_path):
     assert s.loc["2026-12-05", "unsettled_fills"] == 1 and s.loc["2026-12-05", "void"] == 1
     assert s.loc["2026-12-05", "running_profit_usd"] == -0.61 and s.loc["2026-12-05", "running_staked_usd"] == 15.0
     assert (live.OUT / "season=2026" / "summary.csv").is_file()
+
+
+def _skip_orders():
+    return pd.DataFrame({
+        "description": ["Aaa Bbb 2.5 SHOTS_ON_GOAL", "Ccc Ddd 2.5 SHOTS_ON_GOAL", "Eee Fff 2.5 SHOTS_ON_GOAL",
+                        "Ggg Hhh 2.5 SHOTS_ON_GOAL", "Iii Jjj 2.5 SHOTS_ON_GOAL"],
+        "maker_price": [0.55, 0.45, 0.45, 0.45, 0.60],
+        "model_edge": [-0.01, 0.02, 0.02, None, 0.03],
+        "skip_reason": ["", "", "", "", "unexplained gap"],
+    })
+
+
+def test_live_skips_model_against_and_high_shooter_vs_weak_defense():
+    from backend.nhl import novig_paper_maker as paper
+    opp = {}
+    for name, sa in [("Aaa Bbb", 30.0), ("Ccc Ddd", 31.0), ("Eee Fff", 24.0), ("Ggg Hhh", 32.0), ("Iii Jjj", 25.0)]:
+        full, short = paper._model_keys(name)
+        opp[full], opp["~" + short] = sa, sa
+    got = live.live_skips(_skip_orders(), opp)
+    # model against; high shooter vs a defense at/above the median (30.0); high shooter vs a stingy defense kept;
+    # no model price but a high shooter vs weak D still skipped; an existing paper reason is kept
+    assert got == [live.SKIP_MODEL_AGAINST, live.SKIP_HIGH_SHOOTER_WEAK_D, "", live.SKIP_HIGH_SHOOTER_WEAK_D, "unexplained gap"]
+
+
+def test_live_skips_without_opponent_data_only_uses_the_model():
+    got = live.live_skips(_skip_orders(), {})
+    assert got == [live.SKIP_MODEL_AGAINST, "", "", "", "unexplained gap"]
+
+
+def test_opponent_shots_allowed_reads_the_latest_run_before_now(monkeypatch, tmp_path):
+    from datetime import datetime, timezone
+    feats, names = tmp_path / "feats", tmp_path / "names"
+    for stamp, sa in (("20261208T134533605621Z", 25.0), ("20261208T193033741814Z", 31.0)):
+        d = feats / "season=2026" / "slate_date=2026-12-08" / f"run_id=nhldaily_{stamp}_abc"
+        d.mkdir(parents=True)
+        pd.DataFrame({"player_id": [1], "opp_d10_sf_allowed_per_game": [sa]}).to_csv(d / "sog_features.csv", index=False)
+    names.mkdir()
+    pd.DataFrame({"player_id": [1], "full_name": ["Aaa Bbb"]}).to_csv(names / "names_2026-12-08.csv", index=False)
+    monkeypatch.setattr(live, "SOG_FEATURES", feats)
+    monkeypatch.setattr(live, "NAMES", names)
+    early = live.opponent_shots_allowed("2026-12-08", datetime(2026, 12, 8, 15, tzinfo=timezone.utc))
+    late = live.opponent_shots_allowed("2026-12-08", datetime(2026, 12, 8, 20, tzinfo=timezone.utc))
+    assert 25.0 in early.values() and 31.0 in late.values()

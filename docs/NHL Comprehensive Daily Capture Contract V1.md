@@ -559,6 +559,13 @@ for one line, SOG 2.5 Under at fair minus 1 point. Each order pays $10 (1,000 co
 `ttl` that expires it at puck drop. Each game gets at most $25 of stake, and the day's cap is $25 x the slate's games, counting
 orders already sent that slate (operator 2026-12-05, "make it $25 per game"; from 2026-12-04 it was $100 split evenly across
 the games). Within a game, markets go in Novig market-ID order until its $25 is used.
+Live-only skips (operator 2026-12-08, "remove the orders that will lose"; P2.116 fill study: filled Unders the model
+disagreed with ran -17 pts under price, high shooters -16). On top of the paper skip flags, the live maker drops a SOG 2.5 Under
+when (a) the model's own price at send time is at or below our price (`model against Under`), or (b) the Under is priced below
+.50 (a high shooter) and the opponent allows at least the slate median of shots per game over its last 10
+(`opp_d10_sf_allowed_per_game` from the slate's latest SOG feature run at or before send time; `high shooter vs weak D`). A
+missing model price or opponent figure skips nothing. The batch and dry-run lines print how many each rule removed. The paper
+ledger is unchanged.
 - The operator runs it, sees the list, and nothing is sent until they type `yes`.
 - The trading private key is given at run time (a path to the operator's .pem, or pasted with echo off). It is held in memory
   only and never written to disk, `backend/.env`, logs or the ledger.

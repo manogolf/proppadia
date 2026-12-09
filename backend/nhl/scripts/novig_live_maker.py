@@ -35,6 +35,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -60,6 +61,13 @@ SEND_AT_HOURS = 4.5        # --approve-day: a game's order goes out once it is t
 MIN_LEAD_HOURS = 1.0       # the paper window's near edge; no order inside it
 POLL_SECONDS = 300
 OUT = books.OUT / "live_maker"
+# Live-only skips (operator 2026-12-08 after 12-08 went 4-14, "yes, remove the orders that will lose"; P2.116 fill study:
+# filled Unders the model disagreed with ran -17 pts under price, high shooters -16). The paper ledger is unchanged.
+SKIP_MODEL_AGAINST = "model against Under"            # model_p - maker_price <= 0 (model view at send time)
+SKIP_HIGH_SHOOTER_WEAK_D = "high shooter vs weak D"   # Under priced below HIGH_SHOOTER_PRICE and the opponent allows
+                                                      # at least the slate median shots (last 10 games, SOG features)
+SOG_FEATURES = ROOT / "artifacts/operational/nhl/sog_feature_inputs"
+NAMES = ROOT / "backend/nhl/exports/daily/names"
 LEDGER_FIELDS = ["slate_date", "environment", "sent_at_utc", "event_id", "starts_ts", "market_id", "description", "outcome_id",
                  "side", "best_bid_over", "best_bid_under", "fair_over", "margin", "maker_price", "american", "contracts",
                  "payout_usd", "stake_usd", "ttl_ms", "watch_run", "client_id", "order_id", "http_status", "error",
@@ -169,7 +177,65 @@ def current_orders(slate_date: str, events: list[dict], now: datetime, only_even
         run, role, unexplained = paper.watch_flags(books.OUT.parent / "input_watch", slate_date, now)
         orders["watch_run"], orders["skip_reason"] = run, paper.skip_reasons(orders, role, unexplained)
         orders[paper.MODEL_FIELDS] = paper.model_columns(orders, books.OUT.parent / "8rain_uploads")
+        orders["skip_reason"] = live_skips(orders, opponent_shots_allowed(slate_date, now))
     return orders
+
+
+def opponent_shots_allowed(slate_date: str, now: datetime) -> dict[str, float]:
+    """Player name key -> opponent shots allowed per game (last 10), from the slate's latest SOG feature run at or before
+    ``now``; empty when none."""
+    runs = []
+    for d in sorted((SOG_FEATURES / f"season={books.season_of(slate_date)}" / f"slate_date={slate_date}").glob("run_id=*")):
+        m = re.search(r"(\d{8}T\d{6})", d.name)      # run_id=nhldaily_20261208T193033741814Z_aad945c0
+        stamp = m.group(1) if m else ""
+        try:
+            t = datetime.strptime(stamp[:15], "%Y%m%dT%H%M%S").replace(tzinfo=timezone.utc)
+        except ValueError:
+            continue
+        if t <= now and (d / "sog_features.csv").is_file():
+            runs.append((t, d / "sog_features.csv"))
+    names = NAMES / f"names_{slate_date}.csv"
+    if not runs or not names.is_file():
+        return {}
+    f = pd.read_csv(max(runs)[1], usecols=["player_id", "opp_d10_sf_allowed_per_game"]).drop_duplicates("player_id")
+    f = f.merge(pd.read_csv(names, usecols=["player_id", "full_name"]).drop_duplicates("player_id"), on="player_id")
+    out = {}
+    for name, v in zip(f.full_name, f.opp_d10_sf_allowed_per_game):
+        if pd.notna(v):
+            full, short = paper._model_keys(str(name))
+            out.setdefault(full, float(v))
+            out.setdefault("~" + short, float(v))
+    return out
+
+
+def skipped_note(orders: pd.DataFrame) -> str:
+    """'; skipped: 3 model against Under, 1 high shooter vs weak D' for the line's orders, or ''."""
+    if not len(orders) or "skip_reason" not in orders:
+        return ""
+    o = orders[orders.market_type.eq(LINE["market_type"]) & (pd.to_numeric(orders.strike) == LINE["strike"])
+               & orders.side.eq(LINE["side"]) & (pd.to_numeric(orders.margin).round(3) == MARGIN)]
+    c = o.skip_reason.fillna("").replace("", pd.NA).dropna().value_counts()
+    return ("; skipped: " + ", ".join(f"{n} {r}" for r, n in c.items())) if len(c) else ""
+
+
+def live_skips(orders: pd.DataFrame, opp_sa: dict[str, float]) -> list[str]:
+    """The paper skip reason, else the live-only ones. A missing model price or opponent figure skips nothing."""
+    vals = [v for k, v in opp_sa.items() if not k.startswith("~")]
+    median = float(pd.Series(vals).median()) if vals else float("inf")
+    out = []
+    for desc, price, edge, reason in zip(orders.description, pd.to_numeric(orders.maker_price),
+                                         pd.to_numeric(orders.model_edge), orders.skip_reason.fillna("")):
+        full, short = paper._model_keys(" ".join(str(desc).split()[:-2]))
+        sa = opp_sa.get(full, opp_sa.get("~" + short))
+        if reason:
+            out.append(reason)
+        elif pd.notna(edge) and edge <= 0:
+            out.append(SKIP_MODEL_AGAINST)
+        elif price < HIGH_SHOOTER_PRICE and sa is not None and sa >= median:
+            out.append(SKIP_HIGH_SHOOTER_WEAK_D)
+        else:
+            out.append("")
+    return out
 
 
 def due_events(events: list[dict], now_ms: int, sent_events: set, *, send_at: float = SEND_AT_HOURS,
@@ -256,7 +322,7 @@ def approve_day(slate_date: str, env: str, host: str, dry_run: bool = False) -> 
                 orders = current_orders(slate_date, events, now, only_events=due)
                 pick = select(orders, sent, cap=day_cap(events), per_game=game_share(events)) if len(orders) else orders
                 print(f"{now.astimezone():%H:%M} {len(due)} game(s) due: {len(pick)} orders, "
-                      f"${pick.stake_usd.sum() if len(pick) else 0:.2f}")
+                      f"${pick.stake_usd.sum() if len(pick) else 0:.2f}{skipped_note(orders)}")
                 if len(pick):
                     show(pick)
                     if not send_orders(pick, host, key, slate_date, env):
@@ -452,7 +518,7 @@ def main() -> int:
     run = orders.watch_run.iloc[0] if len(orders) else ""
     print(f"{env}: {len(pick)} orders, staked ${pick.stake_usd.sum() if len(pick) else 0:.2f} "
           f"(already sent today ${pd.to_numeric(sent.stake_usd).sum() if len(sent) else 0:.2f}, cap ${day_cap(events):.0f}, "
-          f"${game_share(events):.2f} per game); input watch {run or 'none'}")
+          f"${game_share(events):.2f} per game); input watch {run or 'none'}{skipped_note(orders)}")
     if not len(pick):
         return 0
     show(pick)

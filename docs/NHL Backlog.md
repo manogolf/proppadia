@@ -3740,6 +3740,11 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
        82.1% vs .565 (49); model for the Under: 50.0% vs .536 / 59.2% vs .572 (91). Opponent shots allowed (115 matched): no
        pattern (fewer 41.4% vs .534; more 53.8% vs .548). Lean: fills the model disagrees with carry most of the loss (about 21
        fills at -17 pts vs about 42 at -3.6); posting only model-for Unders is the candidate rule. Not applied; operator decides.
+     - Applied 2026-12-08 (operator: "the takers are scooping everything that is like ours ... yes, remove the orders that will
+       lose"): live-only skips `model against Under` and `high shooter vs weak D` (contract "Novig live maker"). Replay on sent
+       orders 12-04..12-08: kept 80 orders, 38 fills, 52.6% won at .545, -$8.54 on $205; removed 49 model-against (21 fills,
+       38.1% at .549, -$35.64) and 11 high-shooter-vs-weak-D (4 fills, 25.0% at .451, -$12.13). 12-08 alone still lost on kept
+       fills (-$33.29; 10 fills, 2 won). Tests: `test_live_skips_*`, `test_opponent_shots_allowed_reads_the_latest_run_before_now`.
 
 ### P2.115 Novig making: the model chooses which orders to post (research only, pre-registered 2026-12-03)
 
