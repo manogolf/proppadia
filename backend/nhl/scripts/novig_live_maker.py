@@ -66,6 +66,10 @@ OUT = books.OUT / "live_maker"
 SKIP_MODEL_AGAINST = "model against Under"            # model_p - maker_price <= 0 (model view at send time)
 SKIP_HIGH_SHOOTER_WEAK_D = "high shooter vs weak D"   # Under priced below HIGH_SHOOTER_PRICE and the opponent allows
                                                       # at least the slate median shots (last 10 games, SOG features)
+SKIP_BOOKS_LEAN_OVER = "books lean Over"             # other books' median no-vig P(Under) is more than BOOKS_LEAN below
+BOOKS_LEAN = 0.005                                    # Novig's (maker price + margin), last odds snapshot before send
+# (operator 2026-12-08 "Yes, add it": books are not sharper than Novig, but takers fill where they lean Over and those lose)
+ODDS = ROOT / "artifacts/operational/nhl/odds_observations"
 SOG_FEATURES = ROOT / "artifacts/operational/nhl/sog_feature_inputs"
 NAMES = ROOT / "backend/nhl/exports/daily/names"
 LEDGER_FIELDS = ["slate_date", "environment", "sent_at_utc", "event_id", "starts_ts", "market_id", "description", "outcome_id",
@@ -177,7 +181,10 @@ def current_orders(slate_date: str, events: list[dict], now: datetime, only_even
         run, role, unexplained = paper.watch_flags(books.OUT.parent / "input_watch", slate_date, now)
         orders["watch_run"], orders["skip_reason"] = run, paper.skip_reasons(orders, role, unexplained)
         orders[paper.MODEL_FIELDS] = paper.model_columns(orders, books.OUT.parent / "8rain_uploads")
-        orders["skip_reason"] = live_skips(orders, opponent_shots_allowed(slate_date, now))
+        opp_sa, books_p = opponent_shots_allowed(slate_date, now), books_under_p(slate_date, now)
+        orders["opp_sa"] = [_lookup(opp_sa, d) for d in orders.description]
+        orders["books_p_under"] = [_lookup(books_p, d) for d in orders.description]
+        orders["skip_reason"] = live_skips(orders, opp_sa, books_p)
     return orders
 
 
@@ -208,18 +215,87 @@ def opponent_shots_allowed(slate_date: str, now: datetime) -> dict[str, float]:
     return out
 
 
+def _p(american) -> float:
+    a = float(american)
+    return -a / (-a + 100) if a < 0 else 100 / (a + 100)
+
+
+def books_under_p(slate_date: str, now: datetime) -> dict[str, float]:
+    """Player name key -> the other books' median no-vig P(Under) at SOG 2.5 from that player's latest odds snapshot at or
+    before ``now`` (Novig excluded; two-sided quotes only; late snapshots hold only some games, so each player takes his
+    own latest); empty when none. Same reading as ``research_nhl_novig_maker_vs_books.book_quotes``, one slate."""
+    parts = []
+    for d in (ODDS / f"season={books.season_of(slate_date)}" / f"slate_date={slate_date}").glob("observation=*"):
+        m = re.search(r"observation=(\d{8}T\d{6})", d.name)
+        f = d / "normalized_odds.jsonl"
+        if not (m and f.is_file()):
+            continue
+        t = datetime.strptime(m.group(1), "%Y%m%dT%H%M%S").replace(tzinfo=timezone.utc)
+        if t > now:
+            continue
+        q = pd.read_json(f, lines=True)
+        if "market" in q:
+            q = q[q.market.eq("player_shots_on_goal") & (pd.to_numeric(q.point) == LINE["strike"])
+                  & q.outcome.isin(["Over", "Under"]) & q.bookmaker.ne("novig")]
+            parts.append(q.assign(snap=t)[["snap", "description", "bookmaker", "outcome", "price"]])
+    q = pd.concat(parts, ignore_index=True) if parts else pd.DataFrame()
+    if q.empty:
+        return {}
+    q = q[q.snap.eq(q.groupby("description").snap.transform("max"))]
+    w = q.pivot_table(index=["description", "bookmaker"], columns="outcome", values="price", aggfunc="last")
+    if not {"Over", "Under"} <= set(w.columns):
+        return {}
+    w = w.dropna()
+    pu = pd.Series([_p(u) / (_p(u) + _p(o)) for u, o in zip(w.Under, w.Over)], index=w.index)
+    out = {}
+    for name, v in pu.groupby(level="description").median().items():
+        full, short = paper._model_keys(str(name))
+        out.setdefault(full, float(v))
+        out.setdefault("~" + short, float(v))
+    return out
+
+
+def _lookup(by_name: dict[str, float], description: str):
+    full, short = paper._model_keys(" ".join(str(description).split()[:-2]))
+    return by_name.get(full, by_name.get("~" + short))
+
+
+SKIPPED_FIELDS = ["slate_date", "environment", "priced_at_utc", "event_id", "starts_ts", "market_id", "description", "outcome_id",
+                  "side", "maker_price", "model_p", "model_edge", "opp_sa", "books_p_under", "skip_reason"]
+
+
+def line_orders(orders: pd.DataFrame) -> pd.DataFrame:
+    return orders[orders.market_type.eq(LINE["market_type"]) & (pd.to_numeric(orders.strike) == LINE["strike"])
+                  & orders.side.eq(LINE["side"]) & (pd.to_numeric(orders.margin).round(3) == MARGIN)]
+
+
+def log_skipped(orders: pd.DataFrame, slate_date: str, env: str, now: datetime) -> None:
+    """Append the line's skip-flagged orders to ``skipped.csv`` beside the ledger, so ``--reconcile`` can grade what each
+    skip removed (operator 2026-12-08: "keep track of each steps contribution"). Nothing is sent for them."""
+    if not len(orders) or "skip_reason" not in orders:
+        return
+    o = line_orders(orders)
+    o = o[o.skip_reason.fillna("").ne("")]
+    if not len(o):
+        return
+    o = o.assign(slate_date=slate_date, environment=env, priced_at_utc=now.isoformat().replace("+00:00", "Z"))
+    path = ledger_path(slate_date).with_name("skipped.csv")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    o.reindex(columns=SKIPPED_FIELDS).to_csv(path, mode="a", header=not path.is_file(), index=False)
+
+
 def skipped_note(orders: pd.DataFrame) -> str:
     """'; skipped: 3 model against Under, 1 high shooter vs weak D' for the line's orders, or ''."""
     if not len(orders) or "skip_reason" not in orders:
         return ""
-    o = orders[orders.market_type.eq(LINE["market_type"]) & (pd.to_numeric(orders.strike) == LINE["strike"])
-               & orders.side.eq(LINE["side"]) & (pd.to_numeric(orders.margin).round(3) == MARGIN)]
+    o = line_orders(orders)
     c = o.skip_reason.fillna("").replace("", pd.NA).dropna().value_counts()
     return ("; skipped: " + ", ".join(f"{n} {r}" for r, n in c.items())) if len(c) else ""
 
 
-def live_skips(orders: pd.DataFrame, opp_sa: dict[str, float]) -> list[str]:
-    """The paper skip reason, else the live-only ones. A missing model price or opponent figure skips nothing."""
+def live_skips(orders: pd.DataFrame, opp_sa: dict[str, float], books_p: dict[str, float] | None = None) -> list[str]:
+    """The paper skip reason, else the live-only ones. A missing model price, opponent figure or book quote skips nothing."""
+    books_p = books_p or {}
     vals = [v for k, v in opp_sa.items() if not k.startswith("~")]
     median = float(pd.Series(vals).median()) if vals else float("inf")
     out = []
@@ -233,6 +309,8 @@ def live_skips(orders: pd.DataFrame, opp_sa: dict[str, float]) -> list[str]:
             out.append(SKIP_MODEL_AGAINST)
         elif price < HIGH_SHOOTER_PRICE and sa is not None and sa >= median:
             out.append(SKIP_HIGH_SHOOTER_WEAK_D)
+        elif (bp := books_p.get(full, books_p.get("~" + short))) is not None and bp < price + MARGIN - BOOKS_LEAN:
+            out.append(SKIP_BOOKS_LEAN_OVER)
         else:
             out.append("")
     return out
@@ -323,6 +401,7 @@ def approve_day(slate_date: str, env: str, host: str, dry_run: bool = False) -> 
                 pick = select(orders, sent, cap=day_cap(events), per_game=game_share(events)) if len(orders) else orders
                 print(f"{now.astimezone():%H:%M} {len(due)} game(s) due: {len(pick)} orders, "
                       f"${pick.stake_usd.sum() if len(pick) else 0:.2f}{skipped_note(orders)}")
+                log_skipped(orders, slate_date, env, now)
                 if len(pick):
                     show(pick)
                     if not send_orders(pick, host, key, slate_date, env):
@@ -439,6 +518,32 @@ def summarize(graded: pd.DataFrame) -> pd.DataFrame:
     return s
 
 
+def rule_rows(graded: pd.DataFrame, skipped: pd.DataFrame) -> pd.DataFrame:
+    """Each step's contribution per slate: the sent orders (actual fills) and each skip's orders, all on outcome vs price and
+    on 'had every order filled' profit at the $10 payout, so a skip is judged by what it removed."""
+    def one(x, group, slate):
+        x = x[x.status.isin(["WIN", "LOSS"])]
+        won = x.status.eq("WIN")
+        price = pd.to_numeric(x.maker_price)
+        row = {"slate_date": slate, "group": group, "orders": len(x), "won": int(won.sum()),
+               "avg_price": round(price.mean(), 3) if len(x) else None,
+               "won_minus_price": round((won.astype(float) - price).mean(), 3) if len(x) else None,
+               "all_filled_profit_usd": round(float((PAYOUT_USD * won - price * PAYOUT_USD).sum()), 2)}
+        if "filled_contracts" in x:
+            f = x[pd.to_numeric(x.filled_contracts) > 0]
+            row.update(fills=len(f), fills_won=int(f.status.eq("WIN").sum()), fill_profit_usd=round(pd.to_numeric(f.profit_usd).sum(), 2))
+        return row
+    rows = []
+    for slate in sorted(set(graded.get("slate_date", pd.Series(dtype=str)).astype(str)) | set(skipped.get("slate_date", pd.Series(dtype=str)).astype(str))):
+        g = graded[graded.slate_date.astype(str).eq(slate)] if len(graded) else graded
+        if len(g):
+            rows.append(one(g, "sent", slate))
+        k = skipped[skipped.slate_date.astype(str).eq(slate)] if len(skipped) else skipped
+        for reason, x in (k.groupby("skip_reason") if len(k) else []):
+            rows.append(one(x, f"skipped: {reason}", slate))
+    return pd.DataFrame(rows)
+
+
 def reconcile(slates: list[str] | None = None, *, env: str = "live", fills: pd.DataFrame | None = None, lookup=None) -> pd.DataFrame:
     """Grade each slate's live ledger against Novig's fills and settlements (read keys only; sends nothing). Writes
     ``graded.csv`` beside each slate's ``orders.csv`` and ``summary.csv`` per season (rebuilt from every graded slate)."""
@@ -455,13 +560,22 @@ def reconcile(slates: list[str] | None = None, *, env: str = "live", fills: pd.D
         accepted = orders[orders.order_id.astype(str).ne("")]
         graded = grade(orders, fills, outcome_status(accepted.market_id.unique(), lookup))
         graded.to_csv(ledger_path(slate).with_name("graded.csv"), index=False)
+        sk_path = ledger_path(slate).with_name("skipped.csv")
+        if sk_path.is_file():
+            sk = pd.read_csv(sk_path, keep_default_na=False, na_values=[""])
+            sk = sk[sk.environment.eq(env)].drop_duplicates("outcome_id", keep="first")   # first pricing is the one that counted
+            sk["status"] = sk.outcome_id.map(outcome_status(sk.market_id.unique(), lookup))
+            sk.to_csv(sk_path.with_name("skipped_graded.csv"), index=False)
     out = []
     for season_dir in sorted(OUT.glob("season=*")):
         parts = [pd.read_csv(p, keep_default_na=False, na_values=[""]) for p in sorted(season_dir.glob("slate_date=*/graded.csv"))]
         if parts:
-            s = summarize(pd.concat(parts, ignore_index=True))
+            g_all = pd.concat(parts, ignore_index=True)
+            s = summarize(g_all)
             s.to_csv(season_dir / "summary.csv", index=False)
             out.append(s)
+            sk = [pd.read_csv(p, keep_default_na=False, na_values=[""]) for p in sorted(season_dir.glob("slate_date=*/skipped_graded.csv"))]
+            rule_rows(g_all, pd.concat(sk, ignore_index=True) if sk else pd.DataFrame()).to_csv(season_dir / "rules.csv", index=False)
     return pd.concat(out, ignore_index=True) if out else pd.DataFrame()
 
 
@@ -496,7 +610,14 @@ def main() -> int:
         cols = ["slate_date", "orders", "filled", "unsettled_fills", "won", "lost", "void", "staked_usd", "profit_usd", "roi",
                 "high_shooter_fills", "high_shooter_won", "high_shooter_profit_usd", "running_profit_usd", "running_roi"]
         print(s[cols].to_string(index=False))
-        print(f"Ledger {OUT}/season=*/summary.csv and graded.csv per slate.")
+        for rules in sorted(OUT.glob("season=*/rules.csv")):
+            r = pd.read_csv(rules)
+            if len(r):
+                print("\nEach step (sent = actual fills; skips graded on outcome vs price, as if every order filled):")
+                tot = r.groupby("group")[["orders", "won", "all_filled_profit_usd"]].sum()
+                tot["won_pct"] = (tot.won / tot.orders.where(tot.orders > 0)).round(3)
+                print(tot.to_string())
+        print(f"Ledger {OUT}/season=*/summary.csv, rules.csv, and graded.csv / skipped_graded.csv per slate.")
         return 0
     a.slate_date = a.slate_date or datetime.now(books.ET).strftime("%Y-%m-%d")
     if a.balance:
@@ -529,6 +650,7 @@ def main() -> int:
         return 0
     key = pasted_key()
     check_key(host, key)
+    log_skipped(orders, a.slate_date, env, now)
     send_orders(pick, host, key, a.slate_date, env)
     del key
     print(f"Ledger {ledger_path(a.slate_date)}")

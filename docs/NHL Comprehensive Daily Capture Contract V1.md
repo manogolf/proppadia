@@ -563,9 +563,15 @@ Live-only skips (operator 2026-12-08, "remove the orders that will lose"; P2.116
 disagreed with ran -17 pts under price, high shooters -16). On top of the paper skip flags, the live maker drops a SOG 2.5 Under
 when (a) the model's own price at send time is at or below our price (`model against Under`), or (b) the Under is priced below
 .50 (a high shooter) and the opponent allows at least the slate median of shots per game over its last 10
-(`opp_d10_sf_allowed_per_game` from the slate's latest SOG feature run at or before send time; `high shooter vs weak D`). A
-missing model price or opponent figure skips nothing. The batch and dry-run lines print how many each rule removed. The paper
-ledger is unchanged.
+(`opp_d10_sf_allowed_per_game` from the slate's latest SOG feature run at or before send time; `high shooter vs weak D`), or
+(c) the other books' median no-vig P(Under) at SOG 2.5, from each player's latest odds snapshot at or before send time (Novig
+excluded), is more than half a point below Novig's (maker price + margin) (`books lean Over`; operator 2026-12-08, "Yes, add
+it"). A missing model price, opponent figure or book quote skips nothing. The batch and dry-run lines print how many each rule
+removed. The paper ledger is unchanged.
+Each step's contribution (operator 2026-12-08, "keep track of each steps contribution"): when orders go out, the line's
+skip-flagged orders are appended to `skipped.csv` beside `orders.csv` (inputs and reason; nothing sent). `--reconcile` grades
+them on Novig's settlement into `skipped_graded.csv` and writes `season=<s>/rules.csv`: per slate, the sent orders (actual
+fills and profit) and each skip reason's orders, all on won vs price and on profit had every order filled at the $10 payout.
 - The operator runs it, sees the list, and nothing is sent until they type `yes`.
 - The trading private key is given at run time (a path to the operator's .pem, or pasted with echo off). It is held in memory
   only and never written to disk, `backend/.env`, logs or the ledger.

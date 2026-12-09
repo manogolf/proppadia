@@ -267,3 +267,51 @@ def test_opponent_shots_allowed_reads_the_latest_run_before_now(monkeypatch, tmp
     early = live.opponent_shots_allowed("2026-12-08", datetime(2026, 12, 8, 15, tzinfo=timezone.utc))
     late = live.opponent_shots_allowed("2026-12-08", datetime(2026, 12, 8, 20, tzinfo=timezone.utc))
     assert 25.0 in early.values() and 31.0 in late.values()
+
+
+def test_live_skips_books_lean_over():
+    from backend.nhl import novig_paper_maker as paper
+    o = pd.DataFrame({"description": ["Aaa Bbb 2.5 SHOTS_ON_GOAL", "Ccc Ddd 2.5 SHOTS_ON_GOAL", "Eee Fff 2.5 SHOTS_ON_GOAL"],
+                      "maker_price": [0.55, 0.55, 0.55], "model_edge": [0.02, 0.02, 0.02], "skip_reason": ["", "", ""]})
+    bp = {}
+    for name, p in [("Aaa Bbb", 0.550), ("Ccc Ddd", 0.556)]:   # Novig's P(Under) = .56
+        full, short = paper._model_keys(name)
+        bp[full], bp["~" + short] = p, p
+    assert live.live_skips(o, {}, bp) == [live.SKIP_BOOKS_LEAN_OVER, "", ""]
+
+
+def test_books_under_p_reads_the_last_snapshot_before_now(monkeypatch, tmp_path):
+    import json
+    from datetime import datetime, timezone
+    def snap(stamp, over, under):
+        d = tmp_path / "season=2026" / "slate_date=2026-12-08" / f"observation={stamp}.1Z_x"
+        d.mkdir(parents=True)
+        rows = [{"market": "player_shots_on_goal", "point": 2.5, "bookmaker": b, "description": "Aaa Bbb", "outcome": side,
+                 "price": pr} for b in ("pinnacle", "novig") for side, pr in (("Over", over), ("Under", under))]
+        (d / "normalized_odds.jsonl").write_text("\n".join(json.dumps(r) for r in rows))
+    snap("20261208T134905", 100, -120)
+    snap("20261208T193409", -120, 100)
+    monkeypatch.setattr(live, "ODDS", tmp_path)
+    early = live.books_under_p("2026-12-08", datetime(2026, 12, 8, 15, tzinfo=timezone.utc))
+    late = live.books_under_p("2026-12-08", datetime(2026, 12, 8, 20, tzinfo=timezone.utc))
+    assert max(early.values()) > 0.5 > max(late.values())
+
+
+def test_skipped_orders_are_logged_and_graded_by_rule(monkeypatch, tmp_path):
+    from datetime import datetime, timezone
+    monkeypatch.setattr(live, "OUT", tmp_path)
+    orders = pd.DataFrame({"market_type": "SHOTS_ON_GOAL", "strike": 2.5, "side": "Under", "margin": 0.01,
+                           "event_id": "e", "starts_ts": 1, "market_id": ["m1", "m2", "m3"], "outcome_id": ["o1", "o2", "o3"],
+                           "description": ["A B 2.5 SHOTS_ON_GOAL", "C D 2.5 SHOTS_ON_GOAL", "E F 2.5 SHOTS_ON_GOAL"],
+                           "maker_price": [0.5, 0.6, 0.55], "model_p": None, "model_edge": None, "opp_sa": None,
+                           "books_p_under": None, "skip_reason": [live.SKIP_MODEL_AGAINST, live.SKIP_BOOKS_LEAN_OVER, ""]})
+    live.log_skipped(orders, "2026-12-09", "live", datetime(2026, 12, 9, 18, tzinfo=timezone.utc))
+    sk = pd.read_csv(tmp_path / "season=2026" / "slate_date=2026-12-09" / "skipped.csv")
+    assert list(sk.outcome_id) == ["o1", "o2"] and list(sk.columns) == live.SKIPPED_FIELDS
+    sk["status"] = ["LOSS", "WIN"]
+    graded = pd.DataFrame({"slate_date": ["2026-12-09"], "maker_price": [0.55], "status": ["WIN"], "filled_contracts": [1000],
+                           "profit_usd": [4.5]})
+    r = live.rule_rows(graded, sk).set_index("group")
+    assert r.loc["sent", "fill_profit_usd"] == 4.5
+    assert r.loc[f"skipped: {live.SKIP_MODEL_AGAINST}", "all_filled_profit_usd"] == -5.0   # a loss at .50 = -$5 had it filled
+    assert r.loc[f"skipped: {live.SKIP_BOOKS_LEAN_OVER}", "all_filled_profit_usd"] == 4.0  # a win at .60 = +$4

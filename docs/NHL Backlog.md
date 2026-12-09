@@ -3752,6 +3752,12 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
        lean Over vs Novig (fill rate 52.9% vs 38%), and those fills lose: within the orders the new skips keep, books lean Over
        24 fills 45.8% at .565, -$25.44 (unfilled 73.3%); books not Over 14 fills 64.3% at .511, +$16.90. Candidate third skip:
        books' median lean Over by more than half a point at send (about 3 fills a day left). Not applied; operator decides.
+     - Applied 2026-12-08 (operator "Yes, add it"): skip `books lean Over`, reading each player's own latest snapshot (late
+       snapshots hold only some games; a single latest snapshot missed 35 of 138 orders). Replay of all three skips on sent
+       orders 12-04..12-08 (rules applied in order): kept 42 orders, 15 fills, 60.0% won at .510, +$11.94; books lean Over 38
+       (23 fills, 47.8% at .568, -$20.49); high shooter vs weak D 11 (4 fills, -$12.13); model against 49 (21 fills, -$35.64).
+       12-08 kept: 4 fills, 0 won, -$21.05. Contribution tracking added at the operator's request: `skipped.csv`,
+       `skipped_graded.csv`, `rules.csv` (contract "Novig live maker").
 
 ### P2.115 Novig making: the model chooses which orders to post (research only, pre-registered 2026-12-03)
 
