@@ -3745,6 +3745,13 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
        orders 12-04..12-08: kept 80 orders, 38 fills, 52.6% won at .545, -$8.54 on $205; removed 49 model-against (21 fills,
        38.1% at .549, -$35.64) and 11 high-shooter-vs-weak-D (4 fills, 25.0% at .451, -$12.13). 12-08 alone still lost on kept
        fills (-$33.29; 10 fills, 2 won). Tests: `test_live_skips_*`, `test_opponent_shots_allowed_reads_the_latest_run_before_now`.
+     - Other books vs Novig (operator 2026-12-08: "do we find books are sharper? ... test it"; scratch
+       `tmp/roi/maker_vs_books.py`). Each order's no-vig P(Under 2.5) from the last odds snapshot before send (median 12 books,
+       snapshot median 118 min old; Pinnacle on 96 of 138) vs Novig's (maker price + 1 pt). Books are not sharper: log loss on
+       the outcome Novig 0.6542, book median 0.6622, Pinnacle 0.7061 vs Novig 0.7097 on its rows. But takers fill where books
+       lean Over vs Novig (fill rate 52.9% vs 38%), and those fills lose: within the orders the new skips keep, books lean Over
+       24 fills 45.8% at .565, -$25.44 (unfilled 73.3%); books not Over 14 fills 64.3% at .511, +$16.90. Candidate third skip:
+       books' median lean Over by more than half a point at send (about 3 fills a day left). Not applied; operator decides.
 
 ### P2.115 Novig making: the model chooses which orders to post (research only, pre-registered 2026-12-03)
 
