@@ -6603,6 +6603,11 @@ changed on the site or in station searches.
     points off each 0.5 Over; Carlsson and Sennecke would fall below the Novig price, Granlund, Solberg, Killorn stay Overs.
     The 40-game last-season blend dampens a defense that changed this year, and Anaheim's own finishing (14.0%, 2nd) is not
     in this layer.
+  - Is this season different (operator, same day)? Same date (Oct 1 - Dec 7) beta: 2023-24 -0.50 +- 0.33, 2024-25 -0.18 +-
+    0.13, 2025-26 0.42 +- 0.12, 2026-27 1.05 +- 0.12; rest of prior seasons 0.48 / 0.01 / 0.47. By month this season 0.90 /
+    1.13 / 1.33. Defenses are more spread: goals allowed per game sd 0.46 to Dec 7 (prior 0.35-0.43), points allowed per
+    game VAN 11.9, SJS 10.4 vs CAR 5.9, MIN 6.4. Without VAN 0.92; without VAN, SJS 0.80; without those and CAR, MIN 0.59
+    +- 0.16. Reading: different, partly because the extremes are wider, still above prior seasons without them.
   - Open: shadow MATCHUP_SEASON live; this season's defense weight vs last season's (K); offense-side layer (team and
     player finishing against league, the ANA side); projected starting goalie; rookie rating at observed rate.
 
