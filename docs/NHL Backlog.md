@@ -6584,6 +6584,27 @@ changed on the site or in station searches.
     season only) measured about 10% and were judged on all-row log loss. Next: matchup-first Points (opponent defense from
     this season plus prior seasons, player and team level, projected starter), judged first on whether it reproduces the
     team-by-defense pattern above, then accuracy, then ROI.
+- **2026-12-08: matchup-first Points, first build (operator "Yes, build it"; research only, production unchanged).**
+  `backend/nhl/scripts/research_nhl_points_matchup.py` (report `artifacts/analysis/nhl/points_matchup_2026-12-08/report.md`).
+  Opponent defense = goals allowed per game to date blended with 40 games of last season, factor F over the day's mean;
+  player points ~ baseline x F^beta (baseline: season-to-date points per game blended with 20 games of last season).
+  - Production (MRL) already bends 0.29-0.42 by role (within player), about the three-season history value (0.21 +- 0.05;
+    by season 0.32, -0.06, 0.45). Adding the history gap (arm MATCHUP) bends less and is worse (+0.40 x1000 at 0.5).
+  - This season bends far more: beta 0.98 +- 0.15 at 11-16, 1.06 +- 0.12 at 12-07 (team goals swing stingy to leaky
+    defense, pregame-known: 2026-27 Oct 0.54, Nov 0.60, Dec 0.97 vs prior seasons 0.12-0.52 for the same months).
+  - Arm MATCHUP_SEASON: production x F^(this season's beta, walk-forward, shrunk toward history with the between-season
+    spread 0.27 - production's 0.37). 11-16..12-07, 20 slates, 5,559 player-games:
+    - Gate 1 (team points stingy to leaky): production +0.53, MATCHUP_SEASON +1.36, actual +1.79 (stingy 7.46 vs actual
+      7.74: overshoots there).
+    - Gate 2 log loss x1000: 0.5 -0.94 (SE 0.42), leaky-defense games -2.81; 1.5 -0.55; 2.5 -0.37.
+    - Gate 3 ROI (four books, EV 0-30): 0.5 Over +5.6% (680) vs +7.6% (664); 0.5 Under +0.5% (1,294) vs -2.7% (1,293);
+      1.5 Over +16.2% (289) vs +4.0% (273); 1.5 Under +0.7% vs -1.0%.
+  - ANA@OTT 12-08: OTT's blended rating 2.90 (factor 0.92; this season alone 2.73), Anaheim players x0.957, about 1.5
+    points off each 0.5 Over; Carlsson and Sennecke would fall below the Novig price, Granlund, Solberg, Killorn stay Overs.
+    The 40-game last-season blend dampens a defense that changed this year, and Anaheim's own finishing (14.0%, 2nd) is not
+    in this layer.
+  - Open: shadow MATCHUP_SEASON live; this season's defense weight vs last season's (K); offense-side layer (team and
+    player finishing against league, the ANA side); projected starting goalie; rookie rating at observed rate.
 
 - Status: **STAGE 1 RUNNING 2026-11-16** (was HOLD: start Points shadows together so
   candidates can run side by side rather than one at a time. Production is
