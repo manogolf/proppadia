@@ -3722,6 +3722,14 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
      shooter vs the team last in shots allowed) was "the 2 second no brainer" Over, yet our No was posted and taken. Once
      fills build up: grade filled vs unfilled orders, and filled orders by shooter quality x opponent shots allowed, against the
      model's own fair. Also offered, not decided: let the operator strike players in the morning approval before `yes`.
+     - Result 2026-12-08 (operator after 12-08 went 4-14: "are we being sniped?"). Live orders 12-04..12-08 with a result
+       (graded.csv; 12-08 from NHL play-by-play shots + Novig fills, read keys; scratch `tmp/roi/maker_fill_select.pkl`):
+       unfilled 77 won 67.5% at price .569 (+10.6 pts, SE 5.3); filled 63 won 46.0% at .540 (-8.0 pts, SE 6.1), Stuetzle (filled,
+       3 SOG, lost) not name-matched. Gap 18.6 points, about 2.3 SE. Filled below price on 4 of 5 slates (12-08: 3 of 17 won at
+       .521). Fill timing (median 103 min before puck drop): 0-30 min before -14.2 pts (15), 30-90 -3.7 (16), 90+ -7.2 (32): not
+       only late news. Reading: our posted Unders are taken mostly when the taker is right; the orders nobody takes win. Not yet
+       done: by shooter x opponent, the markout (price after fill), and the paper maker's fill rule against this (paper assumes
+       fills that live does not get). No setting changed.
 
 ### P2.115 Novig making: the model chooses which orders to post (research only, pre-registered 2026-12-03)
 
