@@ -6535,6 +6535,22 @@ changed on the site or in station searches.
   Same day (operator "Yes, record it"): the Under search narrowed to Fair Odds -122 to -100
   (model 50-55%), EV 0 to 10: about +14.3% on 148 (8.2 a slate vs 11.8); the dropped 55-57% band
   returned +2.7% (65). Cells are small (about ±20 points each).
+- **2026-12-08: team-sum scaling of MRL Points to the market's expected team goals (research only; operator, after ANA@OTT
+  1-6 with 8 Anaheim Points Overs on the search: "the market knew ana would struggle to score against ott but we didn't").**
+  MRL takes `team_implied_goals` but responds weakly: on 12-08 a 2.26-goal team summed 8.41 Points-Over-0.5 probability,
+  Anaheim (2.71) 7.37, Ottawa (3.73) 8.06. Test: each team's player means scaled lambda x (c x implied / team sum)^alpha, c
+  fitted on earlier slates only; MRL retro + live, 11-16..12-07 (20 slates, 5,559 player-games, 310 team-games). Scratch
+  `tmp/roi/points_team_scale.py` / `.txt`.
+  - Team level: model team sum vs implied goals corr 0.70, but vs actual team points 0.05; implied goals vs actual 0.23.
+  - Log loss x1000 vs production at 0.5: alpha 0.25 -0.71 (SE 0.25), 0.5 -1.21 (0.50), 0.75 -1.51 (0.75), 1.0 -1.60 (1.00);
+    better in both halves; gain mostly in high-total games (alpha 0.75: high -2.78, middle -1.61, low -0.15). 1.5 and 2.5
+    smaller (-0.1 to -0.5).
+  - ROI (four books, market lines, Points 0.5 EV 0-30): production Over +7.6% (664), Under -2.7% (1,293); alpha 0.75 Over
+    +8.3% (747), Under -0.4% (1,228); alpha 1.0 +8.7% (805) / +0.6% (1,188). Production Overs on low-team-total games (bottom
+    third) were +11.2% (202) over the span, so the ANA@OTT kind did not lose in total; the production weakness is Unders on
+    high-team-total games (-9.1%, 530), which scaling eases (-6.5% to -7.7%, fewer bets).
+  - Reading: a more accurate forecaster (about 2 SE at alpha 0.5-0.75, alphas not pre-registered); ROI change small. Not in
+    production; promotion would follow docs/nhl/model_promotion_rules.md and needs the operator. 12-08 not graded yet.
 
 - Status: **STAGE 1 RUNNING 2026-11-16** (was HOLD: start Points shadows together so
   candidates can run side by side rather than one at a time. Production is
