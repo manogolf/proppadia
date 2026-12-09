@@ -3730,6 +3730,16 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
        only late news. Reading: our posted Unders are taken mostly when the taker is right; the orders nobody takes win. Not yet
        done: by shooter x opponent, the markout (price after fill), and the paper maker's fill rule against this (paper assumes
        fills that live does not get). No setting changed.
+     - Follow-up same day (operator "Yes, run them"; scratch `tmp/roi/live_maker_markout.py`, rows
+       `tmp/roi/live_maker_markout_rows.csv`). Markout on live fills with a Novig fair before the fill (40 of 74 fill events;
+       taker trades collected through 12-07, so 12-08 has none yet), reusing `research_nhl_novig_markouts.Fair`: our price
+       +1.01 cents under Novig fair at the fill, then -0.51 c at 30 min and -0.64 c by puck drop (SE 0.10 / 0.17). The Novig
+       price barely moves; takers' information is not showing up in Novig's own price.
+     - Which fills lose (filled won vs price; unfilled won vs price): high shooters (Under < .50) 27.8% vs .436 / 60.0% vs .439
+       (38 orders); others 53.3% vs .582 / 70.2% vs .615 (102). Model against the Under (model_edge <= 0): 38.1% vs .549 /
+       82.1% vs .565 (49); model for the Under: 50.0% vs .536 / 59.2% vs .572 (91). Opponent shots allowed (115 matched): no
+       pattern (fewer 41.4% vs .534; more 53.8% vs .548). Lean: fills the model disagrees with carry most of the loss (about 21
+       fills at -17 pts vs about 42 at -3.6); posting only model-for Unders is the candidate rule. Not applied; operator decides.
 
 ### P2.115 Novig making: the model chooses which orders to post (research only, pre-registered 2026-12-03)
 
