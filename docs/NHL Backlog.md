@@ -3871,6 +3871,14 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
        orders: 92.4% agree with Novig's actual fills (caught 64 of 68; 7 false fills); proxy P/L -$61.16 vs actual -$62.15.
        Skipped 12-09 (34 orders): 18 would have filled, P/L +$29.39 (model against 8 fills 87.5% won +$17.39; high-volume 5,
        +$7.55; books lean Over 4, +$2.53; gap 1, +$1.92). One slate; skipped.csv starts 12-09. Can run each reconcile.
+     - Every saved day (2026-12-10, operator "is this something that can be tested for each saved day?";
+       `tmp/roi/skip_replay_days.py`): the paper maker's SOG 2.5 Under orders at 1 point (its paper fills not used), 11-22..12-09,
+       17 slates, 1,058 orders; rules in live order with inputs as of posting; fills estimated from Novig's public trades.
+       No rules: 474 would fill, est P/L +$36.94. 12-08 rule set, est P/L of what each removed: model against Under 202 fills
+       62.9% won +$79.90, high-volume 105 fills +$34.99, books lean Over 121 fills -$60.25, gap -$0.97; kept 36 fills -$16.73.
+       12-10 rule set: MEM_ROLE against Under 174 fills 64.9% won +$107.40, high-volume +$10.05, books lean Over -$72.78; kept
+       34 fills -$6.76. Over these days the against-the-Under skip (either model) removed winning fills; books lean Over is the
+       one rule that removed losers. Rules were chosen on live fills 12-04..12-08; this replay is broader. Operator decides.
      - Live fills by matchup (operator 2026-12-09: "lines are fairly stable once published ... knowledge in most cases, and we
        are circling that with competitive stat comparisons at player and team level. run on makers fills."; scratch
        `tmp/roi/maker_fills_matchup.py`). 140 live orders 12-04..12-08, each on the last MATCHUP_SOG run before it was sent.
