@@ -3836,6 +3836,13 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
        well below 0.769 / 0.823, a bit below 0.854 / 0.872, at/above 0.954 / 1.029 (491-888 player-games per cell). Gap
        narrows later (games 31-55: 0.83-0.91 vs 1.01). Players (8+ games): held their rate 11% (well below, 54), 26% (a bit
        below, 54), 35% (at/above, 71). Same pattern both seasons: size the pull by agreement and by games played.
+       SOG shadows combined (2026-12-10, operator "if combined do those shadows close more than standing alone?";
+       `tmp/roi/sog_shadows_combined.py`; 6,009 live rows 11-16..12-09; weights fit on the other weeks, scored on the held-out
+       week): share of V2's gap to the market closed on two-sided lines 1.5 / 2.5 / 3.5 - best single arm SOG_MEM_ROLE 75% /
+       45% / 25%; four arms combined 70% / 58% / 103%; four arms + top-end pull + two-season range 118% / 122% / 168% (model
+       minus market x1000 -0.44 / -1.00 / -2.40). Slate bootstrap vs V2: 1.5 -2.89 [-6.52, +0.32], 2.5 -5.66 [-8.53, -2.74],
+       3.5 -5.93 [-9.81, -1.96]; vs market every interval spans zero. Weights: MEM_ROLE 0.61, PPU -0.67, TOT_PPU 0.68,
+       MATCHUP 1.16, pull -0.08, range 0.25. Four weeks only; weights shift as weeks are added.
      - Live fills by matchup (operator 2026-12-09: "lines are fairly stable once published ... knowledge in most cases, and we
        are circling that with competitive stat comparisons at player and team level. run on makers fills."; scratch
        `tmp/roi/maker_fills_matchup.py`). 140 live orders 12-04..12-08, each on the last MATCHUP_SOG run before it was sent.
