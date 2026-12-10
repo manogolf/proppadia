@@ -6802,6 +6802,11 @@ changed on the site or in station searches.
     better [95%]: Points 0.5 all player-games log loss -1.06 [-1.90, -0.31], Brier -0.49 [-0.88, -0.14]; two-sided 0.5 lines
     -1.59 [-2.75, -0.51], Brier -0.73 [-1.29, -0.21]; better in 3 of 4 weeks. 1.5 and 2.5 better, intervals reach zero
     (two-sided 1.5 -1.38 [-2.84, +0.09]). No segment worse. Route C needs 2 live weekly evaluations (12-13, 12-20).
+  - **Promoted to Points production 2026-12-10** (operator "for points I would like to override the 12-13 review and send the
+    arm into production"; route C not complete). Live 12-09 (107 player-games) log loss vs MRL: 0.5 0.5488 vs 0.5557, 1.5
+    0.2401 vs 0.2410, 2.5 0.1319 vs 0.1344. Production path on the 12-10 19:33 UTC capture: equal to the shadow output.
+    Identity `bd6ebcef…`; rollback `PRODUCTION_DERIVED = None`; MRL is the per-slate fallback and stays a graded shadow.
+    The 12-13 and 12-20 weekly reviews read it vs MRL; watch the stingy-defense overshoot (gate 1) and the 0.5 Over ROI.
   - Open: this season's defense weight vs last season's (K); offense-side layer (team and
     player finishing against league, the ANA side); projected starting goalie; rookie rating at observed rate.
 

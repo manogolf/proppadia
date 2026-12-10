@@ -272,6 +272,13 @@ regular-season games before the slate, baseline season-to-date points per game b
 restored 2023-25 outcomes; read only. Output `arm=MATCHUP_SEASON/` (predictions + summary with beta used, beta this season and
 its SE, rows, factor range). 2026-11-16..12-08 scored retrospectively 2026-12-08 from data before each slate; live from 12-09.
 The grader includes it (`arm_names()`).
+Points production from 2026-12-10 (operator, "override the 12-13 review and send the arm into production";
+`PRODUCTION_DERIVED = "MATCHUP_SEASON"` in `points_candidate_shadows.py`): inside the daily run, after `TOTALS_PPU_3S_MRL` scores
+the capture, MATCHUP_SEASON scores it with `"role": "PRODUCTION"` and its probabilities are `points_predictions.csv`. Identity
+`bd6ebcef…` (`production_model_identity`: MRL's `d4b46203…` hashed with the arm name and constants); the receipt's
+`production_model` names `arm`, `base_arm` and `derived` (beta used, season rows). If the step cannot score, the slate keeps
+MRL (`derived.status = FALLBACK_TO_BASE_ARM`). `production_source` (site publisher) reads the derived output first, then MRL.
+Rollback: `PRODUCTION_DERIVED = None` (production returns to MRL alone). MRL and 2f0824cf stay graded as shadows.
 
 SOG candidate shadows (2026-11-20, P2.60; operator "SOG PP-unit shadow"). Arms frozen under
 `artifacts/analysis/nhl/sog_candidate_shadows_2026-11-20/arm=<name>/` (contract + HGB Poisson artifact;

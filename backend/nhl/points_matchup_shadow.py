@@ -13,7 +13,8 @@ expected points by F ** (beta_season - MODEL_BETA):
 Everything comes from stored data, strictly before the slate date: this season's postgame reconciliations
 (``canonical_skater_outcomes.csv``, goals summed per team-game, shootout goals not counted) and last season's restored
 player-game outcomes. Derived arm: no fitted artifact; it reads production's predictions for the same capture and
-writes ``OUTPUT_ROOT/.../arm=MATCHUP_SEASON/`` beside the frozen arms. Shadow only; production is unchanged.
+writes ``OUTPUT_ROOT/.../arm=MATCHUP_SEASON/`` beside the frozen arms. Points production from 2026-12-10 (operator,
+"override the 12-13 review and send the arm into production"; ``shadow.PRODUCTION_DERIVED``).
 """
 from __future__ import annotations
 
@@ -118,8 +119,13 @@ def season_beta(games: pd.DataFrame, day: str) -> dict:
     return {"beta": w * b + (1 - w) * PRIOR_BETA, "beta_season": b, "se": se, "rows": int(len(g))}
 
 
-def score_capture(capture_dir: Path, *, output_root: Path = shadow.OUTPUT_ROOT) -> dict:
-    """Write MATCHUP_SEASON for one capture from production's (BASE_ARM) predictions; skips when done or not ready."""
+def constants() -> dict:
+    return {"DEF_K": DEF_K, "BASE_K": BASE_K, "PRIOR_BETA": PRIOR_BETA, "PRIOR_SD": PRIOR_SD, "MODEL_BETA": MODEL_BETA}
+
+
+def score_capture(capture_dir: Path, *, output_root: Path = shadow.OUTPUT_ROOT, production: bool = False) -> dict:
+    """Write MATCHUP_SEASON for one capture from BASE_ARM's predictions; skips when done or not ready.
+    ``production`` marks the output as the run's production Points (``shadow.PRODUCTION_DERIVED``, 2026-12-10)."""
     capture_dir = Path(capture_dir)
     out = shadow.output_dir(capture_dir, ARM, output_root)
     if (out / "summary.json").is_file():
@@ -146,12 +152,13 @@ def score_capture(capture_dir: Path, *, output_root: Path = shadow.OUTPUT_ROOT) 
     frame[cols].to_csv(out / "predictions.csv", index=False, float_format="%.10g")
     summary = {"schema_version": shadow.SCHEMA, "arm": ARM, "derived_from": BASE_ARM, "slate_date": day,
                "capture_dir": str(capture_dir.relative_to(shadow.ROOT)), "rows": int(len(frame)),
-               "constants": {"DEF_K": DEF_K, "BASE_K": BASE_K, "PRIOR_BETA": PRIOR_BETA, "PRIOR_SD": PRIOR_SD,
-                             "MODEL_BETA": MODEL_BETA},
+               "constants": constants(),
                "beta_used": round(fit["beta"], 4), "beta_season": None if fit["beta_season"] is None else round(fit["beta_season"], 4),
                "beta_season_se": None if fit["se"] is None else round(fit["se"], 4), "season_rows": fit["rows"],
                "season_dates": int(games.date.nunique()), "factor_range": [round(float(factor.min()), 4), round(float(factor.max()), 4)],
                "scored_at_utc": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
-               "role": "SHADOW", "production_unchanged": True, "database_writes": 0}
+               **({"model_identity_sha256": shadow.production_model_identity()} if production else {}),
+               "role": "PRODUCTION" if production else "SHADOW", "production_unchanged": not production,
+               "database_writes": 0}
     (out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     return {"status": "SCORED", "arms": [ARM], "rows": int(len(frame)), "path": str(capture_dir)}

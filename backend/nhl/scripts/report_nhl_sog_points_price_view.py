@@ -164,8 +164,8 @@ def _fair_band(p: float) -> str:
 
 def current_points_identity() -> str:
     from backend.nhl import points_candidate_shadows as arms
-    if arms.PRODUCTION_ARM:   # production arm (operator 2026-12-06)
-        return json.loads((arms.CONTRACT_ROOT / f"arm={arms.PRODUCTION_ARM}" / "contract.json").read_text())["model_identity_sha256"]
+    if arms.PRODUCTION_ARM:   # production arm (operator 2026-12-06), with its derived step (2026-12-10)
+        return arms.production_model_identity()
     from backend.nhl.scripts import score_nhl_points_hgb_shadow as scorer
     return json.loads(scorer.CONTRACT_PATH.read_text())["model_identity_sha256"]
 

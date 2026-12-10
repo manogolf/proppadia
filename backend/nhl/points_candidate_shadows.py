@@ -63,6 +63,11 @@ MRL_HISTORY = CONTRACT_ROOT / f"arm={MRL_ARM}" / "points_history_2023_2025.csv.g
 # Rollback: set to None; production returns to the capture's own model (2f0824cf, UTAH_2024 contract),
 # which scores every capture as a shadow meanwhile.
 PRODUCTION_ARM: str | None = MRL_ARM
+# Derived step on PRODUCTION_ARM's predictions (operator 2026-12-10, "override the 12-13 review and send the arm into
+# production"): MATCHUP_SEASON (``points_matchup_shadow``) bends expected points with the opponent's defense; its
+# probabilities are the production Points. If the step cannot score, the slate keeps PRODUCTION_ARM and the receipt
+# says so. Rollback: set to None; production returns to PRODUCTION_ARM alone (MRL, 2026-12-06..12-10).
+PRODUCTION_DERIVED: str | None = "MATCHUP_SEASON"
 PRED_COLS = ["expected_points", "prob_over_0_5", "prob_over_1_5", "prob_over_2_5"]
 TEAM_IDS = {"ANA": 24, "BOS": 6, "BUF": 7, "CAR": 12, "CBJ": 29, "CGY": 20, "CHI": 16, "COL": 21, "DAL": 25,
             "DET": 17, "EDM": 22, "FLA": 13, "LAK": 26, "MIN": 30, "MTL": 8, "NJD": 1, "NSH": 18, "NYI": 2,
@@ -290,6 +295,17 @@ def score_capture(capture_dir: Path, *, output_root: Path = OUTPUT_ROOT, contrac
     return {"status": "SCORED", "arms": scored, "rows": int(len(frame)), "path": str(capture_dir)}
 
 
+def production_model_identity() -> str:
+    """Identity of the production Points model: PRODUCTION_ARM's fitted identity, or, with PRODUCTION_DERIVED,
+    a hash of it with the derived step's name and frozen constants (so its records stay apart from MRL's)."""
+    base = json.loads((CONTRACT_ROOT / f"arm={PRODUCTION_ARM}" / "contract.json").read_text())["model_identity_sha256"]
+    if not PRODUCTION_DERIVED:
+        return base
+    from backend.nhl import points_matchup_shadow as matchup
+    blob = {"base_model_identity_sha256": base, "derived": matchup.ARM, "constants": matchup.constants()}
+    return hashlib.sha256(json.dumps(blob, sort_keys=True).encode()).hexdigest()
+
+
 def production_predictions(capture_dir: Path, *, output_root: Path = OUTPUT_ROOT,
                            contract_root: Path = CONTRACT_ROOT) -> tuple[pd.DataFrame, dict[str, Any]]:
     """Score ``PRODUCTION_ARM`` on a fresh capture and return its predictions (KEYS + PRED_COLS) and identity.
@@ -317,6 +333,31 @@ def production_predictions(capture_dir: Path, *, output_root: Path = OUTPUT_ROOT
                 "summary_path": str(out / "summary.json"), "odds_observation": summary.get("odds_observation"),
                 "coverage": summary.get("coverage"),
                 "mrl_rows_matched": (summary.get("mrl") or {}).get("sog_rows_matched")}
+    if PRODUCTION_DERIVED:
+        from backend.nhl import points_matchup_shadow as matchup
+        try:
+            done = matchup.score_capture(capture_dir, output_root=output_root, production=True)
+            if done.get("status") != "SCORED":
+                raise RuntimeError(f"POINTS_PRODUCTION_DERIVED_NOT_SCORED:{done.get('status')}")
+            d_out = output_dir(capture_dir, matchup.ARM, output_root)
+            derived = pd.read_csv(d_out / "predictions.csv")
+            if (derived.duplicated(KEYS).any() or derived[PRED_COLS].isna().any().any()
+                    or set(map(tuple, derived[KEYS].to_numpy())) != set(map(tuple, preds[KEYS].to_numpy()))):
+                raise RuntimeError("POINTS_PRODUCTION_DERIVED_PREDICTIONS_INVALID")
+        except Exception as error:   # the slate keeps PRODUCTION_ARM; the receipt says why
+            identity["derived"] = {"arm": PRODUCTION_DERIVED, "status": "FALLBACK_TO_BASE_ARM",
+                                   "failure": f"{type(error).__name__}:{error}"}
+            return preds[KEYS + PRED_COLS], identity
+        d_summary = json.loads((d_out / "summary.json").read_text())
+        identity.update({"arm": matchup.ARM, "base_arm": PRODUCTION_ARM,
+                         "base_model_identity_sha256": identity["model_identity_sha256"],
+                         "model_identity_sha256": production_model_identity(),
+                         "predictions_path": str(d_out / "predictions.csv"),
+                         "predictions_sha256": sha256(d_out / "predictions.csv"),
+                         "summary_path": str(d_out / "summary.json"),
+                         "derived": {"arm": matchup.ARM, "status": "PRODUCTION", "beta_used": d_summary.get("beta_used"),
+                                     "season_rows": d_summary.get("season_rows"), "constants": d_summary.get("constants")}})
+        return derived[KEYS + PRED_COLS], identity
     return preds[KEYS + PRED_COLS], identity
 
 
@@ -326,9 +367,11 @@ def production_source(capture_dir: Path, output_root: Path = OUTPUT_ROOT) -> tup
     capture_dir = Path(capture_dir)
     cap = pd.read_csv(capture_dir / "predictions.csv")
     if PRODUCTION_ARM:
-        out = output_dir(capture_dir, PRODUCTION_ARM, output_root)
-        summary = json.loads((out / "summary.json").read_text()) if (out / "summary.json").is_file() else {}
-        if summary.get("role") == "PRODUCTION":
+        for name in [n for n in (PRODUCTION_DERIVED, PRODUCTION_ARM) if n]:   # the derived step first (2026-12-10)
+            out = output_dir(capture_dir, name, output_root)
+            summary = json.loads((out / "summary.json").read_text()) if (out / "summary.json").is_file() else {}
+            if summary.get("role") != "PRODUCTION":
+                continue
             arm = pd.read_csv(out / "predictions.csv")[KEYS + PRED_COLS]
             frame = cap.drop(columns=[c for c in PRED_COLS if c in cap]).merge(arm, on=KEYS, how="left",
                                                                                validate="one_to_one")

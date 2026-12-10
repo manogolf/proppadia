@@ -150,3 +150,53 @@ class ProductionSourceTests(unittest.TestCase):
     def test_no_arm_output_leaves_the_capture_model(self):
         _, identity = self.source(self.root / "missing")
         self.assertEqual(identity, "capturemodel")
+
+
+class ProductionDerivedTests(unittest.TestCase):
+    """Operator 2026-12-10: MATCHUP_SEASON on top of the production arm is production Points; MRL is the fallback."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.cap = self.root / "cap"
+        self.cap.mkdir()
+        pd.DataFrame({"game_id": [1, 1], "player_id": [7, 8], "expected_points": [0.5, 0.6],
+                      "prob_over_0_5": [0.4, 0.45], "prob_over_1_5": [0.1, 0.12], "prob_over_2_5": [0.02, 0.03]}
+                     ).to_csv(self.cap / "predictions.csv", index=False)
+        (self.cap / "model_identity.json").write_text(json.dumps({"model_identity_sha256": "capturemodel"}))
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def out(self, name, role, p0):
+        out = self.root / name
+        out.mkdir()
+        pd.DataFrame({"game_id": [1, 1], "player_id": [7, 8], "expected_points": [0.8, 0.9],
+                      "prob_over_0_5": p0, "prob_over_1_5": [0.2, 0.22], "prob_over_2_5": [0.05, 0.06]}
+                     ).to_csv(out / "predictions.csv", index=False)
+        (out / "summary.json").write_text(json.dumps({"role": role, "model_identity_sha256": f"{name}model"}))
+        return out
+
+    def source(self):
+        from unittest import mock
+        with mock.patch.object(sh, "output_dir", side_effect=lambda cap, arm, root=None: self.root / arm):
+            return sh.production_source(self.cap)
+
+    def test_derived_production_output_is_the_source(self):
+        self.out(sh.PRODUCTION_ARM, "PRODUCTION", [0.5, 0.55])
+        self.out(sh.PRODUCTION_DERIVED, "PRODUCTION", [0.6, 0.65])
+        frame, identity = self.source()
+        self.assertEqual((identity, list(frame.prob_over_0_5)), (f"{sh.PRODUCTION_DERIVED}model", [0.6, 0.65]))
+
+    def test_derived_shadow_output_leaves_the_production_arm(self):
+        self.out(sh.PRODUCTION_ARM, "PRODUCTION", [0.5, 0.55])
+        self.out(sh.PRODUCTION_DERIVED, "SHADOW", [0.6, 0.65])
+        frame, identity = self.source()
+        self.assertEqual((identity, list(frame.prob_over_0_5)), (f"{sh.PRODUCTION_ARM}model", [0.5, 0.55]))
+
+    def test_identity_differs_from_the_base_arm_and_rollback_restores_it(self):
+        from unittest import mock
+        base = json.loads((sh.CONTRACT_ROOT / f"arm={sh.PRODUCTION_ARM}" / "contract.json").read_text())["model_identity_sha256"]
+        self.assertNotEqual(sh.production_model_identity(), base)
+        with mock.patch.object(sh, "PRODUCTION_DERIVED", None):
+            self.assertEqual(sh.production_model_identity(), base)

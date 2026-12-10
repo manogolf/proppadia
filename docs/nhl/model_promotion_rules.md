@@ -92,6 +92,31 @@ Used when training or live data were wrong, as with the PP-TOI refit
   qualify.
 
 ## Operator decisions outside these routes
+- **2026-12-10, Points: the derived arm `MATCHUP_SEASON` is production, on top of
+  `TOTALS_PPU_3S_MRL`; MRL alone is the fallback, not retired.** Operator: "for
+  points I would like to override the 12-13 review and send the arm into
+  production." Route C (two live weekly evaluations, 12-13 and 12-20) was not
+  complete: the evidence is the retrospective 11-16..12-08 (scored from data
+  before each slate) plus one live slate. Bootstrap 2026-12-09, paired vs MRL,
+  5,000 slate resamples, x1000 [95%]: 0.5 all player-games log loss -1.06
+  [-1.90, -0.31], Brier -0.49 [-0.88, -0.14]; two-sided 0.5 lines -1.59 [-2.75,
+  -0.51]; 1.5 and 2.5 better with intervals reaching zero; better in 3 of 4
+  weeks; no segment worse. ROI (four books, EV 0-30, 11-16..12-07): 0.5 Over
+  +5.6% (680) vs +7.6% (664); 0.5 Under +0.5% (1,294) vs -2.7%; 1.5 Over +16.2%
+  (289) vs +4.0% (273). Live 12-09 (107 player-games): log loss 0.5 0.5488 vs
+  MRL 0.5557, 1.5 0.2401 vs 0.2410, 2.5 0.1319 vs 0.1344. Live parity, 12-10
+  19:33 UTC capture through the production path: 557 players, equal to the live
+  shadow output (max difference 0). How it runs: inside the daily run, after
+  MRL scores the capture, `points_candidate_shadows.production_predictions`
+  scores MATCHUP_SEASON (`"role": "PRODUCTION"`) and its probabilities are
+  `points_predictions.csv`; identity `bd6ebcef…` = hash of MRL's `d4b46203…`
+  with the arm name and frozen constants (`production_model_identity`), so its
+  records stay apart from MRL's. If the step cannot score, the slate keeps MRL
+  and the receipt's `production_model.derived` says `FALLBACK_TO_BASE_ARM`.
+  Rollback: `PRODUCTION_DERIVED = None` in
+  `backend/nhl/points_candidate_shadows.py`. First slate: the first daily run
+  after this commit on 2026-12-10. The 12-13 and 12-20 reviews still read it
+  against MRL (now its shadow) and 2f0824cf.
 - **2026-12-06, Points: the shadow arm `TOTALS_PPU_3S_MRL` (`d4b46203…`) is
   production; the goals + assists model `2f0824cf…` is demoted to a shadow,
   not retired.** Operator: "promote now and demote current production to

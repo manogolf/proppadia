@@ -225,10 +225,10 @@
     },
     {
       "backlog": "P2.58, P2.96, P2.106",
-      "item": "Points production MRL (from 2026-12-06) vs shadows 2f0824cf, B23, LONG",
+      "item": "Points production MATCHUP_SEASON on MRL (from 2026-12-10; MRL production 2026-12-06..12-10) vs shadows MRL, 2f0824cf, B23, LONG",
       "kind": "shadow",
       "status": "running",
-      "check": "weekly: MRL vs 2f0824cf paired log loss and ROI; fallback count; top-defense 0.5 and 2.5 early-season tiers"
+      "check": "weekly: MATCHUP_SEASON vs MRL and 2f0824cf paired log loss and ROI by line-side; derived fallback count; stingy-defense overshoot; top-defense 0.5 and 2.5 early-season tiers"
     },
     {
       "backlog": "P2.98",
