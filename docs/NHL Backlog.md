@@ -3819,6 +3819,13 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
        top (season rate alone 3.52, formula 3.45 vs actual 2.89); the 180-game shrunk rate is nearly right (3.14; slope of
        actual on it 0.96 vs V2 0.90). Tail shape is fine once the mean is lowered (V2 2.5+ at 0.91 x V2: 4+ 0.281 vs observed
        0.292), so the earlier "tails too generous" finding is this level overshoot, not the Poisson shape.
+       Correction: `shrunk_lambda_180` is the last-20-game rate shrunk with 180 minutes of league prior, not a 180-game rate.
+       Longer shots/60 range (2026-12-10, `tmp/roi/sog_v2_long_range.py`, out of sample by week, 6,009 rows): V2 has 5/10/20
+       games, this season and last season apart, nothing pooled across seasons. This+last season pooled (last weighted 82
+       games) carries weight V2 lacks (+0.24, SE 0.08; 20-game rate adds nothing, -0.04); alone it gains little (log loss x1000
+       1.5 -0.29, 2.5 -0.61) and leaves the 2.5+ overshoot (0.90). Shrinking V2 toward the slate mean (V2^0.92, SE 0.03) fixes
+       most of the top: 2.5+ rows 2.5 line -7.7, actual/pred 0.948. Both together best: all rows 1.5 -0.76, 2.5 -1.97, 3.5 -1.32;
+       2.5+ rows -6.7 / -8.5 / -5.3. In-window only (4 weeks); a shadow would test it live.
      - Live fills by matchup (operator 2026-12-09: "lines are fairly stable once published ... knowledge in most cases, and we
        are circling that with competitive stat comparisons at player and team level. run on makers fills."; scratch
        `tmp/roi/maker_fills_matchup.py`). 140 live orders 12-04..12-08, each on the last MATCHUP_SOG run before it was sent.
