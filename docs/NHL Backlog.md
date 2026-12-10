@@ -3843,6 +3843,13 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
        minus market x1000 -0.44 / -1.00 / -2.40). Slate bootstrap vs V2: 1.5 -2.89 [-6.52, +0.32], 2.5 -5.66 [-8.53, -2.74],
        3.5 -5.93 [-9.81, -1.96]; vs market every interval spans zero. Weights: MEM_ROLE 0.61, PPU -0.67, TOT_PPU 0.68,
        MATCHUP 1.16, pull -0.08, range 0.25. Four weeks only; weights shift as weeks are added.
+       Held-out check (operator "demonstrate why it should be considered"; `tmp/roi/sog_combined_holdout.py`): weights fit
+       once on 11-16..12-09, frozen, scored on 10-25..11-15 (22 slates, 5,280 rows; retrospective arms, V2 rescored;
+       MATCHUP_SOG scored to tmp/roi/matchup_retro). It does not hold: all together vs V2 x1000 two-sided 1.5 +0.91
+       [-2.71, +4.00], 2.5 +0.76, 3.5 +2.74 (worse); pull + range worse at 1.5 and 2.5 (early season, few games); four arms
+       combined -0.09 / -0.62 / -0.39, about SOG_MEM_ROLE alone (-0.07 / -0.94 / -0.71). The 11-16..12-09 gain was largely fit
+       to that window. Past seasons cannot test the whole: V2 is fitted on 2024-25 and 2025-26 and the arms need captured
+       daily inputs. Not run as a shadow.
      - Live fills by matchup (operator 2026-12-09: "lines are fairly stable once published ... knowledge in most cases, and we
        are circling that with competitive stat comparisons at player and team level. run on makers fills."; scratch
        `tmp/roi/maker_fills_matchup.py`). 140 live orders 12-04..12-08, each on the last MATCHUP_SOG run before it was sent.
