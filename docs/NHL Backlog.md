@@ -3808,6 +3808,11 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
        Promotion bootstrap 2026-12-09 (paired, 5,000 slate resamples, vs V2, 11-16..12-08): log loss x1000 all player-games
        1.5 -0.48 [-1.21, +0.22], 2.5 -0.16 [-0.83, +0.62], 3.5 -0.14 [-0.79, +0.59]; two-sided 1.5 -0.75 [-1.83, +0.29], 2.5
        -0.67, 3.5 -1.09. Better at every line, no interval clear of zero.
+       Why it is not close (2026-12-10, `tmp/roi/sog_matchup_why.py`): the change is small, not wrong. SOG shifts V2 by 1.9%
+       on average (middle half within +/-1.5%) vs 3.2% for Points: teams' shots allowed spread less (0.84-1.13 vs 0.82-1.32)
+       and V2 already carries about half the bend (0.43 of 0.81). Results back the full size (Poisson slope of actual on the
+       shift +1.19, SE 0.44; Points +1.79, SE 0.42). The larger SOG miss is volume, which the matchup leaves alone: V2 2.5+
+       expected SOG actual/V2 0.912 (475 player-games, about 3 SE), under 1.3 actual/V2 1.026 (2,868).
      - Live fills by matchup (operator 2026-12-09: "lines are fairly stable once published ... knowledge in most cases, and we
        are circling that with competitive stat comparisons at player and team level. run on makers fills."; scratch
        `tmp/roi/maker_fills_matchup.py`). 140 live orders 12-04..12-08, each on the last MATCHUP_SOG run before it was sent.
