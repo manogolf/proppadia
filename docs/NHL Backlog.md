@@ -3826,6 +3826,11 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
        1.5 -0.29, 2.5 -0.61) and leaves the 2.5+ overshoot (0.90). Shrinking V2 toward the slate mean (V2^0.92, SE 0.03) fixes
        most of the top: 2.5+ rows 2.5 line -7.7, actual/pred 0.948. Both together best: all rows 1.5 -0.76, 2.5 -1.97, 3.5 -1.32;
        2.5+ rows -6.7 / -8.5 / -5.3. In-window only (4 weeks); a shadow would test it live.
+       Pull vs shooters who are that good (`tmp/roi/sog_v2_pull_established.py`, V2 2.5+): last season at/above V2 (292) actual/V2
+       0.939, after the pull 0.984; last season a bit below (181) 0.874 -> 0.915; well below (13) 0.767 -> 0.800. The pull does
+       not hurt established shooters on average; it under-corrects those high only this season. 18 players averaging V2 3.0+:
+       7 at 1.03-1.10 of V2 (the pull would sit about 5% under them), the rest 0.48-0.98. Points to a pull sized by agreement
+       with last season, not one fixed amount.
      - Live fills by matchup (operator 2026-12-09: "lines are fairly stable once published ... knowledge in most cases, and we
        are circling that with competitive stat comparisons at player and team level. run on makers fills."; scratch
        `tmp/roi/maker_fills_matchup.py`). 140 live orders 12-04..12-08, each on the last MATCHUP_SOG run before it was sent.
