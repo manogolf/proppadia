@@ -3574,6 +3574,32 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     SOG 2.5 Under for players with 1-50 last-season games from 12-02; (b) removal rule for their 2.5 Overs, tested on the same new slates. Review 12-31.
   - Operator 2026-12-01 "Yes, track it": both rules pre-registered as P2.76.
 
+### P2.120 Input watch notes graded: which say skip or back (research, 2026-12-09)
+
+- Operator 2026-12-09 (after 12-09's Luke Hughes Under lost with a role-up note): the notes "do not point to avoid or back the
+  pick"; "Yes, grade the notes". Scratch `tmp/roi/watch_notes_market.py` (all two-sided lines) and
+  `tmp/roi/watch_notes_grade.py` (station plays). Each note's favoured side graded on Points 0.5 and SOG 1.5 at the watch's own
+  median no-vig price, latest run before 22:00 UTC each slate, 24 slates 11-12..12-08 (`line_market` starts 11-12); notes with
+  no direction graded on the model's side. Won minus price in points (SE); no vig, so a real price needs about 2 more.
+- Back (the note's side beat price):
+  - SOG role up, model and market 5+ apart, model side: 362 lines +5.6 (2.5); Over 287 +6.3 (2.8). Today "information only".
+  - Role up, model ahead of the market ("check news"), model side Points Over: 63 lines +17.0 (6.1).
+  - NHL.com line move DOWN, Under: Points 188 lines +6.5 (3.5), SOG 151 +2.9 (4.0). (12-09 Cowan Over lost against one.)
+  - Role down, model ahead, model side Points Under: 148 +5.4 (3.9).
+  - Big gap the watch explains, model side, SOG: 127 lines about +6.6 both sides (Points Under -2.4).
+  - Hot streak Over: 1,079 lines +2.2 (1.5), both lanes about +2.
+  - Own team on a back-to-back, Points Under: 666 +2.7 (1.9).
+- Skip (the note's side lost to price):
+  - Opponent has regulars out, Points Over: 675 lines -3.5 (1.8); SOG +0.4.
+  - Daily Faceoff PP move up, Over: 90 lines -5.0 (5.1).
+- Nothing either way: facing a backup goalie (1,780 lines +0.4), own team regulars out (-0.9), role up with the model behind
+  (Over +2.1; the removal-candidate rule on Points Unders stays, +$372 season), role down with the model behind, NHL.com line
+  move up (Points Over -2.9, SOG Over +4.7), big gap no input explains (46 lines).
+- Station plays (650 since 10-28) touched by notes are too few per note to grade apart; they point the same way where both
+  exist (line move down: Overs 3-3 -10.6 pts).
+- Next (operator decides): give the Highlights a side and record per note (back / skip / information), and fold the back and
+  skip notes into the station read and the weekly review.
+
 ### P2.119 Weekly review register: findings, tests, shadows and backlog decisions (2026-12-06)
 
 Operator 2026-12-06: "should we look at earlier findings next? find what try, keep, reject?", then "start and insert into
