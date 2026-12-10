@@ -3850,6 +3850,13 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
        combined -0.09 / -0.62 / -0.39, about SOG_MEM_ROLE alone (-0.07 / -0.94 / -0.71). The 11-16..12-09 gain was largely fit
        to that window. Past seasons cannot test the whole: V2 is fitted on 2024-25 and 2025-26 and the arms need captured
        daily inputs. Not run as a shadow.
+       SOG_MEM_ROLE at 2.5 (operator 2026-12-10 "if mem role improves 2.5 let's look there again"; `tmp/roi/sog_memrole_25.py`,
+       `tmp/roi/maker_memrole_replay.py`): two-sided 2.5 log loss x1000 vs V2 -1.68 [-5.63, +1.89] (10-25..11-15, 1,725) and
+       -2.09 [-5.11, +0.71] (11-16..12-09, 2,077): better in both windows, closing about 40% of V2's gap to the market; neither
+       interval clears zero alone. ROI at the best 1 pm price, all books, EV 0+, both windows: Overs MEM_ROLE -3.4% (1,111) vs
+       V2 -6.5% (1,177); Unders +2.1% (1,047) vs +2.1% (1,004). Novig 2.5 Unders 12-04..12-09 (177 orders, sent and skipped,
+       graded on outcome): upload against / MEM_ROLE for 27 won 74.1% at .559; upload for / MEM_ROLE against 12 won 50.0% at
+       .594; agree-for 104 won 57.7% at .560; agree-against 34 won 58.8% at .576. Fills in the disagreement cells 5 and 7.
      - Live fills by matchup (operator 2026-12-09: "lines are fairly stable once published ... knowledge in most cases, and we
        are circling that with competitive stat comparisons at player and team level. run on makers fills."; scratch
        `tmp/roi/maker_fills_matchup.py`). 140 live orders 12-04..12-08, each on the last MATCHUP_SOG run before it was sent.
