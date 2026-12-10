@@ -570,7 +570,11 @@ orders already sent that slate (operator 2026-12-05, "make it $25 per game"; fro
 the games). Within a game, markets go in Novig market-ID order until its $25 is used.
 Live-only skips (operator 2026-12-08, "remove the orders that will lose"; P2.116 fill study: filled Unders the model
 disagreed with ran -17 pts under price, high shooters -16). On top of the paper skip flags, the live maker drops a SOG 2.5 Under
-when (a) the model's own price at send time is at or below our price (`model against Under`), or (a2) V2 expects the player to
+when (a) the model's Under chance at send time is at or below our price: from 2026-12-10 (operator, "I would rather live
+test"; "Replace in the rule") the model is SOG_MEM_ROLE (Poisson P(SOG <= 2) from its expected SOG in the slate's latest SOG
+shadow run at or before send time; `MEM_ROLE against Under`), and the upload model only for a player MEM_ROLE does not
+score (`model against Under`, the rule from 2026-12-08); 12-04..12-09 orders graded on outcome: upload against / MEM_ROLE for
+27 won 74.1% at .559, upload for / MEM_ROLE against 12 won 50.0% at .594. Or (a2) V2 expects the player to
 take at least 2.3 SOG, any opponent (`high-volume shooter`; V2's `hgb_expected_sog` from the slate's latest daily run at or before
 send time; operator 2026-12-09, "Yes, add the rule"; fills 12-04..12-08: these Unders 42 fills won 33.3% at .501, -$76.26,
 everyone else +$19.95; team-level opponent strength did not separate fills), or (b) the Under is priced below
@@ -580,7 +584,14 @@ everyone else +$19.95; team-level opponent strength did not separate fills), or 
 excluded), is more than half a point below Novig's (maker price + margin) (`books lean Over`; operator 2026-12-08, "Yes, add
 it"). Rules apply in that order; the first that fits names the skip. A missing model price, V2 figure, opponent figure or book
 quote skips nothing. The batch and dry-run lines print how many each rule
-removed. The paper ledger is unchanged.
+removed. The paper ledger is unchanged. Orders, `skipped.csv` and the ledger carry `mem_role_expected_sog`, `mem_role_p` and
+`mem_role_edge` beside the upload model's `model_p` / `model_edge`.
+Review at send (operator 2026-12-10, "before sending orders a review list is wanted for decision purposes"; "Per game at
+send"): before any order goes out, the game's list is shown with both model views (upload and MEM_ROLE Under chance and
+edge, MEM_ROLE and V2 expected SOG; orders where the two models disagree are marked) and the skipped orders with their
+reasons, and waits for `yes` (send all), `no` (send none) or `drop 2,3` (send all but those numbers). Declined orders go to
+`skipped.csv` as `operator declined` and are graded with the other skips. An answer more than 10 minutes after pricing
+(`REVIEW_STALE_SECONDS`) re-prices the game and asks again; an order inside 1 hour of its start is not sent.
 Each step's contribution (operator 2026-12-08, "keep track of each steps contribution"): when orders go out, the line's
 skip-flagged orders are appended to `skipped.csv` beside `orders.csv` (inputs and reason; nothing sent). `--reconcile` grades
 them on Novig's settlement into `skipped_graded.csv` and writes `season=<s>/rules.csv`: per slate, the sent orders (actual
@@ -599,8 +610,9 @@ fills and profit) and each skip reason's orders, all on won vs price and on prof
   read key from setup; it needs no trading key and sends nothing (added 2026-12-05).
 - Morning approval, `--approve-day` (operator 2026-12-04, for days away at the usual run time): run in the morning, it lists
   the day's games and when each one's orders will go out. After one `yes` and the trading key, the process stays running
-  (`caffeinate -i` keeps the Mac awake) and sends each game's orders when the game is 4.5 hours away (`SEND_AT_HOURS`, the paper
-  maker's typical posting lead; never inside 1 hour), priced from the book at that moment with the same skip flags and cap.
+  (`caffeinate -i` keeps the Mac awake) and prices each game's orders when the game is 4.5 hours away (`SEND_AT_HOURS`, the
+  paper maker's typical posting lead; never inside 1 hour) from the book at that moment with the same skip flags and cap; from
+  2026-12-10 that game's review list then waits for the operator's answer before anything is sent (see "Review at send").
   Each game is priced once, as in the paper maker; a game with no priced market yet is tried again at the next 5-minute poll.
   It stops when every game is handled or the cap is reached. If it is interrupted, nothing more is sent; running it again
   resumes from the ledger without sending a market twice. `--approve-day --dry-run` shows the schedule only.

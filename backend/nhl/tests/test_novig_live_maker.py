@@ -344,3 +344,88 @@ def test_skipped_orders_are_logged_and_graded_by_rule(monkeypatch, tmp_path):
     assert r.loc["sent", "fill_profit_usd"] == 4.5
     assert r.loc[f"skipped: {live.SKIP_MODEL_AGAINST}", "all_filled_profit_usd"] == -5.0   # a loss at .50 = -$5 had it filled
     assert r.loc[f"skipped: {live.SKIP_BOOKS_LEAN_OVER}", "all_filled_profit_usd"] == 4.0  # a win at .60 = +$4
+
+
+def _mem(pairs):
+    from backend.nhl import novig_paper_maker as paper
+    out = {}
+    for name, lam in pairs:
+        full, short = paper._model_keys(name)
+        out[full], out["~" + short] = lam, lam
+    return out
+
+
+def test_live_skips_mem_role_replaces_the_upload_model_against_the_under():
+    o = pd.DataFrame({"description": ["Aaa Bbb 2.5 SHOTS_ON_GOAL", "Ccc Ddd 2.5 SHOTS_ON_GOAL", "Eee Fff 2.5 SHOTS_ON_GOAL"],
+                      "maker_price": [0.60, 0.60, 0.60], "model_edge": [-0.02, 0.05, -0.02], "skip_reason": ["", "", ""]})
+    # Aaa: upload against, MEM_ROLE for (P(<=2 | 1.8) = .731) -> sent; Ccc: upload for, MEM_ROLE against (P(<=2 | 2.4) = .570)
+    # -> MEM_ROLE skip; Eee: no MEM_ROLE figure -> the upload model decides
+    got = live.live_skips(o, {}, {}, {}, _mem([("Aaa Bbb", 1.8), ("Ccc Ddd", 2.4)]))
+    assert got == ["", live.SKIP_MEM_ROLE_AGAINST, live.SKIP_MODEL_AGAINST]
+
+
+def test_mem_role_expected_sog_reads_the_latest_shadow_run_before_now(monkeypatch, tmp_path):
+    from datetime import datetime, timezone
+    shadows, names = tmp_path / "s", tmp_path / "n"
+    for stamp, lam in (("20261208T134905123456Z", 2.0), ("20261208T193409123456Z", 2.6)):
+        d = shadows / "season=2026" / "slate_date=2026-12-08" / f"run_id=nhldaily_{stamp}_abc" / "arm=SOG_MEM_ROLE"
+        d.mkdir(parents=True)
+        pd.DataFrame({"game_id": [1], "player_id": [7], "expected_sog": [lam]}).to_csv(d / "predictions.csv", index=False)
+    names.mkdir()
+    pd.DataFrame({"player_id": [7], "full_name": ["Aaa Bbb"]}).to_csv(names / "names_2026-12-08.csv", index=False)
+    monkeypatch.setattr(live, "SOG_SHADOWS", shadows)
+    monkeypatch.setattr(live, "NAMES", names)
+    assert 2.0 in live.mem_role_expected_sog("2026-12-08", datetime(2026, 12, 8, 15, tzinfo=timezone.utc)).values()
+    assert 2.6 in live.mem_role_expected_sog("2026-12-08", datetime(2026, 12, 8, 20, tzinfo=timezone.utc)).values()
+    assert live.mem_role_expected_sog("2026-12-08", datetime(2026, 12, 8, 12, tzinfo=timezone.utc)) == {}
+
+
+def test_ask_review_yes_no_and_drop():
+    pick = pd.DataFrame({"description": ["A 2.5 SHOTS_ON_GOAL", "B 2.5 SHOTS_ON_GOAL", "C 2.5 SHOTS_ON_GOAL"]})
+    go, declined = live.ask_review(pick, "yes")
+    assert len(go) == 3 and not len(declined)
+    go, declined = live.ask_review(pick, "drop 2, 3")
+    assert list(go.description) == ["A 2.5 SHOTS_ON_GOAL"] and len(declined) == 2
+    go, declined = live.ask_review(pick, "no")
+    assert not len(go) and len(declined) == 3
+
+
+def test_approve_day_review_drop_logs_declined_and_late_answer_reprices(monkeypatch, tmp_path):
+    """Per-game review at send: the first answer comes 15 min late (re-priced, asked again), the second drops order 2."""
+    clock = {"ms": 0}
+    events = [dict(eventId="g1", startsTs=6 * H, description="A @ B")]
+    priced, sent_bodies = [], []
+
+    def orders_for(slate, evs, now, only_events=None):
+        priced.append(now)
+        return pd.DataFrame([dict(event_id="g1", market_id=f"m{i}", outcome_id=f"o{i}", market_type="SHOTS_ON_GOAL", strike=2.5,
+                                  side="Under", margin=0.01, maker_price=0.6, starts_ts=6 * H, description=f"P{i} 2.5 SHOTS_ON_GOAL",
+                                  skip_reason="", watch_run="", fair_over=0.39, american=-150) for i in (1, 2)])
+
+    answers = iter(["yes", "yes", "drop 2"])   # morning approval, late answer, answer on the re-priced list
+
+    def fake_input(prompt=""):
+        a = next(answers)
+        if a == "yes" and "Send these" in prompt:
+            clock["ms"] += 15 * 60_000          # answered 15 minutes after pricing
+        return a
+
+    def fake_send(host, key, body):
+        sent_bodies.append(body)
+        return 201, f"id{len(sent_bodies)}", ""
+
+    monkeypatch.setattr(live, "OUT", tmp_path)
+    monkeypatch.setattr(live, "slate_events", lambda d: events)
+    monkeypatch.setattr(live, "current_orders", orders_for)
+    monkeypatch.setattr(live, "send", fake_send)
+    monkeypatch.setattr(live, "pasted_key", lambda: ("kid", object()))
+    monkeypatch.setattr(live, "check_key", lambda host, key: None)
+    monkeypatch.setattr(live.subprocess, "Popen", lambda *a, **k: type("P", (), {"terminate": lambda self: None})())
+    monkeypatch.setattr(live.time, "time", lambda: clock["ms"] / 1000)
+    monkeypatch.setattr(live.time, "sleep", lambda s: clock.__setitem__("ms", clock["ms"] + int(s * 1000)))
+    monkeypatch.setattr("builtins.input", fake_input)
+    assert live.approve_day("2026-12-04", "paper", "host") == 0
+    assert len(priced) == 2                                   # re-priced once after the late answer
+    assert [b["outcomeId"] for b in sent_bodies] == ["o1"]
+    skipped = pd.read_csv(live.ledger_path("2026-12-04").with_name("skipped.csv"), keep_default_na=False)
+    assert list(skipped.skip_reason) == [live.SKIP_DECLINED] and list(skipped.description) == ["P2 2.5 SHOTS_ON_GOAL"]

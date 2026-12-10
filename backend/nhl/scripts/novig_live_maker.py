@@ -16,7 +16,7 @@ written to disk, ``backend/.env``, logs or the ledger. Its ID comes from ``setup
     ./bin/python backend/nhl/scripts/novig_live_maker.py --dry-run      # list today's orders; no key, nothing sent
     ./bin/python backend/nhl/scripts/novig_live_maker.py --paper        # Novig's paper exchange (paper key)
     ./bin/python backend/nhl/scripts/novig_live_maker.py                # live, games 1-6h out now
-    ./bin/python backend/nhl/scripts/novig_live_maker.py --approve-day  # live, approve the day in the morning
+    ./bin/python backend/nhl/scripts/novig_live_maker.py --approve-day  # live, approve the day, then each game at send time
     ./bin/python backend/nhl/scripts/novig_live_maker.py --balance      # subaccount cash and positions (read key; no trading key)
     ./bin/python backend/nhl/scripts/novig_live_maker.py --reconcile    # fills, results and running totals (read keys; sends nothing)
 
@@ -25,6 +25,11 @@ the trading key once. The process then stays running (keeping the Mac awake with
 when the game is about 4.5 hours away (``SEND_AT_HOURS``, the paper maker's typical posting time; never under 1 hour), priced
 from the book at that moment, with the same skip flags and the same daily cap. If it stops, nothing more is sent that day;
 running it again resumes without sending any market twice (the ledger).
+
+Review at send (operator 2026-12-10, "before sending orders a review list is wanted for decision purposes"; "Per game at
+send"): when a game is due, its list (orders to send and skipped orders, each with the upload model's and SOG_MEM_ROLE's
+Under chance) waits for ``yes``, ``no`` or ``drop 2,3``. Declined orders are logged as skips (``operator declined``). An
+answer more than ``REVIEW_STALE_SECONDS`` after pricing re-prices the game and asks again; nothing goes out inside 1 hour.
 
 Ledger: ``artifacts/operational/nhl/novig/live_maker/season=<s>/slate_date=<d>/orders.csv`` (one row per order sent, with
 Novig's order ID or the refusal). ``--reconcile`` (operator 2026-12-07) adds ``graded.csv`` beside it (Novig's fills by order,
@@ -73,13 +78,22 @@ ODDS = ROOT / "artifacts/operational/nhl/odds_observations"
 SKIP_HIGH_VOLUME = "high-volume shooter"          # V2 expects at least HIGH_VOLUME_SOG shots, any opponent (operator
 HIGH_VOLUME_SOG = 2.3                             # 2026-12-09 "Yes, add the rule"; fills 12-04..12-08: these Unders 42
                                                   # fills won 33.3% at .501, -$76.26; everyone else +$19.95)
+# Live test (operator 2026-12-10, "I would rather live test"; "Replace in the rule"): SOG_MEM_ROLE's Under chance decides the
+# against-the-Under skip in place of the upload model's. 12-04..12-09 orders graded on outcome: upload against / MEM_ROLE for
+# 27 won 74.1% at .559; upload for / MEM_ROLE against 12 won 50.0% at .594. Without a MEM_ROLE figure the upload model decides.
+SKIP_MEM_ROLE_AGAINST = "MEM_ROLE against Under"      # P(SOG <= 2 | MEM_ROLE expected SOG) - maker_price <= 0
+SKIP_DECLINED = "operator declined"                   # struck on the review list at send time
+REVIEW_STALE_SECONDS = 600                            # an answer later than this after pricing re-prices the game
+SOG_SHADOWS = ROOT / "artifacts/operational/nhl/sog_candidate_shadows"
+MEM_ROLE_FIELDS = ["mem_role_expected_sog", "mem_role_p", "mem_role_edge"]
 DAILY_RUNS = ROOT / "backend/nhl/data/processed/daily_runs"
 SOG_FEATURES = ROOT / "artifacts/operational/nhl/sog_feature_inputs"
 NAMES = ROOT / "backend/nhl/exports/daily/names"
 LEDGER_FIELDS = ["slate_date", "environment", "sent_at_utc", "event_id", "starts_ts", "market_id", "description", "outcome_id",
                  "side", "best_bid_over", "best_bid_under", "fair_over", "margin", "maker_price", "american", "contracts",
                  "payout_usd", "stake_usd", "ttl_ms", "watch_run", "client_id", "order_id", "http_status", "error",
-                 *paper.MODEL_FIELDS]   # model columns: measurement only (operator 2026-12-07, P2.65)
+                 *paper.MODEL_FIELDS,   # model columns: measurement only (operator 2026-12-07, P2.65)
+                 *MEM_ROLE_FIELDS]
 
 
 def ledger_path(slate_date: str) -> Path:
@@ -186,11 +200,15 @@ def current_orders(slate_date: str, events: list[dict], now: datetime, only_even
         orders["watch_run"], orders["skip_reason"] = run, paper.skip_reasons(orders, role, unexplained)
         orders[paper.MODEL_FIELDS] = paper.model_columns(orders, books.OUT.parent / "8rain_uploads")
         opp_sa, books_p = opponent_shots_allowed(slate_date, now), books_under_p(slate_date, now)
-        v2 = v2_expected_sog(slate_date, now)
+        v2, mem = v2_expected_sog(slate_date, now), mem_role_expected_sog(slate_date, now)
         orders["opp_sa"] = [_lookup(opp_sa, d) for d in orders.description]
         orders["books_p_under"] = [_lookup(books_p, d) for d in orders.description]
         orders["v2_expected_sog"] = [_lookup(v2, d) for d in orders.description]
-        orders["skip_reason"] = live_skips(orders, opp_sa, books_p, v2)
+        orders["mem_role_expected_sog"] = pd.to_numeric(pd.Series([_lookup(mem, d) for d in orders.description],
+                                                                  index=orders.index, dtype=object), errors="coerce")
+        orders["mem_role_p"] = mem_role_under_p(orders.mem_role_expected_sog)
+        orders["mem_role_edge"] = (orders.mem_role_p - pd.to_numeric(orders.maker_price)).round(4)
+        orders["skip_reason"] = live_skips(orders, opp_sa, books_p, v2, mem)
     return orders
 
 
@@ -247,6 +265,38 @@ def v2_expected_sog(slate_date: str, now: datetime) -> dict[str, float]:
     return out
 
 
+def mem_role_expected_sog(slate_date: str, now: datetime) -> dict[str, float]:
+    """Player name key -> SOG_MEM_ROLE's expected SOG from the slate's latest SOG shadow run at or before ``now``; empty when
+    none."""
+    runs = []
+    for d in (SOG_SHADOWS / f"season={books.season_of(slate_date)}" / f"slate_date={slate_date}").glob("run_id=*"):
+        m = re.search(r"(\d{8}T\d{6})", d.name)
+        f = d / "arm=SOG_MEM_ROLE" / "predictions.csv"
+        if m and f.is_file():
+            t = datetime.strptime(m.group(1), "%Y%m%dT%H%M%S").replace(tzinfo=timezone.utc)
+            if t <= now:
+                runs.append((t, f))
+    names = NAMES / f"names_{slate_date}.csv"
+    if not runs or not names.is_file():
+        return {}
+    f = pd.read_csv(max(runs)[1], usecols=["player_id", "expected_sog"]).drop_duplicates("player_id")
+    f = f.merge(pd.read_csv(names, usecols=["player_id", "full_name"]).drop_duplicates("player_id"), on="player_id")
+    out = {}
+    for name, v in zip(f.full_name, f.expected_sog):
+        if pd.notna(v):
+            full, short = paper._model_keys(str(name))
+            out.setdefault(full, float(v))
+            out.setdefault("~" + short, float(v))
+    return out
+
+
+def mem_role_under_p(expected_sog) -> pd.Series:
+    """P(Under the line) from MEM_ROLE's expected SOG (Poisson, as the shadow grades it); NaN where missing."""
+    from scipy.stats import poisson
+    lam = pd.to_numeric(pd.Series(expected_sog), errors="coerce")
+    return pd.Series(poisson.cdf(int(LINE["strike"]), lam.to_numpy()), index=lam.index).where(lam.notna()).round(4)
+
+
 def _p(american) -> float:
     a = float(american)
     return -a / (-a + 100) if a < 0 else 100 / (a + 100)
@@ -293,7 +343,8 @@ def _lookup(by_name: dict[str, float], description: str):
 
 
 SKIPPED_FIELDS = ["slate_date", "environment", "priced_at_utc", "event_id", "starts_ts", "market_id", "description", "outcome_id",
-                  "side", "maker_price", "model_p", "model_edge", "opp_sa", "books_p_under", "v2_expected_sog", "skip_reason"]
+                  "side", "maker_price", "model_p", "model_edge", "opp_sa", "books_p_under", "v2_expected_sog",
+                  *MEM_ROLE_FIELDS, "skip_reason"]
 
 
 def line_orders(orders: pd.DataFrame) -> pd.DataFrame:
@@ -326,10 +377,10 @@ def skipped_note(orders: pd.DataFrame) -> str:
 
 
 def live_skips(orders: pd.DataFrame, opp_sa: dict[str, float], books_p: dict[str, float] | None = None,
-               v2: dict[str, float] | None = None) -> list[str]:
-    """The paper skip reason, else the live-only ones. A missing model price, opponent figure, book quote or V2 figure skips
-    nothing."""
-    books_p, v2 = books_p or {}, v2 or {}
+               v2: dict[str, float] | None = None, mem: dict[str, float] | None = None) -> list[str]:
+    """The paper skip reason, else the live-only ones. The against-the-Under check uses SOG_MEM_ROLE where it has the player
+    and the upload model otherwise. A missing model price, opponent figure, book quote or V2 figure skips nothing."""
+    books_p, v2, mem = books_p or {}, v2 or {}, mem or {}
     vals = [v for k, v in opp_sa.items() if not k.startswith("~")]
     median = float(pd.Series(vals).median()) if vals else float("inf")
     out = []
@@ -337,9 +388,13 @@ def live_skips(orders: pd.DataFrame, opp_sa: dict[str, float], books_p: dict[str
                                          pd.to_numeric(orders.model_edge), orders.skip_reason.fillna("")):
         full, short = paper._model_keys(" ".join(str(desc).split()[:-2]))
         sa = opp_sa.get(full, opp_sa.get("~" + short))
+        lam_mr = mem.get(full, mem.get("~" + short))
+        mr_edge = float(mem_role_under_p([lam_mr]).iloc[0]) - price if lam_mr is not None else None
         if reason:
             out.append(reason)
-        elif pd.notna(edge) and edge <= 0:
+        elif mr_edge is not None and mr_edge <= 0:
+            out.append(SKIP_MEM_ROLE_AGAINST)
+        elif mr_edge is None and pd.notna(edge) and edge <= 0:
             out.append(SKIP_MODEL_AGAINST)
         elif (lam := v2.get(full, v2.get("~" + short))) is not None and lam >= HIGH_VOLUME_SOG:
             out.append(SKIP_HIGH_VOLUME)
@@ -359,9 +414,78 @@ def due_events(events: list[dict], now_ms: int, sent_events: set, *, send_at: fl
             and min_lead * 3600_000 <= int(e["startsTs"]) - now_ms <= send_at * 3600_000}
 
 
-def show(pick: pd.DataFrame) -> None:
-    out = pick.assign(start=pd.to_datetime(pick.starts_ts, unit="ms", utc=True).dt.tz_convert(books.ET).dt.strftime("%H:%M ET"))
-    print(out[["start", "description", "side", "fair_over", "maker_price", "american", "stake_usd"]].to_string(index=False))
+def _views(o: pd.DataFrame) -> pd.DataFrame:
+    """The two model views beside the price: Under chance and edge (chance minus price), upload model and MEM_ROLE."""
+    f = lambda c: pd.to_numeric(o.get(c, pd.Series(index=o.index, dtype=float)), errors="coerce")  # noqa: E731
+    return pd.DataFrame({
+        "start": pd.to_datetime(o.starts_ts, unit="ms", utc=True).dt.tz_convert(books.ET).dt.strftime("%H:%M ET"),
+        "player": o.description.astype(str).str.replace(r" [\d.]+ SHOTS_ON_GOAL$", "", regex=True),
+        "price": f("maker_price").round(3), "american": o.get("american", ""), "upload_p": f("model_p").round(3),
+        "upload_edge": f("model_edge").round(3), "mem_role_p": f("mem_role_p").round(3), "mem_role_edge": f("mem_role_edge").round(3),
+        "mem_role_sog": f("mem_role_expected_sog").round(2), "v2_sog": f("v2_expected_sog").round(2)}, index=o.index)
+
+
+def show_review(orders: pd.DataFrame, pick: pd.DataFrame) -> None:
+    """The game's review list: numbered orders to send, then the skipped orders and why, both with the two model views."""
+    if len(pick):
+        v = _views(pick).reset_index(drop=True)
+        v.index = v.index + 1
+        v["stake"] = pick.stake_usd.round(2).to_numpy()
+        v["models"] = ["disagree" if (a > 0) != (b > 0) else "" for a, b in zip(v.upload_edge.fillna(0), v.mem_role_edge.fillna(0))]
+        print("To send (Under 2.5):")
+        print(v.to_string())
+    k = line_orders(orders) if len(orders) else orders
+    k = k[k.skip_reason.fillna("").ne("")] if len(k) and "skip_reason" in k else k.iloc[0:0]
+    if len(k):
+        w = _views(k).assign(reason=k.skip_reason.to_numpy()).reset_index(drop=True)
+        print(f"Skipped ({len(w)}):")
+        print(w.to_string(index=False))
+
+
+def ask_review(pick: pd.DataFrame, answer: str) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Apply the operator's answer to the numbered list: 'yes' sends all, 'drop 2,3' all but those, anything else none.
+    Returns (to send, declined)."""
+    a = answer.strip().lower()
+    if a == "yes":
+        return pick, pick.iloc[0:0]
+    m = re.fullmatch(r"drop\s+([\d,\s]+)", a)
+    if m:
+        nums = {int(x) for x in re.split(r"[,\s]+", m.group(1)) if x}
+        keep = [i + 1 not in nums for i in range(len(pick))]
+        return pick[keep], pick[[not k for k in keep]]
+    return pick.iloc[0:0], pick
+
+
+def log_declined(declined: pd.DataFrame, slate_date: str, env: str, now: datetime) -> None:
+    if len(declined):
+        log_skipped(declined.assign(skip_reason=SKIP_DECLINED), slate_date, env, now)
+
+
+def review_and_pick(slate_date: str, events: list[dict], due: set, sent: pd.DataFrame, env: str
+                    ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, datetime]:
+    """Price the due games, show the list and wait for the answer; re-price when the answer comes too late.
+    Returns (orders as priced, to send, declined, priced time)."""
+    while True:
+        now = datetime.fromtimestamp(time.time(), timezone.utc)
+        orders = current_orders(slate_date, events, now, only_events=due)
+        pick = select(orders, sent, cap=day_cap(events), per_game=game_share(events)) if len(orders) else orders
+        print(f"{now.astimezone():%H:%M} {len(due)} game(s) due: {len(pick)} orders, "
+              f"${pick.stake_usd.sum() if len(pick) else 0:.2f}{skipped_note(orders)}")
+        if not len(pick):
+            if len(orders):
+                show_review(orders, pick)
+            return orders, pick, pick, now
+        show_review(orders, pick)
+        answer = input(f"Send these {len(pick)} {env} orders? yes / no / drop 2,3: ")
+        if time.time() - now.timestamp() > REVIEW_STALE_SECONDS:
+            print(f"Answer came {int((time.time() - now.timestamp()) // 60)} min after pricing; re-pricing.")
+            continue
+        go, declined = ask_review(pick, answer)
+        late = pd.to_numeric(go.starts_ts) - time.time() * 1000 < MIN_LEAD_HOURS * 3600_000 if len(go) else []
+        if len(go) and late.any():
+            print(f"{int(late.sum())} order(s) now inside {MIN_LEAD_HOURS:.0f} hour of the start; not sent.")
+            go = go[~late]
+        return orders, go, declined, now
 
 
 def send_orders(pick: pd.DataFrame, host: str, key: tuple, slate_date: str, env: str) -> bool:
@@ -405,6 +529,7 @@ def approve_day(slate_date: str, env: str, host: str, dry_run: bool = False) -> 
     if not later or dry_run:
         return 0
     print("Prices are set from Novig's book when each game's orders go out; skip flags and the cap apply then. "
+          "Each game's list waits here for your yes / no / drop at that time. "
           "Keep this window open; the Mac stays awake until the last game's orders are sent.")
     if input(f"Approve today's {env} orders on these terms? Type yes: ").strip() != "yes":
         print("Nothing approved.")
@@ -433,13 +558,10 @@ def approve_day(slate_date: str, env: str, host: str, dry_run: bool = False) -> 
                 return 0
             due = due_events(remaining, now_ms, done)
             if due:
-                orders = current_orders(slate_date, events, now, only_events=due)
-                pick = select(orders, sent, cap=day_cap(events), per_game=game_share(events)) if len(orders) else orders
-                print(f"{now.astimezone():%H:%M} {len(due)} game(s) due: {len(pick)} orders, "
-                      f"${pick.stake_usd.sum() if len(pick) else 0:.2f}{skipped_note(orders)}")
-                log_skipped(orders, slate_date, env, now)
+                orders, pick, declined, priced = review_and_pick(slate_date, events, due, sent, env)
+                log_skipped(orders, slate_date, env, priced)
+                log_declined(declined, slate_date, env, priced)
                 if len(pick):
-                    show(pick)
                     if not send_orders(pick, host, key, slate_date, env):
                         return 1
                 # a game with no priced market yet (no two-sided book) is tried again next poll while still due
@@ -678,16 +800,18 @@ def main() -> int:
           f"${game_share(events):.2f} per game); input watch {run or 'none'}{skipped_note(orders)}")
     if not len(pick):
         return 0
-    show(pick)
+    show_review(orders, pick)
     if a.dry_run:
         return 0
-    if input(f"Send these {len(pick)} {env} orders? Type yes: ").strip() != "yes":
+    go, declined = ask_review(pick, input(f"Send these {len(pick)} {env} orders? yes / no / drop 2,3: "))
+    if not len(go):
         print("Nothing sent.")
         return 0
     key = pasted_key()
     check_key(host, key)
     log_skipped(orders, a.slate_date, env, now)
-    send_orders(pick, host, key, a.slate_date, env)
+    log_declined(declined, a.slate_date, env, now)
+    send_orders(go, host, key, a.slate_date, env)
     del key
     print(f"Ledger {ledger_path(a.slate_date)}")
     return 0

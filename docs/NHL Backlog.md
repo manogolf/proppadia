@@ -3857,6 +3857,13 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
        V2 -6.5% (1,177); Unders +2.1% (1,047) vs +2.1% (1,004). Novig 2.5 Unders 12-04..12-09 (177 orders, sent and skipped,
        graded on outcome): upload against / MEM_ROLE for 27 won 74.1% at .559; upload for / MEM_ROLE against 12 won 50.0% at
        .594; agree-for 104 won 57.7% at .560; agree-against 34 won 58.8% at .576. Fills in the disagreement cells 5 and 7.
+     - Live test from 2026-12-10 (operator: "I would rather live test. it's there that results are meaningful. before sending
+       orders a review list is wanted for decision purposes"; chose "Replace in the rule" and "Per game at send"):
+       SOG_MEM_ROLE's Under chance decides the against-the-Under skip (`MEM_ROLE against Under`; upload model only where
+       MEM_ROLE has no figure); each game's review list (both model views, skips with reasons) waits for yes / no / drop at
+       send time, declines logged as `operator declined`, answers 10+ min late re-price. MEM_ROLE columns on orders, skips and
+       ledger. Contract "Novig live maker", README, cheat sheet. 12-09 replay: Finnie (upload -0.3 pts, MEM_ROLE +3.4) sent;
+       Gritsyuk and Cagnoni moved to the MEM_ROLE skip. Judge at the weekly reviews by `rules.csv` groups.
      - Live fills by matchup (operator 2026-12-09: "lines are fairly stable once published ... knowledge in most cases, and we
        are circling that with competitive stat comparisons at player and team level. run on makers fills."; scratch
        `tmp/roi/maker_fills_matchup.py`). 140 live orders 12-04..12-08, each on the last MATCHUP_SOG run before it was sent.
