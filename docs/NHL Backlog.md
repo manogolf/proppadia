@@ -3805,6 +3805,9 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
        +2.1%, 1,515 / 1,497), 2.5 -3.6% (V2 -6.7%). 12-08 alone: two-sided 1.5 -4.3, 2.5 -5.5 vs V2. Why earlier tests said
        matchup did not matter: they asked whether it beat the market or earned ROI (P2.84 player-vs-team history; the opponent's
        last-10 shots allowed already in V2); none measured whether V2 bends as much as games do. It does not (half).
+       Promotion bootstrap 2026-12-09 (paired, 5,000 slate resamples, vs V2, 11-16..12-08): log loss x1000 all player-games
+       1.5 -0.48 [-1.21, +0.22], 2.5 -0.16 [-0.83, +0.62], 3.5 -0.14 [-0.79, +0.59]; two-sided 1.5 -0.75 [-1.83, +0.29], 2.5
+       -0.67, 3.5 -1.09. Better at every line, no interval clear of zero.
      - Live fills by matchup (operator 2026-12-09: "lines are fairly stable once published ... knowledge in most cases, and we
        are circling that with competitive stat comparisons at player and team level. run on makers fills."; scratch
        `tmp/roi/maker_fills_matchup.py`). 140 live orders 12-04..12-08, each on the last MATCHUP_SOG run before it was sent.
@@ -6710,6 +6713,11 @@ changed on the site or in station searches.
     retro 11-16..12-08 from data before each slate: beta this season 0.88-0.98 (SE 0.11-0.14), used 0.74-0.86. Grader
     11-16..12-07: log loss vs 2f0824cf 0.5 -5.29 (MRL -4.43), 1.5 -3.00 (-2.46), 2.5 -1.82 (-1.45); two-sided 0.5 lines
     0.6462 vs market 0.6466 and MRL 0.6475; 1.5 0.3878 vs 0.3933; 2.5 0.2485 vs 0.2538. Live from 12-09.
+  - Promotion bootstrap 2026-12-09 (operator "run the bootstrap"; `tmp/roi/matchup_bootstrap.py`, paired, 5,000 resamples
+    of slates, vs production TOTALS_PPU_3S_MRL, 11-16..12-08, 21 slates, scored after the fact). x1000, negative = shadow
+    better [95%]: Points 0.5 all player-games log loss -1.06 [-1.90, -0.31], Brier -0.49 [-0.88, -0.14]; two-sided 0.5 lines
+    -1.59 [-2.75, -0.51], Brier -0.73 [-1.29, -0.21]; better in 3 of 4 weeks. 1.5 and 2.5 better, intervals reach zero
+    (two-sided 1.5 -1.38 [-2.84, +0.09]). No segment worse. Route C needs 2 live weekly evaluations (12-13, 12-20).
   - Open: this season's defense weight vs last season's (K); offense-side layer (team and
     player finishing against league, the ANA side); projected starting goalie; rookie rating at observed rate.
 
