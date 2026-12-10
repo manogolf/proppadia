@@ -3831,6 +3831,11 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
        not hurt established shooters on average; it under-corrects those high only this season. 18 players averaging V2 3.0+:
        7 at 1.03-1.10 of V2 (the pull would sit about 5% under them), the rest 0.48-0.98. Points to a pull sized by agreement
        with last season, not one fixed amount.
+       Past seasons (`tmp/roi/sog_past_high_shooters.py`, V2 training frame 2024-25 and 2025-26; V2 not scored there because it
+       was fitted on those rows; season-to-date expected 2.5+): games 10-30, actual / season rate by last season vs this:
+       well below 0.769 / 0.823, a bit below 0.854 / 0.872, at/above 0.954 / 1.029 (491-888 player-games per cell). Gap
+       narrows later (games 31-55: 0.83-0.91 vs 1.01). Players (8+ games): held their rate 11% (well below, 54), 26% (a bit
+       below, 54), 35% (at/above, 71). Same pattern both seasons: size the pull by agreement and by games played.
      - Live fills by matchup (operator 2026-12-09: "lines are fairly stable once published ... knowledge in most cases, and we
        are circling that with competitive stat comparisons at player and team level. run on makers fills."; scratch
        `tmp/roi/maker_fills_matchup.py`). 140 live orders 12-04..12-08, each on the last MATCHUP_SOG run before it was sent.
