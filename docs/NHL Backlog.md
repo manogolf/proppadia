@@ -3883,6 +3883,10 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
        always on): best is books lean Over alone, est +$64.10 on 136 fills (58.1% won; 11-22..11-30 +$18.46, 12-01..12-09
        +$45.64; 11 days up, 6 down); no rules +$37.91 (464 fills; +$88.00 then -$50.08); current live set (MEM_ROLE against,
        high-volume, weak D, books) -$6.76 on 34 fills; any set with high-volume and no against rule -$19.86 to -$55.34.
+     - Switched 2026-12-10 (operator "Yes, switch"): live rules on = books lean Over only (`LIVE_RULES_ON`), with the paper
+       flag; the against-the-Under (upload and MEM_ROLE), high-volume and weak-D rules stay in code, skip nothing; their inputs
+       now also in the order ledger (`opp_sa`, `books_p_under`, `v2_expected_sog`). Per-game review list unchanged. Check at
+       the weekly reviews with the would-fill estimate (`tmp/roi/skip_would_fill.py`, `tmp/roi/skip_combos.py`).
      - Live fills by matchup (operator 2026-12-09: "lines are fairly stable once published ... knowledge in most cases, and we
        are circling that with competitive stat comparisons at player and team level. run on makers fills."; scratch
        `tmp/roi/maker_fills_matchup.py`). 140 live orders 12-04..12-08, each on the last MATCHUP_SOG run before it was sent.

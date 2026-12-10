@@ -242,14 +242,14 @@ def test_live_skips_model_against_and_high_shooter_vs_weak_defense():
     for name, sa in [("Aaa Bbb", 30.0), ("Ccc Ddd", 31.0), ("Eee Fff", 24.0), ("Ggg Hhh", 32.0), ("Iii Jjj", 25.0)]:
         full, short = paper._model_keys(name)
         opp[full], opp["~" + short] = sa, sa
-    got = live.live_skips(_skip_orders(), opp)
+    got = live.live_skips(_skip_orders(), opp, rules=live.ALL_LIVE_RULES)
     # model against; high shooter vs a defense at/above the median (30.0); high shooter vs a stingy defense kept;
     # no model price but a high shooter vs weak D still skipped; an existing paper reason is kept
     assert got == [live.SKIP_MODEL_AGAINST, live.SKIP_HIGH_SHOOTER_WEAK_D, "", live.SKIP_HIGH_SHOOTER_WEAK_D, "unexplained gap"]
 
 
 def test_live_skips_without_opponent_data_only_uses_the_model():
-    got = live.live_skips(_skip_orders(), {})
+    got = live.live_skips(_skip_orders(), {}, rules=live.ALL_LIVE_RULES)
     assert got == [live.SKIP_MODEL_AGAINST, "", "", "", "unexplained gap"]
 
 
@@ -277,7 +277,7 @@ def test_live_skips_books_lean_over():
     for name, p in [("Aaa Bbb", 0.550), ("Ccc Ddd", 0.556)]:   # Novig's P(Under) = .56
         full, short = paper._model_keys(name)
         bp[full], bp["~" + short] = p, p
-    assert live.live_skips(o, {}, bp) == [live.SKIP_BOOKS_LEAN_OVER, "", ""]
+    assert live.live_skips(o, {}, bp, rules=live.ALL_LIVE_RULES) == [live.SKIP_BOOKS_LEAN_OVER, "", ""]
 
 
 def test_live_skips_high_volume_shooter_any_opponent():
@@ -288,7 +288,7 @@ def test_live_skips_high_volume_shooter_any_opponent():
     for name, lam in [("Aaa Bbb", 2.3), ("Ccc Ddd", 2.29)]:
         full, short = paper._model_keys(name)
         v2[full], v2["~" + short] = lam, lam
-    assert live.live_skips(o, {}, {}, v2) == [live.SKIP_HIGH_VOLUME, "", ""]
+    assert live.live_skips(o, {}, {}, v2, rules=live.ALL_LIVE_RULES) == [live.SKIP_HIGH_VOLUME, "", ""]
 
 
 def test_v2_expected_sog_reads_the_latest_run_before_now(monkeypatch, tmp_path):
@@ -360,7 +360,7 @@ def test_live_skips_mem_role_replaces_the_upload_model_against_the_under():
                       "maker_price": [0.60, 0.60, 0.60], "model_edge": [-0.02, 0.05, -0.02], "skip_reason": ["", "", ""]})
     # Aaa: upload against, MEM_ROLE for (P(<=2 | 1.8) = .731) -> sent; Ccc: upload for, MEM_ROLE against (P(<=2 | 2.4) = .570)
     # -> MEM_ROLE skip; Eee: no MEM_ROLE figure -> the upload model decides
-    got = live.live_skips(o, {}, {}, {}, _mem([("Aaa Bbb", 1.8), ("Ccc Ddd", 2.4)]))
+    got = live.live_skips(o, {}, {}, {}, _mem([("Aaa Bbb", 1.8), ("Ccc Ddd", 2.4)]), rules=live.ALL_LIVE_RULES)
     assert got == ["", live.SKIP_MEM_ROLE_AGAINST, live.SKIP_MODEL_AGAINST]
 
 
@@ -429,3 +429,13 @@ def test_approve_day_review_drop_logs_declined_and_late_answer_reprices(monkeypa
     assert [b["outcomeId"] for b in sent_bodies] == ["o1"]
     skipped = pd.read_csv(live.ledger_path("2026-12-04").with_name("skipped.csv"), keep_default_na=False)
     assert list(skipped.skip_reason) == [live.SKIP_DECLINED] and list(skipped.description) == ["P2 2.5 SHOTS_ON_GOAL"]
+
+
+def test_live_skips_default_is_books_lean_over_only():
+    o = pd.DataFrame({"description": ["Aaa Bbb 2.5 SHOTS_ON_GOAL", "Ccc Ddd 2.5 SHOTS_ON_GOAL", "Eee Fff 2.5 SHOTS_ON_GOAL"],
+                      "maker_price": [0.40, 0.55, 0.60], "model_edge": [-0.05, 0.02, 0.02], "skip_reason": ["", "", "unexplained gap"]})
+    # Aaa: model against, high volume, high shooter vs weak D -> all switched off, sent; Ccc: books lean Over -> skipped;
+    # Eee: the paper flag still applies
+    got = live.live_skips(o, _mem([("Aaa Bbb", 30.0), ("Zzz Yyy", 20.0)]), _mem([("Ccc Ddd", 0.55)]), _mem([("Aaa Bbb", 3.0)]),
+                          _mem([("Aaa Bbb", 3.0)]))
+    assert got == ["", live.SKIP_BOOKS_LEAN_OVER, "unexplained gap"]

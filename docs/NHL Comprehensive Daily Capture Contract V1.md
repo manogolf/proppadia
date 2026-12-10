@@ -568,7 +568,14 @@ for one line, SOG 2.5 Under at fair minus 1 point. Each order pays $10 (1,000 co
 `ttl` that expires it at puck drop. Each game gets at most $25 of stake, and the day's cap is $25 x the slate's games, counting
 orders already sent that slate (operator 2026-12-05, "make it $25 per game"; from 2026-12-04 it was $100 split evenly across
 the games). Within a game, markets go in Novig market-ID order until its $25 is used.
-Live-only skips (operator 2026-12-08, "remove the orders that will lose"; P2.116 fill study: filled Unders the model
+Rules switched on, from 2026-12-10 (operator, "Yes, switch"): only (c) `books lean Over`, beside the paper skip flags.
+(a), (a2) and (b) below stay in the code (`ALL_LIVE_RULES`; `LIVE_RULES_ON` holds the active ones) and skip nothing; their
+inputs stay on every order and in the ledger (`model_p`/`model_edge`, `mem_role_*`, `v2_expected_sog`, `opp_sa`,
+`books_p_under`) so they can be replayed. Evidence: every combination replayed on 17 saved days (11-22..12-09; the paper
+maker's SOG 2.5 Under orders, fills estimated from Novig's public trades, which matched 92.4% of the live fills): books lean
+Over alone est +$64.10 on 136 fills, positive in both halves; no rules +$37.91; the full set -$6.76; the against-the-Under,
+high-volume and weak-D skips each removed winning fills.
+Live-only skips as built (operator 2026-12-08, "remove the orders that will lose"; P2.116 fill study: filled Unders the model
 disagreed with ran -17 pts under price, high shooters -16). On top of the paper skip flags, the live maker drops a SOG 2.5 Under
 when (a) the model's Under chance at send time is at or below our price: from 2026-12-10 (operator, "I would rather live
 test"; "Replace in the rule") the model is SOG_MEM_ROLE (Poisson P(SOG <= 2) from its expected SOG in the slate's latest SOG

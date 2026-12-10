@@ -86,6 +86,12 @@ SKIP_DECLINED = "operator declined"                   # struck on the review lis
 REVIEW_STALE_SECONDS = 600                            # an answer later than this after pricing re-prices the game
 SOG_SHADOWS = ROOT / "artifacts/operational/nhl/sog_candidate_shadows"
 MEM_ROLE_FIELDS = ["mem_role_expected_sog", "mem_role_p", "mem_role_edge"]
+ALL_LIVE_RULES = (SKIP_MEM_ROLE_AGAINST, SKIP_MODEL_AGAINST, SKIP_HIGH_VOLUME, SKIP_HIGH_SHOOTER_WEAK_D, SKIP_BOOKS_LEAN_OVER)
+# Rules switched on (operator 2026-12-10, "Yes, switch"): books lean Over only. Every combination replayed on 17 saved days
+# (11-22..12-09, fills estimated from Novig's public trades): books lean Over alone est +$64.10 on 136 fills, positive in both
+# halves; no rules +$37.91; the full set -$6.76; the against-the-Under, high-volume and weak-D skips each removed winning fills.
+# The others stay in the code and their inputs stay on every order, so they can be replayed; they skip nothing.
+LIVE_RULES_ON = (SKIP_BOOKS_LEAN_OVER,)
 DAILY_RUNS = ROOT / "backend/nhl/data/processed/daily_runs"
 SOG_FEATURES = ROOT / "artifacts/operational/nhl/sog_feature_inputs"
 NAMES = ROOT / "backend/nhl/exports/daily/names"
@@ -93,7 +99,7 @@ LEDGER_FIELDS = ["slate_date", "environment", "sent_at_utc", "event_id", "starts
                  "side", "best_bid_over", "best_bid_under", "fair_over", "margin", "maker_price", "american", "contracts",
                  "payout_usd", "stake_usd", "ttl_ms", "watch_run", "client_id", "order_id", "http_status", "error",
                  *paper.MODEL_FIELDS,   # model columns: measurement only (operator 2026-12-07, P2.65)
-                 *MEM_ROLE_FIELDS]
+                 *MEM_ROLE_FIELDS, "opp_sa", "books_p_under", "v2_expected_sog"]   # inputs of the rules switched off, for replay
 
 
 def ledger_path(slate_date: str) -> Path:
@@ -377,10 +383,13 @@ def skipped_note(orders: pd.DataFrame) -> str:
 
 
 def live_skips(orders: pd.DataFrame, opp_sa: dict[str, float], books_p: dict[str, float] | None = None,
-               v2: dict[str, float] | None = None, mem: dict[str, float] | None = None) -> list[str]:
-    """The paper skip reason, else the live-only ones. The against-the-Under check uses SOG_MEM_ROLE where it has the player
-    and the upload model otherwise. A missing model price, opponent figure, book quote or V2 figure skips nothing."""
+               v2: dict[str, float] | None = None, mem: dict[str, float] | None = None,
+               rules: tuple[str, ...] | None = None) -> list[str]:
+    """The paper skip reason, else the live-only rules switched on (``LIVE_RULES_ON`` unless ``rules`` is given). The
+    against-the-Under check uses SOG_MEM_ROLE where it has the player and the upload model otherwise. A missing model price,
+    opponent figure, book quote or V2 figure skips nothing."""
     books_p, v2, mem = books_p or {}, v2 or {}, mem or {}
+    rules = LIVE_RULES_ON if rules is None else rules
     vals = [v for k, v in opp_sa.items() if not k.startswith("~")]
     median = float(pd.Series(vals).median()) if vals else float("inf")
     out = []
@@ -392,15 +401,16 @@ def live_skips(orders: pd.DataFrame, opp_sa: dict[str, float], books_p: dict[str
         mr_edge = float(mem_role_under_p([lam_mr]).iloc[0]) - price if lam_mr is not None else None
         if reason:
             out.append(reason)
-        elif mr_edge is not None and mr_edge <= 0:
+        elif SKIP_MEM_ROLE_AGAINST in rules and mr_edge is not None and mr_edge <= 0:
             out.append(SKIP_MEM_ROLE_AGAINST)
-        elif mr_edge is None and pd.notna(edge) and edge <= 0:
+        elif SKIP_MODEL_AGAINST in rules and mr_edge is None and pd.notna(edge) and edge <= 0:
             out.append(SKIP_MODEL_AGAINST)
-        elif (lam := v2.get(full, v2.get("~" + short))) is not None and lam >= HIGH_VOLUME_SOG:
+        elif SKIP_HIGH_VOLUME in rules and (lam := v2.get(full, v2.get("~" + short))) is not None and lam >= HIGH_VOLUME_SOG:
             out.append(SKIP_HIGH_VOLUME)
-        elif price < HIGH_SHOOTER_PRICE and sa is not None and sa >= median:
+        elif SKIP_HIGH_SHOOTER_WEAK_D in rules and price < HIGH_SHOOTER_PRICE and sa is not None and sa >= median:
             out.append(SKIP_HIGH_SHOOTER_WEAK_D)
-        elif (bp := books_p.get(full, books_p.get("~" + short))) is not None and bp < price + MARGIN - BOOKS_LEAN:
+        elif (SKIP_BOOKS_LEAN_OVER in rules and (bp := books_p.get(full, books_p.get("~" + short))) is not None
+              and bp < price + MARGIN - BOOKS_LEAN):
             out.append(SKIP_BOOKS_LEAN_OVER)
         else:
             out.append("")
