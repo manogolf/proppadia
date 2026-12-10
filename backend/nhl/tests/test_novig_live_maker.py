@@ -439,3 +439,21 @@ def test_live_skips_default_is_books_lean_over_only():
     got = live.live_skips(o, _mem([("Aaa Bbb", 30.0), ("Zzz Yyy", 20.0)]), _mem([("Ccc Ddd", 0.55)]), _mem([("Aaa Bbb", 3.0)]),
                           _mem([("Aaa Bbb", 3.0)]))
     assert got == ["", live.SKIP_BOOKS_LEAN_OVER, "unexplained gap"]
+
+
+def test_review_list_groups_by_game_and_numbers_follow_the_list(capsys):
+    o = pd.DataFrame([dict(event_id=e, market_id=f"m{i}", outcome_id=f"o{i}", market_type="SHOTS_ON_GOAL", strike=2.5, side="Under",
+                           margin=0.01, maker_price=0.6, starts_ts=t, description=f"{n} 2.5 SHOTS_ON_GOAL", team=tm, skip_reason=r,
+                           model_edge=0.01, mem_role_edge=0.01)
+                      for i, (e, t, n, tm, r) in enumerate([("g2", 2 * H, "Zed Two", "BBB", ""), ("g1", 1 * H, "Amy One", "AAA", ""),
+                                                             ("g1", 1 * H, "Cal One", "CCC", "books lean Over"),
+                                                             ("g2", 2 * H, "Dan Two", "DDD", "")])])
+    pick = live.select(o, pd.DataFrame(columns=["order_id", "market_id"]), per_game=6.0)   # $6 per game: g2 keeps one of two
+    pick = live.review_order(pick, o)
+    assert list(pick.description.str.split().str[0]) == ["Amy", "Zed"]   # g1 first (earlier start), then g2
+    live.show_review(o, pick, None)
+    out = capsys.readouterr().out
+    assert out.index("AAA vs CCC") < out.index("BBB vs DDD")
+    assert "over the game cap 1" in out and "skipped 1" in out
+    go, _ = live.ask_review(pick, "drop 2")
+    assert list(go.description) == ["Amy One 2.5 SHOTS_ON_GOAL"]

@@ -215,6 +215,8 @@ def current_orders(slate_date: str, events: list[dict], now: datetime, only_even
         orders["mem_role_p"] = mem_role_under_p(orders.mem_role_expected_sog)
         orders["mem_role_edge"] = (orders.mem_role_p - pd.to_numeric(orders.maker_price)).round(4)
         orders["skip_reason"] = live_skips(orders, opp_sa, books_p, v2, mem)
+        teams = team_codes(slate_date)
+        orders["team"] = [_lookup(teams, d) or "" for d in orders.description]
     return orders
 
 
@@ -428,28 +430,76 @@ def _views(o: pd.DataFrame) -> pd.DataFrame:
     """The two model views beside the price: Under chance and edge (chance minus price), upload model and MEM_ROLE."""
     f = lambda c: pd.to_numeric(o.get(c, pd.Series(index=o.index, dtype=float)), errors="coerce")  # noqa: E731
     return pd.DataFrame({
-        "start": pd.to_datetime(o.starts_ts, unit="ms", utc=True).dt.tz_convert(books.ET).dt.strftime("%H:%M ET"),
+        "team": o.get("team", pd.Series("", index=o.index)).fillna("").astype(str),
         "player": o.description.astype(str).str.replace(r" [\d.]+ SHOTS_ON_GOAL$", "", regex=True),
         "price": f("maker_price").round(3), "american": o.get("american", ""), "upload_p": f("model_p").round(3),
         "upload_edge": f("model_edge").round(3), "mem_role_p": f("mem_role_p").round(3), "mem_role_edge": f("mem_role_edge").round(3),
         "mem_role_sog": f("mem_role_expected_sog").round(2), "v2_sog": f("v2_expected_sog").round(2)}, index=o.index)
 
 
-def show_review(orders: pd.DataFrame, pick: pd.DataFrame) -> None:
-    """The game's review list: numbered orders to send, then the skipped orders and why, both with the two model views."""
-    if len(pick):
-        v = _views(pick).reset_index(drop=True)
-        v.index = v.index + 1
-        v["stake"] = pick.stake_usd.round(2).to_numpy()
-        v["models"] = ["disagree" if (a > 0) != (b > 0) else "" for a, b in zip(v.upload_edge.fillna(0), v.mem_role_edge.fillna(0))]
-        print("To send (Under 2.5):")
-        print(v.to_string())
-    k = line_orders(orders) if len(orders) else orders
-    k = k[k.skip_reason.fillna("").ne("")] if len(k) and "skip_reason" in k else k.iloc[0:0]
-    if len(k):
-        w = _views(k).assign(reason=k.skip_reason.to_numpy()).reset_index(drop=True)
-        print(f"Skipped ({len(w)}):")
-        print(w.to_string(index=False))
+def team_codes(slate_date: str) -> dict[str, str]:
+    """Player name key -> team code from the slate's names file; empty when none."""
+    f = NAMES / f"names_{slate_date}.csv"
+    if not f.is_file():
+        return {}
+    out = {}
+    for name, team in pd.read_csv(f, usecols=["full_name", "team_code"]).drop_duplicates("full_name").itertuples(index=False):
+        full, short = paper._model_keys(str(name))
+        out.setdefault(full, str(team))
+        out.setdefault("~" + short, str(team))
+    return out
+
+
+def _game_labels(orders: pd.DataFrame) -> dict:
+    """event_id -> 'AAA vs BBB' from the teams of its priced players (operator 2026-12-10: lists by game, with teams)."""
+    t = orders.get("team", pd.Series("", index=orders.index)).fillna("").astype(str)
+    out = {}
+    for ev, x in t.groupby(orders.event_id):
+        teams = sorted({v for v in x if v})
+        out[ev] = " vs ".join(teams) if teams else f"game {str(ev)[:8]}"
+    return out
+
+
+def review_order(pick: pd.DataFrame, orders: pd.DataFrame) -> pd.DataFrame:
+    """The orders to send in review order (start, game, team, player); the review numbers follow this order."""
+    if not len(pick):
+        return pick
+    labels = _game_labels(orders if len(orders) else pick)
+    key = pick.assign(_game=pick.event_id.map(labels), _team=pick.get("team", pd.Series("", index=pick.index)).fillna(""))
+    return pick.loc[key.sort_values(["starts_ts", "_game", "_team", "description"]).index]
+
+
+def show_review(orders: pd.DataFrame, pick: pd.DataFrame, sent: pd.DataFrame | None = None) -> None:
+    """The review list by game: each game's numbered orders to send, then its skipped orders and why, then any left out by
+    the $25 game cap, all with the two model views. ``pick`` must be in ``review_order``."""
+    lo = line_orders(orders) if len(orders) else orders
+    labels = _game_labels(lo if len(lo) else pick)
+    sent_ids = set(sent[sent.order_id.astype(str).ne("")].market_id) if sent is not None and len(sent) else set()
+    num = pd.Series(range(1, len(pick) + 1), index=pick.index)
+    events = list(dict.fromkeys(list(pick.event_id) + list(lo.event_id if len(lo) else [])))
+    starts = {**dict(zip(lo.event_id, lo.starts_ts)), **dict(zip(pick.event_id, pick.starts_ts))} if len(lo) else dict(zip(pick.event_id, pick.starts_ts))
+    for ev in sorted(events, key=lambda e: (starts.get(e, 0), labels.get(e, ""))):
+        p = pick[pick.event_id.eq(ev)]
+        g = lo[lo.event_id.eq(ev)] if len(lo) else lo
+        reason = g.skip_reason.fillna("") if len(g) and "skip_reason" in g else pd.Series(dtype=str)
+        k = g[reason.ne("")] if len(g) else g
+        cut = g[reason.eq("") & ~g.market_id.isin(set(p.market_id)) & ~g.market_id.isin(sent_ids)] if len(g) else g
+        start = pd.to_datetime(starts.get(ev, 0), unit="ms", utc=True).tz_convert(books.ET).strftime("%H:%M ET")
+        print(f"\n== {labels.get(ev, ev)}  {start}  | to send {len(p)} (${p.stake_usd.sum() if len(p) else 0:.2f} of "
+              f"${PER_GAME_USD:.0f}), skipped {len(k)}, over the game cap {len(cut)}")
+        if len(p):
+            v = _views(p)
+            v["stake"] = p.stake_usd.round(2)
+            v["models"] = ["both against" if a <= 0 and b <= 0 else ("disagree" if (a > 0) != (b > 0) else "")
+                           for a, b in zip(v.upload_edge.fillna(1), v.mem_role_edge.fillna(1))]
+            v.index = num[p.index]
+            print(v.to_string())
+        if len(k):
+            print("   skipped:")
+            print(_views(k).assign(reason=k.skip_reason.to_numpy()).sort_values(["team", "player"]).to_string(index=False))
+        if len(cut):
+            print("   over the game cap (not sent, not numbered):")
+            print(_views(cut).sort_values(["team", "player"]).to_string(index=False))
 
 
 def ask_review(pick: pd.DataFrame, answer: str) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -479,13 +529,14 @@ def review_and_pick(slate_date: str, events: list[dict], due: set, sent: pd.Data
         now = datetime.fromtimestamp(time.time(), timezone.utc)
         orders = current_orders(slate_date, events, now, only_events=due)
         pick = select(orders, sent, cap=day_cap(events), per_game=game_share(events)) if len(orders) else orders
+        pick = review_order(pick, orders)
         print(f"{now.astimezone():%H:%M} {len(due)} game(s) due: {len(pick)} orders, "
               f"${pick.stake_usd.sum() if len(pick) else 0:.2f}{skipped_note(orders)}")
         if not len(pick):
             if len(orders):
-                show_review(orders, pick)
+                show_review(orders, pick, sent)
             return orders, pick, pick, now
-        show_review(orders, pick)
+        show_review(orders, pick, sent)
         answer = input(f"Send these {len(pick)} {env} orders? yes / no / drop 2,3: ")
         if time.time() - now.timestamp() > REVIEW_STALE_SECONDS:
             print(f"Answer came {int((time.time() - now.timestamp()) // 60)} min after pricing; re-pricing.")
@@ -810,7 +861,8 @@ def main() -> int:
           f"${game_share(events):.2f} per game); input watch {run or 'none'}{skipped_note(orders)}")
     if not len(pick):
         return 0
-    show_review(orders, pick)
+    pick = review_order(pick, orders)
+    show_review(orders, pick, sent)
     if a.dry_run:
         return 0
     go, declined = ask_review(pick, input(f"Send these {len(pick)} {env} orders? yes / no / drop 2,3: "))

@@ -3887,6 +3887,11 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
        flag; the against-the-Under (upload and MEM_ROLE), high-volume and weak-D rules stay in code, skip nothing; their inputs
        now also in the order ledger (`opp_sa`, `books_p_under`, `v2_expected_sog`). Per-game review list unchanged. Check at
        the weekly reviews with the would-fill estimate (`tmp/roi/skip_would_fill.py`, `tmp/roi/skip_combos.py`).
+     - Review list by game (2026-12-10, operator after the first large-slate list: "not separated by game, team ... how are
+       selections executed?", "next group by game"): per game header (teams, start, $ of $25), numbered orders with team
+       codes ("both against" marked), skipped orders and reasons, orders over the game cap (unnumbered). Numbers run in list
+       order. Open questions: books lean Over is mostly Courtside/ProphetX for players other books do not quote (~115 of 169
+       on 12-10); the replay did not split that.
      - Live fills by matchup (operator 2026-12-09: "lines are fairly stable once published ... knowledge in most cases, and we
        are circling that with competitive stat comparisons at player and team level. run on makers fills."; scratch
        `tmp/roi/maker_fills_matchup.py`). 140 live orders 12-04..12-08, each on the last MATCHUP_SOG run before it was sent.

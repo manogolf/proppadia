@@ -594,7 +594,9 @@ quote skips nothing. The batch and dry-run lines print how many each rule
 removed. The paper ledger is unchanged. Orders, `skipped.csv` and the ledger carry `mem_role_expected_sog`, `mem_role_p` and
 `mem_role_edge` beside the upload model's `model_p` / `model_edge`.
 Review at send (operator 2026-12-10, "before sending orders a review list is wanted for decision purposes"; "Per game at
-send"): before any order goes out, the game's list is shown with both model views (upload and MEM_ROLE Under chance and
+send"): before any order goes out, the list is shown by game (operator 2026-12-10, "group by game": each game's header with
+its teams, start and dollars of its $25 used; its numbered orders with team codes; its skipped orders and reasons; and any
+left out by the $25 game cap, unnumbered), with both model views (upload and MEM_ROLE Under chance and
 edge, MEM_ROLE and V2 expected SOG; orders where the two models disagree are marked) and the skipped orders with their
 reasons, and waits for `yes` (send all), `no` (send none) or `drop 2,3` (send all but those numbers). Declined orders go to
 `skipped.csv` as `operator declined` and are graded with the other skips. An answer more than 10 minutes after pricing
