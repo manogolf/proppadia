@@ -3813,6 +3813,12 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
        and V2 already carries about half the bend (0.43 of 0.81). Results back the full size (Poisson slope of actual on the
        shift +1.19, SE 0.44; Points +1.79, SE 0.42). The larger SOG miss is volume, which the matchup leaves alone: V2 2.5+
        expected SOG actual/V2 0.912 (475 player-games, about 3 SE), under 1.3 actual/V2 1.026 (2,868).
+       What makes V2's top end too high (2026-12-10, `tmp/roi/sog_v2_spread.py`, live 11-16..12-09, 6,022): the overshoot is
+       only at V2 2.5+ (2.5-3.0: V2 2.70 vs actual 2.53; 3.0+: 3.31 vs 2.89); below 2.5 V2 is on. Not hot streaks: inside
+       2.5+, players at or below their season rate overshoot too (0.92). It follows this-season rates, which run high at the
+       top (season rate alone 3.52, formula 3.45 vs actual 2.89); the 180-game shrunk rate is nearly right (3.14; slope of
+       actual on it 0.96 vs V2 0.90). Tail shape is fine once the mean is lowered (V2 2.5+ at 0.91 x V2: 4+ 0.281 vs observed
+       0.292), so the earlier "tails too generous" finding is this level overshoot, not the Poisson shape.
      - Live fills by matchup (operator 2026-12-09: "lines are fairly stable once published ... knowledge in most cases, and we
        are circling that with competitive stat comparisons at player and team level. run on makers fills."; scratch
        `tmp/roi/maker_fills_matchup.py`). 140 live orders 12-04..12-08, each on the last MATCHUP_SOG run before it was sent.
