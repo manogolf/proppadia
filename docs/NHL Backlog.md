@@ -3604,6 +3604,28 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     SOG 2.5 Under for players with 1-50 last-season games from 12-02; (b) removal rule for their 2.5 Overs, tested on the same new slates. Review 12-31.
   - Operator 2026-12-01 "Yes, track it": both rules pre-registered as P2.76.
 
+### P2.122 Points as team goals x involvement share (research, 2026-12-11)
+
+- Operator 2026-12-11: "let's build a new model using untried approaches" -> Points. Already tried and not repeated: goals and
+  assists split (P2.39, production structure), stronger shrinkage (P2.55), implied team goals and on-ice goals as HGB inputs
+  (P2.55, P2.46), logistic / ordinal / zero-inflated (architecture bakeoff). New here: the structure itself.
+- `backend/nhl/scripts/research_nhl_points_team_goal_share.py` (output `artifacts/analysis/nhl/points_team_goal_share/2026-12-11/`):
+  points ~ Poisson(expected team goals x the player's points per team goal). Team goals = league rate this season to date
+  (plus 300 team-games of last season) x team offense x opponent defense (30 games of last season's ratio) x home. Share =
+  his decayed points per team goal (half-life 60 games, 0.8 carried over a season break) shrunk by 32 team goals to his role
+  (position x TOI band x PP TOI band, earlier seasons only), times (TOI last 3 / usual TOI)^0.5. No HGB, no calibration, no
+  market input; parameters chosen on 2024-25 only, then frozen.
+- Level: team goals expected vs actual 0.99-1.01 every season; Points actual / predicted by month 0.97-1.03 in 2025-26 and
+  2026-27 (2f0824cf 1.01-1.11, MATCHUP_SEASON 1.01-1.07). The rising-conversion miss (P2.46) is gone.
+- Ranking is weaker: lowest fifth of expected points under-predicted (1.09 holdout, 1.17 live), middle fifth over (0.91 live).
+- Log loss x1000, 0.5 / 1.5 / 2.5 (slate-clustered SE): 2025-26 holdout vs 2f0824cf +0.91 (0.80) / +0.39 / +0.04; live 10-07..12-10
+  vs 2f0824cf -9.71 (2.63) / -6.04 (2.62) / -2.21 (1.34); 11-16..12-10 vs MATCHUP_SEASON +0.67 (1.44) / +1.30 (1.34) / +0.83 (0.74),
+  level with MRL at 0.5. Two-sided 0.5 vs market (all books): TGS 0.6480, MATCHUP_SEASON 0.6477, market 0.6474.
+- ROI, model side EV 0%+, all Points lines, 11-16..12-10, all / four books: TGS -1.5% / -1.6%, MATCHUP_SEASON +2.6% / +1.9%,
+  MRL +0.1% / +0.2%, 2f0824cf -2.3% / -2.4%.
+- Reading: the structure fixes the level, the HGB models rank players better. Next (proposed, not run): HGB within-team shares
+  scaled to TGS team-points level (the model's own level, no market), and a depth-player role fix for the bottom fifth.
+
 ### P2.121 Daily W/L and ROI record (2026-12-10)
 
 - Operator 2026-12-10: "so no daily w/l or financial reconciliation? yes that should be a daily record." Before this, every
