@@ -30,6 +30,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 from backend.nhl import points_candidate_shadows as shadow  # noqa: E402
 from backend.nhl import points_matchup_shadow as matchup  # noqa: E402
+from backend.nhl import points_team_goal_share as tgs  # noqa: E402
 
 KEYS = ["game_id", "player_id"]
 LINES = (0.5, 1.5, 2.5)
@@ -38,8 +39,8 @@ POSTGAME = ROOT / "artifacts/operational/nhl/postgame_reconciliation"
 
 
 def arm_names() -> list[str]:
-    """Frozen arms plus the derived MATCHUP_SEASON (2026-12-08)."""
-    return [a.name.split("=", 1)[1] for a in shadow.arms()] + [matchup.ARM]
+    """Frozen arms plus the derived MATCHUP_SEASON (2026-12-08) and TGS_COMBINED / _A025 (2026-12-11; read at 0.5 / 1.5)."""
+    return [a.name.split("=", 1)[1] for a in shadow.arms()] + [matchup.ARM] + list(tgs.ARMS)
 
 
 def log_loss(p: np.ndarray, y: np.ndarray) -> np.ndarray:

@@ -238,6 +238,13 @@
       "check": "weekly: MATCHUP_SEASON vs MRL and 2f0824cf paired log loss and ROI by line-side; derived fallback count; stingy-defense overshoot; top-defense 0.5 and 2.5 early-season tiers"
     },
     {
+      "backlog": "P2.122",
+      "item": "Points shadows TGS_COMBINED (read at 0.5) and TGS_COMBINED_A025 (read at 1.5) vs production MATCHUP_SEASON (from 2026-12-11, scored back to 11-16)",
+      "kind": "shadow",
+      "status": "running",
+      "check": "weekly: Points 0.5 first (ROI by side, all books and four, EV bands; two-sided log loss vs market), then 1.5; backtest 11-16..12-10 pregame: 0.5 TGS_COMBINED +3.6% / +4.1% vs MATCHUP_SEASON +1.9% / +2.1%; 1.5 A025 +3.9% / +0.6% vs +1.7% / +0.4%; 2.5 stays MATCHUP_SEASON"
+    },
+    {
       "backlog": "P2.98",
       "item": "Skip plays the market moved 1+ point against (SOG from 12-01, Points from 12-02)",
       "kind": "forward test",

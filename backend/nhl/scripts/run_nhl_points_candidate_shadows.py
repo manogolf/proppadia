@@ -26,6 +26,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 from backend.nhl import points_candidate_shadows as shadow  # noqa: E402
 from backend.nhl import points_matchup_shadow as matchup  # noqa: E402
+from backend.nhl import points_team_goal_share as tgs  # noqa: E402
 
 
 def main() -> int:
@@ -45,6 +46,8 @@ def main() -> int:
                 results.append({"slate_date": day, **shadow.score_capture(cap)})
                 # derived arm MATCHUP_SEASON (2026-12-08): production x opponent-defense factor, after the frozen arms
                 results.append({"slate_date": day, **matchup.score_capture(cap)})
+                if day >= tgs.FIRST_SLATE:   # TGS_COMBINED / _A025 from MATCHUP_SEASON (2026-12-11, P2.122)
+                    results.append({"slate_date": day, **tgs.score_capture(cap)})
             except Exception as error:  # one bad capture never stops the others
                 results.append({"slate_date": day, "status": "ERROR", "path": str(cap),
                                 "error": f"{type(error).__name__}:{error}"})

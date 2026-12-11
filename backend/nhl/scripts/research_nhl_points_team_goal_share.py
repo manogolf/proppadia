@@ -37,6 +37,8 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 from backend.nhl import points_candidate_shadows as pc  # noqa: E402
 from backend.nhl import points_matchup_shadow as pm  # noqa: E402
+from backend.nhl import points_team_goal_share as core  # noqa: E402
+from backend.nhl.points_team_goal_share import combined, player_share, team_lambda  # noqa: E402,F401
 from backend.nhl import two_sided_lines  # noqa: E402
 from backend.nhl.scripts import build_nhl_weekly_model_evaluation as wk  # noqa: E402
 from backend.nhl.scripts import report_nhl_sog_points_price_view as pv  # noqa: E402
@@ -45,131 +47,21 @@ OUT = ROOT / "artifacts/analysis/nhl/points_team_goal_share/2026-12-11"
 PROD_HOLDOUT = ROOT / "artifacts/analysis/nhl/points_hgb_pp_corrected_refit/production_2026-11-16_utah_2024/frozen_holdout_predictions_2025.csv"
 LIVE_END = "2026-12-10"
 LINES = (0.5, 1.5, 2.5)
-TOI_EDGES = [0, 12, 15, 18, 21, 99]
-PP_EDGES = [-1, 0.25, 1.0, 2.5, 99]
 DEFAULTS = dict(HL=60.0, C=0.7, K_Q=8.0, GAMMA=0.5, K_T=30.0, K_L=300.0)
 GRID = dict(HL=[30.0, 60.0, 120.0, 240.0], C=[0.5, 0.8, 1.0], K_Q=[8.0, 16.0, 32.0, 64.0], GAMMA=[0.0, 0.5, 1.0],
             K_T=[15.0, 30.0, 60.0])   # widened 2026-12-11 after K_Q stopped at the old edge (16)
 
 
-def _minutes(v) -> float:
-    s = str(v)
-    if ":" in s:
-        m, sec = s.split(":")[:2]
-        return float(m) + float(sec) / 60
-    try:
-        return float(s)
-    except ValueError:
-        return np.nan
-
-
 def load() -> pd.DataFrame:
-    h = pd.read_csv(pm.LAST_SEASON, low_memory=False,
-                    usecols=["player_id", "game_id", "game_date", "canonical_season", "team_id", "realized_points", "goals",
-                             "is_home", "same_game_realized_toi_minutes", "same_game_realized_pp_toi_minutes"])
-    h = h.rename(columns={"game_date": "date", "canonical_season": "season", "realized_points": "points",
-                          "same_game_realized_toi_minutes": "toi", "same_game_realized_pp_toi_minutes": "pp_toi"})
-    cur = pm.season_games("2026-12-11")
-    cur = cur.rename(columns={"official_points": "points", "official_goals": "goals"})[
-        ["player_id", "game_id", "date", "team_id", "points", "goals", "toi"]]
-    cur["toi"] = cur.toi.map(_minutes)
-    cur["season"] = 2026
-    caps = sorted(pc.CAPTURE_ROOT.rglob("source_input_02_official_skater_logs.csv"))
-    logs = pd.read_csv(caps[-1], usecols=["game_id", "player_id", "is_home", "pp_toi_minutes", "home_team_id"], low_memory=False)
-    home = dict(logs.drop_duplicates("game_id")[["game_id", "home_team_id"]].itertuples(index=False))
+    """All history through 2026-12-10 (the research window): latest capture's skater logs, every slate's home flags,
+    every roster observation's positions."""
+    logs = sorted(pc.CAPTURE_ROOT.rglob("source_input_02_official_skater_logs.csv"))[-1]
+    home = {}
     for f in pc.CAPTURE_ROOT.rglob("source_input_00_canonical_slate.csv"):
         s = pd.read_csv(f, usecols=lambda c: c in ("game_id", "home_team_id"))
         if "home_team_id" in s:
             home.update({g: t for g, t in s.drop_duplicates("game_id").itertuples(index=False) if g not in home})
-    cur = cur.merge(logs[["game_id", "player_id", "pp_toi_minutes"]].rename(columns={"pp_toi_minutes": "pp_toi"}),
-                    on=["game_id", "player_id"], how="left")
-    cur["is_home"] = [float(home[g] == t) if g in home else np.nan for g, t in zip(cur.game_id, cur.team_id)]
-    pg = pd.concat([h, cur], ignore_index=True)
-    pg = pg[(pg.game_id // 10000) % 100 == 2].copy()
-    pg["date"] = pg.date.astype(str).str[:10]
-    pg["opp_id"] = pm._opponents(pg)
-    pg = pg.dropna(subset=["opp_id", "points"]).copy()
-    pg["is_home"] = pg.is_home.fillna(0.5)     # unknown home flag: no home adjustment
-    pos = {}
-    for f in glob.glob(str(ROOT / "artifacts/operational/nhl/roster_observations/**/roster_snapshot.jsonl"), recursive=True):
-        for line in open(f):
-            r = json.loads(line)
-            if r.get("position"):
-                pos[int(r["player_id"])] = "D" if r["position"] == "D" else ("G" if r["position"] == "G" else "F")
-    pg["pos"] = pg.player_id.map(pos).fillna("U")
-    pg = pg[pg.pos != "G"]
-    # team goals per team-game = sum of its skaters' official goals
-    tg = pg.groupby(["game_id", "team_id"]).goals.sum().rename("team_goals")
-    pg = pg.join(tg, on=["game_id", "team_id"])
-    return pg.sort_values(["date", "game_id", "player_id"]).reset_index(drop=True)
-
-
-def team_lambda(pg: pd.DataFrame, K_T: float, K_L: float) -> pd.Series:
-    """Expected team goals per row from games strictly before the row's date (this season + last season's ratios)."""
-    games = pg.drop_duplicates(["game_id", "team_id"])[["season", "date", "game_id", "team_id", "opp_id", "is_home", "team_goals"]]
-    out = {}
-    prev = {"L": float(games[games.season == games.season.min()].team_goals.mean()), "off": {}, "def": {}, "home": 1.0, "away": 1.0}
-    for season in sorted(games.season.unique()):
-        g = games[games.season == season]
-        for d in sorted(g.date.unique()):
-            before, today = g[g.date < d], g[g.date == d]
-            L = (before.team_goals.sum() + K_L * prev["L"]) / (len(before) + K_L)
-            gf = before.groupby("team_id").team_goals.agg(["sum", "size"])
-            ga = before.groupby("opp_id").team_goals.agg(["sum", "size"])
-            for r in today.itertuples(index=False):
-                o = gf.loc[r.team_id] if r.team_id in gf.index else {"sum": 0.0, "size": 0}
-                a = ga.loc[r.opp_id] if r.opp_id in ga.index else {"sum": 0.0, "size": 0}
-                off = (o["sum"] + K_T * L * prev["off"].get(r.team_id, 1.0)) / (o["size"] + K_T) / L
-                dfn = (a["sum"] + K_T * L * prev["def"].get(r.opp_id, 1.0)) / (a["size"] + K_T) / L
-                ha = prev["home"] if r.is_home == 1 else (prev["away"] if r.is_home == 0 else 1.0)
-                out[(r.game_id, r.team_id)] = L * off * dfn * ha
-        lg = g.team_goals.mean()
-        prev = {"L": lg, "off": (g.groupby("team_id").team_goals.mean() / lg).to_dict(),
-                "def": (g.groupby("opp_id").team_goals.mean() / lg).to_dict(),
-                "home": g[g.is_home == 1].team_goals.mean() / lg, "away": g[g.is_home == 0].team_goals.mean() / lg}
-    return pd.Series([out[(a, b)] for a, b in zip(pg.game_id, pg.team_id)], index=pg.index)
-
-
-def player_share(pg: pd.DataFrame, HL: float, C: float, K_Q: float, GAMMA: float) -> pd.Series:
-    """Points per team goal before each game: decayed own history shrunk to the role rate, times the TOI move."""
-    decay = 0.5 ** (1 / HL)
-    order = pg.sort_values(["player_id", "date", "game_id"]).index.to_numpy()
-    pid, season = pg.player_id.to_numpy()[order], pg.season.to_numpy()[order]
-    pts, tgl = pg.points.to_numpy(float)[order], pg.team_goals.to_numpy(float)[order]
-    toi = pg.toi.to_numpy(float)[order]
-    pp = np.nan_to_num(pg.pp_toi.to_numpy(float)[order])
-    n = len(order)
-    sp, st, stoi, spp, sw = (np.zeros(n) for _ in range(5))
-    last3 = np.full(n, np.nan)
-    a = b = t = p = w = 0.0
-    recent: list[float] = []
-    for i in range(n):
-        if i == 0 or pid[i] != pid[i - 1]:
-            a = b = t = p = w = 0.0
-            recent = []
-        elif season[i] != season[i - 1]:
-            a, b, t, p, w = a * C, b * C, t * C, p * C, w * C
-        sp[i], st[i], stoi[i], spp[i], sw[i] = a, b, t, p, w
-        last3[i] = np.mean(recent[-3:]) if recent else np.nan
-        a, b = a * decay + pts[i], b * decay + tgl[i]
-        if np.isfinite(toi[i]):
-            t, p, w = t * decay + toi[i], p * decay + pp[i], w * decay + 1
-            recent.append(toi[i])
-    f = pd.DataFrame({"sp": sp, "st": st, "toi_d": np.where(sw > 0, stoi / np.maximum(sw, 1e-9), np.nan),
-                      "pp_d": np.where(sw > 0, spp / np.maximum(sw, 1e-9), np.nan), "last3": last3}, index=order).sort_index()
-    pos = pg.pos.where(pg.pos != "U", np.where(f.toi_d > 20.5, "D?", "F?"))
-    role = pos + "|" + pd.cut(f.toi_d.fillna(13), TOI_EDGES).astype(str) + "|" + pd.cut(f.pp_d.fillna(0), PP_EDGES).astype(str)
-    # role rate from earlier seasons only (the first season uses its own rows: warm-up, never graded)
-    q_role = pd.Series(np.nan, index=pg.index)
-    for s in sorted(pg.season.unique()):
-        src = pg.season < s if s > pg.season.min() else pg.season == s
-        r = pd.DataFrame({"role": role[src], "p": pg.points[src], "t": pg.team_goals[src]}).groupby("role")[["p", "t"]].sum()
-        rate = (r.p / r.t.clip(lower=1)).to_dict()
-        overall = float(pg.points[src].sum() / pg.team_goals[src].sum())
-        q_role[pg.season == s] = role[pg.season == s].map(rate).fillna(overall)
-    q = (f.sp + K_Q * q_role) / (f.st + K_Q)
-    move = (f.last3 / f.toi_d).where(f.last3.notna() & f.toi_d.gt(0), 1.0).clip(0.5, 2.0) ** GAMMA
-    return q * move
+    return core.load_history("2026-12-11", logs, home, core.positions())
 
 
 def logloss(mu, y, line):
@@ -308,18 +200,6 @@ def market(t: pd.DataFrame, arms: list[str]) -> tuple[list[str], pd.DataFrame]:
     lines += ["\nAll Points lines, EV 0%+: ROI % (plays)",
               ((tot.profit / tot.plays * 100).round(2).astype(str) + " (" + tot.plays.astype(str) + ")").unstack(0).reindex(arms).to_string()]
     return lines, o
-
-
-def combined(t: pd.DataFrame, hgb: str, alpha: float = 1.0) -> pd.Series:
-    """HGB splits each team-game's points among its players; TGS sets the team-game's total (operator 2026-12-11 "Yes, test
-    it"). Both sums run over the same rows, so the HGB's ranking is kept and only its team level is replaced.
-    alpha (operator 2026-12-11 "attempt a fix for 1.5 and 2.5"): how far the team total follows TGS's spread between teams.
-    Team total = H x r x (T / (H x r)) ^ alpha, H / T = HGB / TGS team-game totals, r = the slate's TGS / HGB ratio:
-    alpha 1 = TGS's teams, alpha 0 = the HGB's teams at TGS's slate level."""
-    key = [t.game_id, t.team_id]
-    H, T = t.groupby(key)[hgb].transform("sum"), t.groupby(key).TGS.transform("sum")
-    r = t.groupby("date").TGS.transform("sum") / t.groupby("date")[hgb].transform("sum")
-    return t[hgb] / H * (H * r) * (T / (H * r)) ** alpha
 
 
 ALPHAS = [0.0, 0.25, 0.5, 0.75, 1.0]

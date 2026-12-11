@@ -281,6 +281,20 @@ MRL (`derived.status = FALLBACK_TO_BASE_ARM`). `production_source` (site publish
 Points model figures via `input_watch.points_predictions`) reads the derived output first, then MRL. Before that fix the watch
 read the capture's own model (2f0824cf) for Points from 2026-12-06 on.
 Rollback: `PRODUCTION_DERIVED = None` (production returns to MRL alone). MRL and 2f0824cf stay graded as shadows.
+Derived arms `TGS_COMBINED` and `TGS_COMBINED_A025` (2026-12-11; operator "setup combined shadow for 0.5, 1.5";
+`backend/nhl/points_team_goal_share.py`; research `scripts/research_nhl_points_team_goal_share.py` and
+`research_nhl_points_per_line.py`; NHL Backlog P2.122). TGS = expected team goals (league rate this season before the slate
+plus 300 team-games of last season, x team offense x opponent defense with 30 games of last season's ratios, x home / away)
+x the player's points per team goal (decayed, half-life 60 games, 0.8 carried over a season break, shrunk by 32 team goals to
+his role: position x TOI band x PP TOI band, earlier seasons only; x (TOI last 3 / usual TOI)^0.5). Combined: MATCHUP_SEASON
+splits each team-game's points, TGS sets the team total: H x r x (T / (H x r))^alpha, sums over the skaters who played the
+team's previous game (pregame lineup guess), r = slate ratio. `TGS_COMBINED` alpha 1 is read at Points 0.5;
+`TGS_COMBINED_A025` alpha 0.25 at 1.5; Points 2.5 stays with production MATCHUP_SEASON. Both write all lines and are graded by
+`grade_nhl_points_candidate_shadows.py` (`arm_names()`). Scored by the runner after MATCHUP_SEASON on every capture from slate
+2026-11-16 (11-16..12-11 scored 2026-12-11 from each capture's stored inputs). Inputs strictly before the slate: restored
+2023-25 outcomes, postgame reconciliations, the capture's skater logs and slate, roster observations up to the slate. Output
+`arm=TGS_COMBINED/`, `arm=TGS_COMBINED_A025/` (predictions with TGS and MATCHUP_SEASON beside, summary with alpha, line read,
+slate and team TGS / MATCHUP ratios). Shadow only.
 
 SOG candidate shadows (2026-11-20, P2.60; operator "SOG PP-unit shadow"). Arms frozen under
 `artifacts/analysis/nhl/sog_candidate_shadows_2026-11-20/arm=<name>/` (contract + HGB Poisson artifact;

@@ -3659,6 +3659,16 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     +8.7 / +5.3. Two-sided 0.5 vs market (all books): PLA 0.6465, CMB 0.6464, market 0.6474, MATCHUP_SEASON 0.6477.
   - Reading: one model per market holds; separate per-line models are worse. At Points 0.5 the combined model (setting 0.5 or 1)
     beats MATCHUP_SEASON; at 2.5 MATCHUP_SEASON stays ahead on few plays.
+- Shadow (operator 2026-12-11 "setup combined shadow for 0.5, 1.5"; 2.5 already production MATCHUP_SEASON):
+  `backend/nhl/points_team_goal_share.py`, arms TGS_COMBINED (read at 0.5) and TGS_COMBINED_A025 (read at 1.5); research
+  script now imports the module (per-line report identical before and after). Live TGS equals the research exactly (12-10).
+  The research team sums used the players who actually played; live uses the skaters of the team's previous game (top-18 by
+  the HGB was tried first: 11-15 of 18 matched, combined +3.7% off). Live vs research combined: median 0.0% / 0.2%, p10-p90
+  about -1% to +1.5% (12-10, 12-05). Scored 77 captures 11-16..12-11. Graded 11-16..12-10, 23 slates, 6,419 player-games, log
+  loss vs the capture model x1000: 0.5 TGS_COMBINED -5.93, MATCHUP_SEASON -5.41; 1.5 A025 -2.90, MATCHUP_SEASON -2.76.
+  Two-sided 0.5: TGS_COMBINED 0.6475, MATCHUP_SEASON 0.6486, market 0.6483; 1.5: A025 0.3841, MATCHUP 0.3843, market 0.3893.
+  ROI EV 0%+, all / four books: 0.5 TGS_COMBINED +3.6 / +4.1 (3,007 / 2,218), MATCHUP_SEASON +1.9 / +2.1; 1.5 A025 +3.9 /
+  +0.6 vs +1.7 / +0.4; 2.5 MATCHUP_SEASON +8.7 / +5.3, TGS_COMBINED -12.0 / -4.3. Weekly review reads it (register).
 
 ### P2.121 Daily W/L and ROI record (2026-12-10)
 
