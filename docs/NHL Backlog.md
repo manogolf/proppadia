@@ -3380,6 +3380,17 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   band (`opp_sa_10` 30-32: actual/predicted V2 1.063) is fixed by none (MATCHUP 1.039, hybrids 1.06-1.09); stingy band
   overshoot: MATCHUP 1.035, H_BOTH 1.017. Reading: no case to replace MATCHUP with the hybrid; the dynamic player rate and the
   range extension add little; the leaky-opponent gap is not opponent volume and stays open.
+- Opponent bend test (operator 2026-12-11 "test opponent bend"; scratch `tmp/roi/sog_bend_test.py`): V2 x F^e, F = MATCHUP's
+  opponent factor, fixed e 0..0.6 (MATCHUP applies b_used - 0.43, about 0.38), plus e refit daily on earlier games (no prior).
+  Log loss vs V2 (x1000), 11-16..12-10: e 0.2 -0.34 / -0.29, e 0.38 -0.53 / -0.44, e 0.5 -0.59 / -0.48 at 1.5 / 2.5 (SE about
+  0.3-0.7); 10-26..11-15: 1.5 slightly worse with any e (+0.25 at 0.38), 2.5 better (-0.47). Daily-fitted e rose from about
+  -0.1 (to 11-14) to +0.21 (12-10): the bend is not pinned down between about 0.2 and 0.5. By opponent-factor quintile
+  (stingy to leaky), 11-16..12-10, actual/predicted: V2 0.978 .. 1.053, MATCHUP 1.012 .. 1.019. ROI, model side EV 0%+, all SOG
+  lines, all books / four books: V2 -0.8 / -0.9 (live), -2.0 / -5.3 (early); e 0.38 +0.9 / -0.2, -2.2 / -4.4; e 0.5 +1.1 / +0.6,
+  -0.6 / -3.6; e 0.6 +1.4 / +0.9, -0.4 / -4.0. Correction: the hybrid's smaller opponent weight (0.18-0.23) came from its prior
+  pulling toward 0, and the "stingy overshoot" was read on the opponent's last-10 input; by the season factor MATCHUP is not
+  overshooting. Reading: keep MATCHUP's bend; ROI leans larger (0.5) in both windows, log loss does not separate them, and the
+  multi-season bend (0.78-0.86 total, 0.35-0.43 over V2) sits at MATCHUP's value.
 ### P2.53 Points goals + assists refit on corrected PP TOI (route B)
 
 - Status: **REPLACED 2026-11-15** (operator "Yes, replace it"): production
