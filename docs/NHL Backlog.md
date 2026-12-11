@@ -3647,6 +3647,18 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   (SE 22.6) (combined -29.8%, MATCHUP 14 of 14 expected, +37.8%, SE 38.4). Points 0.5 gives some back: Under +0.4% (combined
   +3.0%). Reading: 1.5 fixed (wins match the model); 2.5 better but its picks still win less than the model says, on samples
   too small (SE 23-38 points) to separate the models.
+- Separate per-line models (operator 2026-12-11 "Test separate per-line models against this one"; 0.5 carries most wagers,
+  so 0.5 must not give ground; `backend/nhl/scripts/research_nhl_points_per_line.py`, output `.../2026-12-11/per_line/`):
+  - PL: one HGB classifier per line on 2f0824cf's 14 inputs, training rows and tree settings; PL_T: + TGS expected points and
+    team total. Holdout vs 2f0824cf x1000 at 0.5 / 1.5 / 2.5: PL +0.78 / +0.24 / +0.87, PL_T +0.21 / +0.21 / +0.64. Live
+    11-16..12-10 vs MATCHUP_SEASON: PL +8.66 (1.97) / +4.34 / +2.09, PL_T +4.62 (1.09) / +4.07 / -0.26. Points 0.5 ROI (all / four
+    books, EV 0%+): PL -3.6 / -3.6, PL_T -4.4 / -4.8. Rejected: per-line classifiers lose at every line, 0.5 most.
+  - PLA: the combined model with its team setting chosen per line on 2025-26 (0.5: 0.5; 1.5 and 2.5: 0.25). Live vs
+    MATCHUP_SEASON -0.75 (0.87) / -0.04 / +0.13. Points 0.5 ROI: PLA +3.1 / +4.4, setting 1 (CMB) +4.0 / +4.6, FIX (0.25) +2.0 /
+    +3.2, MATCHUP_SEASON +1.9 / +2.1. 1.5: PLA +4.4 / +0.7 vs MATCHUP_SEASON +1.7 / +0.4. 2.5: PLA -4.8 / -1.4 vs MATCHUP_SEASON
+    +8.7 / +5.3. Two-sided 0.5 vs market (all books): PLA 0.6465, CMB 0.6464, market 0.6474, MATCHUP_SEASON 0.6477.
+  - Reading: one model per market holds; separate per-line models are worse. At Points 0.5 the combined model (setting 0.5 or 1)
+    beats MATCHUP_SEASON; at 2.5 MATCHUP_SEASON stays ahead on few plays.
 
 ### P2.121 Daily W/L and ROI record (2026-12-10)
 

@@ -178,6 +178,18 @@ def logloss(mu, y, line):
     return -(o * np.log(p) + (1 - o) * np.log(1 - p))
 
 
+def p_over(t: pd.DataFrame, arm: str, line: float) -> np.ndarray:
+    """P(points > line) for an arm: its own per-line column ``<arm>@<line>`` when it has one, else Poisson of its mean."""
+    col = f"{arm}@{line}"
+    return t[col].to_numpy(float) if col in t else poisson.sf(int(line), t[arm].to_numpy(float))
+
+
+def ll_p(t: pd.DataFrame, arm: str, line: float) -> np.ndarray:
+    p = p_over(t, arm, line).clip(1e-6, 1 - 1e-6)
+    o = (t.points.to_numpy() > line).astype(float)
+    return -(o * np.log(p) + (1 - o) * np.log(1 - p))
+
+
 def predict(pg, prm, lam_cache):
     key = (prm["K_T"], prm["K_L"])
     if key not in lam_cache:
@@ -226,11 +238,14 @@ def compare(t: pd.DataFrame, arms: list[str], name: str) -> list[str]:
     lines = [f"\n## {name}: {t.date.nunique()} slates, {len(t)} player-games",
              "Log loss (lower is better); difference vs " + arms[1] + " x1000 with slate-clustered SE"]
     for line in LINES:
-        base = logloss(t[arms[1]], t.points, line)
-        cells = [f"{a} {logloss(t[a], t.points, line).mean():.4f}" for a in arms]
-        dd = pd.Series(logloss(t[arms[0]], t.points, line) - base).groupby(t.date.to_numpy()).mean()
+        base = ll_p(t, arms[1], line)
+        cells = [f"{a} {ll_p(t, a, line).mean():.4f}" for a in arms]
+        dd = pd.Series(ll_p(t, arms[0], line) - base).groupby(t.date.to_numpy()).mean()
         cells.append(f"| {arms[0]} - {arms[1]}: {dd.mean() * 1000:+.2f} (SE {dd.std() / np.sqrt(len(dd)) * 1000:.2f}), better on {int((dd < 0).sum())}/{len(dd)} slates")
         lines.append(f"- {line}: " + "  ".join(cells))
+    arms = [a for a in arms if a in t]   # per-line arms have no expected points: level tables skip them
+    if not arms:
+        return lines
     t = t.assign(month=t.date.str[:7])
     g = t.groupby("month")
     lines.append("\nActual / predicted points by month")
@@ -268,11 +283,11 @@ def market(t: pd.DataFrame, arms: list[str]) -> tuple[list[str], pd.DataFrame]:
                 mk = (po / (po + pu)).clip(1e-6, 1 - 1e-6)
                 o = (two.points > line).astype(float)
                 row = {"books": label, "line": line, "n": len(two), "market": float(-(o * np.log(mk) + (1 - o) * np.log(1 - mk)).mean())}
-                row.update({a: float(logloss(two[a], two.points, line).mean()) for a in arms})
+                row.update({a: float(ll_p(two, a, line).mean()) for a in arms})
                 ll.append(row)
             for a in arms:
-                p_over = poisson.sf(int(line), x[a])
-                for side, p, price, win in (("Over", p_over, x.OVER, x.points > line), ("Under", 1 - p_over, x.UNDER, x.points <= line)):
+                po_ = p_over(x, a, line)
+                for side, p, price, win in (("Over", po_, x.OVER, x.points > line), ("Under", 1 - po_, x.UNDER, x.points <= line)):
                     ev = p * price - 1
                     for band, lo, hi in (("0..10", 0, .10), ("10..20", .10, .20), ("20%+", .20, 9), ("0%+", 0, 9)):
                         m = price.gt(1) & (ev > lo) & (ev <= hi)
