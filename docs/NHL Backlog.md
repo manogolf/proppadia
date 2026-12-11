@@ -3638,6 +3638,15 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     MATCHUP_SEASON +2.6 / +1.9; the gap is the 2.5 Over (combined -29.8% on 320 plays vs +37.8% on 146) and 1.5 Over.
   - Reading: better at the traded 0.5 line on log loss, the market and ROI; worse on high-line Overs, where TGS's team spread
     (strong offenses) pushes top players up. Open: why the team spread overshoots at 2.5; bottom fifth still 1.10.
+- Fix for 1.5 and 2.5 (operator 2026-12-11 "attempt a fix for 1.5 and 2.5"): team total = H x r x (T / (H x r))^alpha (H, T =
+  HGB / TGS team-game totals, r = slate TGS / HGB). alpha chosen on 2025-26 at 1.5 + 2.5 = 0.25 (holdout vs 2f0824cf
+  -0.78 / -0.58 / -0.28 x1000, SE 0.41 / 0.26 / 0.20). Live 11-16..12-10 on MATCHUP_SEASON shares (FIX_MS) vs MATCHUP_SEASON:
+  -0.65 (0.78) / -0.04 (0.38) / +0.13 (0.25); the live grid itself prefers alpha 0.5-0.75 (not used). Top band (1.1+) 2.5:
+  predicted 14.1% vs actual 13.7% (combined 14.2 vs 11.4). Over picks, all books EV 0%+: 1.5 FIX 748 plays, won 158, model
+  162, price 146, ROI +9.6% (SE 9.0) (combined +3.5%, MATCHUP +8.2%); 2.5 FIX 266, won 18, model 25.9, price 22.3, -12.0%
+  (SE 22.6) (combined -29.8%, MATCHUP 14 of 14 expected, +37.8%, SE 38.4). Points 0.5 gives some back: Under +0.4% (combined
+  +3.0%). Reading: 1.5 fixed (wins match the model); 2.5 better but its picks still win less than the model says, on samples
+  too small (SE 23-38 points) to separate the models.
 
 ### P2.121 Daily W/L and ROI record (2026-12-10)
 

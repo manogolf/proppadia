@@ -295,11 +295,30 @@ def market(t: pd.DataFrame, arms: list[str]) -> tuple[list[str], pd.DataFrame]:
     return lines, o
 
 
-def combined(t: pd.DataFrame, hgb: str) -> pd.Series:
+def combined(t: pd.DataFrame, hgb: str, alpha: float = 1.0) -> pd.Series:
     """HGB splits each team-game's points among its players; TGS sets the team-game's total (operator 2026-12-11 "Yes, test
-    it"). Both sums run over the same rows, so the HGB's ranking is kept and only its team level is replaced."""
+    it"). Both sums run over the same rows, so the HGB's ranking is kept and only its team level is replaced.
+    alpha (operator 2026-12-11 "attempt a fix for 1.5 and 2.5"): how far the team total follows TGS's spread between teams.
+    Team total = H x r x (T / (H x r)) ^ alpha, H / T = HGB / TGS team-game totals, r = the slate's TGS / HGB ratio:
+    alpha 1 = TGS's teams, alpha 0 = the HGB's teams at TGS's slate level."""
     key = [t.game_id, t.team_id]
-    return t[hgb] / t.groupby(key)[hgb].transform("sum") * t.groupby(key).TGS.transform("sum")
+    H, T = t.groupby(key)[hgb].transform("sum"), t.groupby(key).TGS.transform("sum")
+    r = t.groupby("date").TGS.transform("sum") / t.groupby("date")[hgb].transform("sum")
+    return t[hgb] / H * (H * r) * (T / (H * r)) ** alpha
+
+
+ALPHAS = [0.0, 0.25, 0.5, 0.75, 1.0]
+
+
+def choose_alpha(h: pd.DataFrame, hgb: str) -> tuple[float, list[str]]:
+    """Alpha with the lowest log loss summed over 1.5 and 2.5 on the 2025-26 holdout (all three lines shown)."""
+    rows = []
+    for a in ALPHAS:
+        mu = combined(h, hgb, a)
+        rows.append({"alpha": a, **{f"ll_{l}": float(logloss(mu, h.points, l).mean()) for l in LINES}})
+    d = pd.DataFrame(rows)
+    d["target"] = d["ll_1.5"] + d["ll_2.5"]
+    return float(d.loc[d.target.idxmin(), "alpha"]), ["\nAlpha choice on the 2025-26 holdout (log loss):", d.round(5).to_string(index=False)]
 
 
 def main() -> int:
@@ -346,6 +365,29 @@ def main() -> int:
     report += ["\n# Market, combined, 11-16..12-10"] + lines
     lines, roi_c_all = market(live, ["CMB_2f", "CAP_2f0824cf", "TGS"])
     report += ["\n# Market, combined, 10-07..12-10"] + lines
+    # team-spread fix for 1.5 and 2.5: alpha chosen on 2025-26, tested on 2026-27
+    alpha, lines = choose_alpha(h, "PROD_2f0824cf")
+    report += ["\n# Team-spread fix (alpha chosen on 2025-26 at 1.5 + 2.5)"] + lines + [f"\nChosen alpha: {alpha}"]
+    h["FIX_2f"] = combined(h, "PROD_2f0824cf", alpha)
+    shadow["FIX_MS"] = combined(shadow, "MATCHUP_SEASON", alpha)
+    grid = []
+    for a in ALPHAS:
+        mu = combined(shadow, "MATCHUP_SEASON", a)
+        grid.append({"alpha": a, **{f"ll_{l}": float(logloss(mu, shadow.points, l).mean()) for l in LINES}})
+    report += ["\nSame grid on 11-16..12-10 (shown, not used to choose):", pd.DataFrame(grid).round(5).to_string(index=False)]
+    report += compare(h, ["FIX_2f", "PROD_2f0824cf", "CMB_2f"], "2025-26 holdout, fixed (tuning window)")
+    fix_arms = ["FIX_MS", "MATCHUP_SEASON", "CMB_MS"]
+    report += compare(shadow, fix_arms, "2026-27 from 11-16, fixed on MATCHUP_SEASON")
+    for name, cols in (("FIX_MS", "FIX_MS"), ("MATCHUP_SEASON", "MATCHUP_SEASON"), ("CMB_MS", "CMB_MS")):
+        b_ = pd.cut(shadow[cols], [0, .3, .5, .8, 1.1, 9])
+        g = shadow.groupby(b_, observed=True)
+        tab = pd.DataFrame({"n": g.size(), "act/pred": g.points.sum() / g[cols].sum(),
+                            **{f">{l} act": g.points.apply(lambda x, l=l: (x > l).mean()) for l in (1.5, 2.5)},
+                            **{f">{l} pred": g[cols].apply(lambda x, l=l: poisson.sf(int(l), x).mean()) for l in (1.5, 2.5)}})
+        report += [f"\nBy expected points, {name}", tab.round(3).to_string()]
+    lines, roi_f = market(shadow, fix_arms)
+    report += ["\n# Market, fixed, 11-16..12-10"] + lines
+    roi_f.to_csv(OUT / "roi_fixed_from_1116.csv", index=False)
     roi_c.to_csv(OUT / "roi_combined_from_1116.csv", index=False)
     roi_c_all.to_csv(OUT / "roi_combined_from_1007.csv", index=False)
     roi.to_csv(OUT / "roi_from_1116.csv", index=False)
