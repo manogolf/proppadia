@@ -3361,6 +3361,12 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     a shadow.
 
 
+- Out-of-range team inputs (operator 2026-12-11, "check the graded data"; scratch `tmp/roi/sog_range_check.py`): V2 (HGB,
+  flat beyond its training range, team shots/10 p99 35.2) expected SOG vs actual by `team_sf_10`, 10-26..12-10 (V2 rescored to
+  11-14, live after; ~11,000 player-games). Actual/predicted stays 0.98-1.03 from 22 to 34; 34+ is 1.09 (SE 0.08; 126 rows,
+  7 team-games). The 11-15..12-10 part alone is 1.32 (54 rows), all Carolina 12-03/05/08. Reading: the flat-top effect is in
+  the predicted direction (volume understated, Unders favoured) but rare and small over the longer window; the opponent side
+  (`opp_sa_10` 30-32: 1.07, SE 0.03, live window) matches the earlier finding that V2 under-reacts to the opponent (MATCHUP_SOG).
 ### P2.53 Points goals + assists refit on corrected PP TOI (route B)
 
 - Status: **REPLACED 2026-11-15** (operator "Yes, replace it"): production
