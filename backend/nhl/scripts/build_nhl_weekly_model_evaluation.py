@@ -317,7 +317,8 @@ def ev_grid(rows: pd.DataFrame, price_col: str) -> pd.DataFrame:
 def placed_wagers(week: list[str], root: Path = DAILY_WAGERS) -> pd.DataFrame:
     """The operator's placed SOG and Points wagers for the week from the saved station dailies (latest export of each
     wager), in the grid's shape: EV at the price taken with the station's No-Vig (our model's fair) as the probability."""
-    files = sorted(root.glob("8rainstation_daily_*.csv")) if root.is_dir() else []
+    # Range exports (8rainstation_<from>_to_<to>.csv, no fee columns) sort before the dailies, so a daily wins.
+    files = sorted(root.glob("8rainstation_*.csv")) if root.is_dir() else []
     if not files:
         return pd.DataFrame()
     d = pd.concat([pd.read_csv(f) for f in files], ignore_index=True)
@@ -331,7 +332,8 @@ def placed_wagers(week: list[str], root: Path = DAILY_WAGERS) -> pd.DataFrame:
     return pd.DataFrame({"lane": d.lane, "line": d.line, "selected_side": d.selected_side, "slate_date": week[0],
                          "p_side": 1 / dec(d["No-Vig"].astype(float)), "decimal_price": dec(d.Odds.astype(float)),
                          "win": d.Grade.eq("W").astype(int), "amount": d.Amount.astype(float),
-                         "net": d["Net P/L"].astype(float)}).reset_index(drop=True)
+                         "net": (d["Net P/L"] if "Net P/L" in d else pd.Series(np.nan, index=d.index)).astype(float)
+                         .fillna(d["$ W/L"].astype(float) if "$ W/L" in d else np.nan)}).reset_index(drop=True)
 
 
 def search_rows(rows: pd.DataFrame) -> pd.DataFrame:

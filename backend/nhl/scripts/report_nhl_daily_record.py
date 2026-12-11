@@ -32,7 +32,7 @@ from backend.nhl.scripts import report_nhl_sog_points_price_view as price_view
 
 ROOT = weekly.ROOT
 OUT_ROOT = weekly.OUT_ROOT / "daily"
-SEASON_START = "2026-10-07"
+SEASON_START = "2026-09-29"   # first regular-season slate
 # Traded lines first (operator: SOG 1.5, Points 0.5, then the rest of each lane).
 LINE_ORDER = [("sog", 1.5), ("points", 0.5), ("sog", 2.5), ("sog", 3.5), ("points", 1.5), ("points", 2.5),
               ("saves", weekly.SAVES_ALL_LINES)]
@@ -158,7 +158,7 @@ def wager_lines(day: str, season_days: list[str]) -> list[str]:
         part = day_w[day_w.lane.eq(lane) & day_w.line.eq(line)] if len(day_w) else day_w
         if len(part):
             out.append(row(f"Day, {_line_name(lane, line)}", part))
-    out.append(row(f"Season to date ({first}..{day}, saved dailies)", season_w))
+    out.append(row(f"Season to date ({first}..{day}, saved station files; SOG and Points)", season_w))
     for lane, line, part in _ordered(season_w):
         out.append(row(f"Season, {_line_name(lane, line)}", part))
     return out
@@ -166,7 +166,7 @@ def wager_lines(day: str, season_days: list[str]) -> list[str]:
 
 def wagers_fingerprint(root: Path = weekly.DAILY_WAGERS) -> str | None:
     """Newest saved station daily, so a daily saved after the record rebuilds it."""
-    files = sorted(root.glob("8rainstation_daily_*.csv")) if root.is_dir() else []
+    files = sorted(root.glob("8rainstation_*.csv")) if root.is_dir() else []
     return f"{files[-1].name}:{files[-1].stat().st_mtime_ns}" if files else None
 
 
