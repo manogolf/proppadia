@@ -131,3 +131,37 @@ class ImprovementLogTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DailyRecordTests(unittest.TestCase):
+    def test_daily_record_runs_the_builder_for_the_prior_slate_and_never_raises(self):
+        root = make_root(self, True, [])
+        calls = []
+
+        def runner(cmd, **_):
+            calls.append(cmd)
+            out = {"status": "BUILT", "slate_date": "2026-12-09", "path": "p/record.md",
+                   "picks": {"SOG 1.5": {"wl": "75-32", "roi_all": 0.086, "roi_four": 0.116}}}
+            return SimpleNamespace(returncode=0, stdout="NHL_DAILY_RECORD=" + json.dumps(out), stderr="")
+        result = sched.run_daily_record("2026-12-09", config_path=root / "config.json", root=root, runner=runner)
+        self.assertEqual(calls[0][-3:], ["--slate", "2026-12-09", "--if-changed"])
+        self.assertIn("SOG 1.5 75-32 +11.6%", sched.daily_record_line(result))
+        failed = sched.run_daily_record("2026-12-09", config_path=root / "config.json", root=root,
+                                        runner=lambda *a, **k: SimpleNamespace(returncode=1, stdout="", stderr="boom"))
+        self.assertEqual(failed["status"], "BUILD_FAILED_NONBLOCKING")
+        broken = sched.run_daily_record("2026-12-09", config_path=root / "missing.json", root=root, runner=runner)
+        self.assertEqual(broken["status"], "BUILD_FAILED_NONBLOCKING")
+
+
+class DailyRecordTableTests(unittest.TestCase):
+    def test_picks_roi_counts_priced_rows_and_wl_counts_all(self):
+        from backend.nhl.scripts import report_nhl_daily_record as rec
+        frame = pd.DataFrame({"lane": "sog", "line": 1.5, "selected_side": ["OVER", "OVER", "UNDER"],
+                              "win": [1, 0, 1], "decimal_price_all": [2.0, 1.9, None],
+                              "decimal_price": [2.0, 1.9, None]})
+        self.assertEqual(rec._wl(frame), "2-1")
+        n, roi = rec._roi(frame, "decimal_price_all")
+        self.assertEqual(n, 2)
+        self.assertAlmostEqual(roi, 0.0)
+        lines = rec.pick_table(frame, frame)
+        self.assertTrue(any(l.startswith("| SOG 1.5 | Over | 1-1 | +0.0% (2)") for l in lines))

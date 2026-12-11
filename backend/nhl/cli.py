@@ -2886,6 +2886,10 @@ def _cmd_daily_impl(*, with_odds: bool, morning_only: bool, odds_phase: str,
     from backend.nhl.model_evaluation_schedule import console_line as _evaluation_line
     recorder.prior_learning["model_evaluation"] = _evaluation_check(current_et_slate())
     print("NHL_MODEL_EVALUATION=" + _evaluation_line(recorder.prior_learning["model_evaluation"]))
+    # Daily W/L and ROI record for the prior slate (operator 2026-12-10). Never blocks the daily run.
+    from backend.nhl.model_evaluation_schedule import daily_record_line, run_daily_record
+    recorder.prior_learning["daily_record"] = run_daily_record(prior_date_et)
+    print("NHL_DAILY_RECORD=" + daily_record_line(recorder.prior_learning["daily_record"]))
 
     # Create working directories only after the prior-date checkpoint passes.
     DAILY_EXPORTS_DIR = ROOT / "backend" / "nhl" / "exports" / "daily"

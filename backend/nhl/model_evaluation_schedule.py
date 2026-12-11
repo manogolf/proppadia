@@ -121,6 +121,34 @@ def console_line(result: dict[str, Any]) -> str:
     return line
 
 
+def run_daily_record(slate_date: str, *, config_path: Path = CONFIG, root: Path = ROOT,
+                     runner=subprocess.run) -> dict[str, Any]:
+    """Yesterday's W/L and ROI record (operator 2026-12-10); rebuilt only when its inputs changed; never raises."""
+    try:
+        view = load_config(config_path).get("daily_record") or {}
+        if not view.get("enabled"):
+            return {"status": "DISABLED"}
+        env = {**os.environ, "TMPDIR": str(root / "tmp")}
+        result = runner([sys.executable, str(root / view["builder"]), "--slate", slate_date, "--if-changed"],
+                        cwd=root, env=env, capture_output=True, text=True, check=False)
+    except Exception as error:
+        return {"status": "BUILD_FAILED_NONBLOCKING", "slate_date": slate_date,
+                "error": f"{type(error).__name__}:{error}"[:300]}
+    if result.returncode != 0:
+        tail = (result.stderr or result.stdout or "").strip().splitlines()[-1:] or [""]
+        return {"status": "BUILD_FAILED_NONBLOCKING", "slate_date": slate_date, "error": tail[0][:300]}
+    line = next((l for l in (result.stdout or "").splitlines() if l.startswith("NHL_DAILY_RECORD=")), "")
+    return json.loads(line.split("=", 1)[1]) if line else {"status": "NO_OUTPUT", "slate_date": slate_date}
+
+
+def daily_record_line(result: dict[str, Any]) -> str:
+    if result.get("status") not in ("BUILT", "CURRENT"):
+        return f"Daily record {result.get('slate_date', '')}: {result.get('status')} {result.get('error', '')}".strip()
+    picks = "; ".join(f"{k} {v['wl']}" + (f" {v['roi_four'] * 100:+.1f}%" if v.get("roi_four") is not None else "")
+                      for k, v in (result.get("picks") or {}).items())
+    return f"Daily record {result['slate_date']} (model picks, ROI at four books): {picks}. {result['path']}"
+
+
 def _report_line(result: dict[str, Any]) -> str:
     s = result.get("status")
     if s == "CURRENT":

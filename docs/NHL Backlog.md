@@ -3574,6 +3574,17 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     SOG 2.5 Under for players with 1-50 last-season games from 12-02; (b) removal rule for their 2.5 Overs, tested on the same new slates. Review 12-31.
   - Operator 2026-12-01 "Yes, track it": both rules pre-registered as P2.76.
 
+### P2.121 Daily W/L and ROI record (2026-12-10)
+
+- Operator 2026-12-10: "so no daily w/l or financial reconciliation? yes that should be a daily record." Before this, every
+  prediction was graded nightly (postgame reconciliation) but W/L and ROI at the price came only from the Sunday weekly
+  evaluation; makes (Novig reconcile) and station wagers (8rain report) had their own records.
+- Done: `backend/nhl/scripts/report_nhl_daily_record.py`, built by the daily run for the prior slate (README entry). First
+  record 2026-12-09: model picks at the four books SOG 1.5 75-32 +11.6%, Points 0.5 77-30 +8.8%, SOG 2.5 -7.3%, SOG 3.5
+  +9.4%, Points 1.5 -3.7%, Points 2.5 -7.7%, Saves -5.4%; station wagers 7-11, -$34.85.
+- Open: Moneyline and Puck Line carry W/L only (no price in the shared row cache); add prices if the operator wants ML ROI
+  daily. The Novig maker reconcile stays its own record.
+
 ### P2.120 Input watch notes graded: which say skip or back (research, 2026-12-09)
 
 - Operator 2026-12-09 (after 12-09's Luke Hughes Under lost with a role-up note): the notes "do not point to avoid or back the

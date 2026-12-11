@@ -14,5 +14,10 @@
     "builder": "backend/nhl/scripts/report_nhl_sog_points_price_view.py",
     "summary_glob": "artifacts/analysis/nhl/price_view/weekly_*/summary.json",
     "notes": "Enabled 2026-11-02 (operator: run weekly with the newer models until enough plus-money picks are collected for an evaluation). Runs after the weekly report for the same week; readiness in docs/nhl/plus_money_price_view.md. Set enabled to false to stop."
+  },
+  "daily_record": {
+    "enabled": true,
+    "builder": "backend/nhl/scripts/report_nhl_daily_record.py",
+    "notes": "Enabled 2026-12-10 (operator: 'yes that should be a daily record'). Each daily run builds the prior slate's W/L and ROI record under artifacts/analysis/nhl/model_evaluation/daily/, rebuilt only when the slate's grades or the saved station dailies change. Set enabled to false to stop."
   }
 }
