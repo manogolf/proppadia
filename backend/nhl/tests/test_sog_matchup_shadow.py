@@ -38,3 +38,10 @@ def test_arm_moves_v2_by_the_bend_gap():
     # a loose defense (factor 1.1) raises V2 by 1.1 ** (b - MODEL_B); the stingy side lowers it
     up, down = 1.1 ** (m.PRIOR_B - m.MODEL_B), 0.9 ** (m.PRIOR_B - m.MODEL_B)
     assert up > 1.0 > down
+
+
+def test_e50_variant_uses_a_fixed_extra_bend_and_its_own_arm_name():
+    assert m.ARMS == (m.ARM, m.ARM_E50) and m.EXTRA_E50 == 0.5
+    import pytest
+    with pytest.raises(ValueError):
+        m.score_run("x", "2026-12-11", arm="NOT_AN_ARM")

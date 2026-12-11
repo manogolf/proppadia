@@ -49,7 +49,7 @@ def log_loss(p: np.ndarray, y: np.ndarray) -> np.ndarray:
 def arm_names(day: str, retrospective: bool = False) -> list[str]:
     """Frozen arms that run on ``day`` plus the derived MATCHUP_SOG (live record only, from its first slate)."""
     names = [n for n in (a.name.split("=", 1)[1] for a in shadow.arms()) if shadow.runs_on(n, day, retrospective)]
-    return names + ([matchup.ARM] if not retrospective and day >= matchup.FIRST_SLATE else [])
+    return names + (list(matchup.ARMS) if not retrospective and day >= matchup.FIRST_SLATE else [])
 
 
 def slate_rows(day: str, retrospective: bool = False) -> pd.DataFrame:
@@ -184,7 +184,7 @@ def main() -> int:
         print("NHL_SOG_CANDIDATE_GRADES=" + json.dumps({"status": "NO_GRADED_ROWS", "days": days}))
         return 0
     # each arm is graded on the slates it ran (ARM_FIRST_SLATE), against V2 on the same player-games
-    names = ["V2"] + [n for n in [a.name.split("=", 1)[1] for a in shadow.arms()] + [matchup.ARM] if n in frame.columns]
+    names = ["V2"] + [n for n in [a.name.split("=", 1)[1] for a in shadow.arms()] + list(matchup.ARMS) if n in frame.columns]
     frame = frame.dropna(subset=["V2"])
     rows = []
     for line in shadow.LINES:

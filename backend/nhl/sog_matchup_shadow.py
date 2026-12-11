@@ -36,6 +36,10 @@ DEF_K, BASE_K = 40, 20
 PRIOR_B, PRIOR_SD = 0.82, 0.05        # 2023-24 and 2024-25 bends (+0.78, +0.86) and their spread
 MODEL_B = 0.43                        # V2's own bend (2025-26 +0.42, 2026-27 +0.43)
 MIN_ROWS = 2000
+# Variant with a fixed extra bend of 0.5 over V2 (operator 2026-12-11 "yes add it"; backlog P2.52 opponent bend test:
+# on the plays where 0.5 and MATCHUP's ~0.38 disagree, 0.5 was ahead by about 1.4 SE). Same inputs, one number changed.
+ARM_E50, EXTRA_E50 = "MATCHUP_SOG_E50", 0.5
+ARMS = (ARM, ARM_E50)
 HISTORY = shadow.MEM_ROLE_HISTORY      # stored skater history 2023-24..2025-26 (player, game, SOG)
 KEYS = shadow.KEYS
 
@@ -80,11 +84,14 @@ def season_bend(games: pd.DataFrame, day: str) -> dict:
 
 
 def score_run(capture_dir: Path, slate_date: str, *, runs_root: Path = shadow.RUNS_ROOT,
-              output_root: Path = shadow.OUTPUT_ROOT) -> dict:
-    """Write MATCHUP_SOG for one daily run from V2's expected SOG; skips when done or V2 features are missing."""
+              output_root: Path = shadow.OUTPUT_ROOT, arm: str = ARM) -> dict:
+    """Write MATCHUP_SOG (or ``ARM_E50``) for one daily run from V2's expected SOG; skips when done or V2 features
+    are missing. MATCHUP_SOG bends by this season's fitted b minus V2's; MATCHUP_SOG_E50 by a fixed 0.5."""
+    if arm not in ARMS:
+        raise ValueError(f"UNKNOWN_MATCHUP_ARM:{arm}")
     capture_dir = Path(capture_dir)
     run_id = shadow.run_id_of(capture_dir)
-    out = shadow.output_dir(slate_date, run_id, ARM, output_root)
+    out = shadow.output_dir(slate_date, run_id, arm, output_root)
     if (out / "summary.json").is_file():
         return {"status": "EXISTS", "run_id": run_id}
     feats = Path(runs_root) / run_id / "sog_hgb_features.csv"
@@ -100,7 +107,8 @@ def score_run(capture_dir: Path, slate_date: str, *, runs_root: Path = shadow.RU
     frame["opp_factor"] = frame.opp_id.map(lambda t: factor.get(int(t), 1.0) if pd.notna(t) else 1.0)
     frame["eligible"] = frame.hgb_expected_sog.notna()
     frame["production_expected_sog"] = frame.hgb_expected_sog.astype(float)
-    frame["expected_sog"] = frame.production_expected_sog * frame.opp_factor ** (fit["b"] - MODEL_B)
+    extra = EXTRA_E50 if arm == ARM_E50 else fit["b"] - MODEL_B
+    frame["expected_sog"] = frame.production_expected_sog * frame.opp_factor ** extra
     frame = frame.dropna(subset=["expected_sog"])
     for line in shadow.LINES:
         frame[f"p_over_{str(line).replace('.', '_')}"] = poisson.sf(int(line), frame.expected_sog.to_numpy())
@@ -108,7 +116,7 @@ def score_run(capture_dir: Path, slate_date: str, *, runs_root: Path = shadow.RU
     cols = KEYS + ["team_id", "opp_id", "opp_factor", "eligible", "production_expected_sog", "expected_sog"] + \
         [f"p_over_{str(x).replace('.', '_')}" for x in shadow.LINES]
     frame[cols].to_csv(out / "predictions.csv", index=False, float_format="%.10g")
-    summary = {"schema_version": shadow.SCHEMA, "arm": ARM, "derived_from": "V2 (run hgb_expected_sog)", "slate_date": slate_date,
+    summary = {"schema_version": shadow.SCHEMA, "arm": arm, "extra_bend": round(float(extra), 4), "derived_from": "V2 (run hgb_expected_sog)", "slate_date": slate_date,
                "run_id": run_id, "v2_features": str(feats.relative_to(shadow.ROOT)), "rows": int(len(frame)),
                "constants": {"DEF_K": DEF_K, "BASE_K": BASE_K, "PRIOR_B": PRIOR_B, "PRIOR_SD": PRIOR_SD, "MODEL_B": MODEL_B},
                "b_used": round(fit["b"], 4), "b_season": None if fit["b_season"] is None else round(fit["b_season"], 4),
@@ -117,4 +125,4 @@ def score_run(capture_dir: Path, slate_date: str, *, runs_root: Path = shadow.RU
                "scored_at_utc": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
                "role": "SHADOW", "production_unchanged": True, "database_writes": 0}
     (out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
-    return {"status": "SCORED", "arms": [ARM], "rows": int(len(frame)), "run_id": run_id}
+    return {"status": "SCORED", "arms": [arm], "rows": int(len(frame)), "run_id": run_id}

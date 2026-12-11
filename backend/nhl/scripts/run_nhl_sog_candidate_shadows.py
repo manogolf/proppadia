@@ -55,7 +55,8 @@ def main() -> int:
             try:
                 results.append({"slate_date": day, **shadow.score_run(cap, day, retrospective=args.retrospective)})
                 if not args.retrospective and day >= matchup.FIRST_SLATE:   # derived arm from V2 (2026-12-09)
-                    results.append({"slate_date": day, **matchup.score_run(cap, day)})
+                    for arm in matchup.ARMS:   # MATCHUP_SOG and MATCHUP_SOG_E50 (2026-12-11)
+                        results.append({"slate_date": day, **matchup.score_run(cap, day, arm=arm)})
             except Exception as error:  # one bad run never stops the others
                 results.append({"slate_date": day, "status": "ERROR", "run_id": shadow.run_id_of(cap),
                                 "error": f"{type(error).__name__}:{error}"})

@@ -337,6 +337,9 @@ season-to-date SOG per game + 20 games of last season), shrunk to 0.82 (SD 0.05)
 artifact; scored by the same runner after the frozen arms on every run from slate 2026-11-16 (11-16..12-08 scored on 2026-12-09
 from those runs' stored files), graded by `grade_nhl_sog_candidate_shadows.py` beside them; not in the retrospective record.
 Output `arm=MATCHUP_SOG/` (frozen arms' columns + `opp_id`, `opp_factor`; summary with the bend used). Shadow only.
+Variant `MATCHUP_SOG_E50` (2026-12-11, operator "yes add it"; NHL Backlog P2.52 opponent bend test): the same arm with a
+fixed extra bend of 0.5 (V2 x F^0.5) instead of b - 0.43; scored by the same runner on every run from slate 2026-11-16 (11-16..12-11
+scored on 2026-12-11 from stored files), graded beside MATCHUP_SOG; output `arm=MATCHUP_SOG_E50/`, summary `extra_bend`. Shadow only.
 
 Sixth arm `SOG_MR_LINEUP_OUT` (2026-12-02, P2.89; operator "Yes, shadow it"; identity `785e0e0f…`): `SOG_MR_LINEUP`'s inputs + top
 teammate out (`backend/nhl/sog_teammate_out.py`: players in the team's previous game this season who are missing tonight, rated by
