@@ -295,6 +295,13 @@ def market(t: pd.DataFrame, arms: list[str]) -> tuple[list[str], pd.DataFrame]:
     return lines, o
 
 
+def combined(t: pd.DataFrame, hgb: str) -> pd.Series:
+    """HGB splits each team-game's points among its players; TGS sets the team-game's total (operator 2026-12-11 "Yes, test
+    it"). Both sums run over the same rows, so the HGB's ranking is kept and only its team level is replaced."""
+    key = [t.game_id, t.team_id]
+    return t[hgb] / t.groupby(key)[hgb].transform("sum") * t.groupby(key).TGS.transform("sum")
+
+
 def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     pg = load()
@@ -324,6 +331,23 @@ def main() -> int:
     report += ["\n# Market, 11-16..12-10"] + lines
     lines, roi_all = market(live, ["TGS", "CAP_2f0824cf"])
     report += ["\n# Market, 10-07..12-10 (TGS vs 2f0824cf)"] + lines
+    # combined: HGB shares x TGS team level
+    h["CMB_2f"] = combined(h, "PROD_2f0824cf")
+    live["CMB_2f"] = combined(live, "CAP_2f0824cf")
+    for col, src in (("CMB_MS", "MATCHUP_SEASON"), ("CMB_MRL", "MRL"), ("CMB_2f", "CAP_2f0824cf")):
+        shadow[col] = combined(shadow, src)
+    report += ["\n# Combined: HGB shares within the team x TGS team points"]
+    report += compare(h, ["CMB_2f", "PROD_2f0824cf", "TGS"], "2025-26 holdout, combined on 2f0824cf")
+    report += compare(live, ["CMB_2f", "CAP_2f0824cf", "TGS"], "2026-27 live, combined on 2f0824cf")
+    arms = ["CMB_MS", "MATCHUP_SEASON", "CMB_MRL", "MRL", "CMB_2f", "CAP_2f0824cf", "TGS"]
+    report += compare(shadow, arms, "2026-27 from 11-16, combined on MATCHUP_SEASON")
+    report += compare(shadow, ["CMB_MRL", "MRL"], "2026-27 from 11-16, combined on MRL")
+    lines, roi_c = market(shadow, arms)
+    report += ["\n# Market, combined, 11-16..12-10"] + lines
+    lines, roi_c_all = market(live, ["CMB_2f", "CAP_2f0824cf", "TGS"])
+    report += ["\n# Market, combined, 10-07..12-10"] + lines
+    roi_c.to_csv(OUT / "roi_combined_from_1116.csv", index=False)
+    roi_c_all.to_csv(OUT / "roi_combined_from_1007.csv", index=False)
     roi.to_csv(OUT / "roi_from_1116.csv", index=False)
     roi_all.to_csv(OUT / "roi_from_1007.csv", index=False)
     shadow.to_csv(OUT / "live_rows_from_1116.csv", index=False)

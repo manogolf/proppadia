@@ -3625,6 +3625,19 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   MRL +0.1% / +0.2%, 2f0824cf -2.3% / -2.4%.
 - Reading: the structure fixes the level, the HGB models rank players better. Next (proposed, not run): HGB within-team shares
   scaled to TGS team-points level (the model's own level, no market), and a depth-player role fix for the bottom fifth.
+- Combined test (operator 2026-12-11 "Yes, test it"; same script, `combined()`): each team-game's TGS expected points split
+  among its players by an HGB's shares. On MATCHUP_SEASON and on MRL the result is identical (MATCHUP's opponent factor is one
+  number per team-game, so the shares match): the combination replaces MATCHUP's opponent step with TGS's team level.
+  - Log loss x1000 at 0.5 / 1.5 / 2.5: 11-16..12-10 combined vs MATCHUP_SEASON -0.68 (1.15) / +0.16 (0.50) / +0.39 (0.43),
+    vs MRL -1.92 (1.38) / -0.61 / +0.06; 2025-26 holdout on 2f0824cf -0.33 (0.60) / +0.35 / +0.24; 10-07..12-10 on 2f0824cf
+    -4.01 (1.66) vs 2f0824cf but worse than TGS alone (0.5970 vs 0.5927).
+  - Two-sided Points 0.5 vs market, 11-16..12-10: combined 0.6464 vs market 0.6474 (all books), 0.6694 vs 0.6715 (four books);
+    MATCHUP_SEASON 0.6477 / 0.6711. First Points model under the market at 0.5 in this review.
+  - ROI, model side EV 0%+, 11-16..12-10, all / four books: Points 0.5 combined Over +5.0 / +7.0 (1,562 / 1,215), Under +3.0 /
+    +1.5 (1,446 / 1,008), about +4.0 / +4.5 overall vs MATCHUP_SEASON about +1.9 / +2.2. All lines: combined +1.0 / +0.9 vs
+    MATCHUP_SEASON +2.6 / +1.9; the gap is the 2.5 Over (combined -29.8% on 320 plays vs +37.8% on 146) and 1.5 Over.
+  - Reading: better at the traded 0.5 line on log loss, the market and ROI; worse on high-line Overs, where TGS's team spread
+    (strong offenses) pushes top players up. Open: why the team spread overshoots at 2.5; bottom fifth still 1.10.
 
 ### P2.121 Daily W/L and ROI record (2026-12-10)
 
