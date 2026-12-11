@@ -3599,6 +3599,12 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   exist (line move down: Overs 3-3 -10.6 pts).
 - Next (operator decides): give the Highlights a side and record per note (back / skip / information), and fold the back and
   skip notes into the station read and the weekly review.
+- Fixed 2026-12-10 (operator "Yes, fix it"): the watch read the capture's own Points model (2f0824cf) for its Points model
+  figures, not production (MRL from 12-06, MATCHUP_SEASON on MRL from 12-10); e.g. Josi 12-10 showed 54.8% vs production 76.8%.
+  It now reads `points_candidate_shadows.production_source`. Points notes that compare model and market (role up/down with the
+  model ahead or behind, big Points gaps) for slates 12-06..12-10 used 2f0824cf; slates before 12-06 used the production model of
+  the day. Notes without the model (line and PP moves, regulars out, hot streaks, back-to-backs) are unaffected. Open: re-grade
+  those Points notes for 12-06..12-10 on production at the 12-13 review.
 
 ### P2.119 Weekly review register: findings, tests, shadows and backlog decisions (2026-12-06)
 

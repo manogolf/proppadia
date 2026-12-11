@@ -86,6 +86,32 @@ class ReasonTests(unittest.TestCase):
             self.assertTrue(any(text in r for r in reasons), text)
 
 
+class PointsSourceTests(unittest.TestCase):
+    def test_points_figures_come_from_production_not_the_capture_model(self):
+        from backend.nhl import points_candidate_shadows as arms
+        with tempfile.TemporaryDirectory(dir=watch.ROOT / "tmp") as temp:
+            temp = Path(temp)
+            capture = temp / "captures" / "season=2026" / "slate_date=2026-12-10" / "run_id=r" / "phase=p" / "captured_at=t"
+            capture.mkdir(parents=True)
+            pd.DataFrame([{"game_id": 1, "player_id": 7, "expected_points": 0.5, "prob_over_0_5": 0.55,
+                           "prob_over_1_5": 0.1, "prob_over_2_5": 0.02}]).to_csv(capture / "predictions.csv",
+                                                                                  index=False)
+            (capture / "model_identity.json").write_text(json.dumps({"model_identity_sha256": "capture"}))
+            with mock.patch.object(arms, "CAPTURE_ROOT", temp / "captures"), \
+                    mock.patch.object(arms, "OUTPUT_ROOT", temp / "out"), \
+                    mock.patch.object(arms, "PRODUCTION_ARM", "BASE"), \
+                    mock.patch.object(arms, "PRODUCTION_DERIVED", "DERIVED"):
+                self.assertAlmostEqual(watch.points_predictions(capture).prob_over_0_5.iloc[0], 0.55)
+                out = arms.output_dir(capture, "DERIVED", temp / "out")
+                out.mkdir(parents=True)
+                (out / "summary.json").write_text(json.dumps({"role": "PRODUCTION",
+                                                              "model_identity_sha256": "derived"}))
+                pd.DataFrame([{"game_id": 1, "player_id": 7, "expected_points": 1.2, "prob_over_0_5": 0.77,
+                               "prob_over_1_5": 0.3, "prob_over_2_5": 0.1}]).to_csv(out / "predictions.csv",
+                                                                                     index=False)
+                self.assertAlmostEqual(watch.points_predictions(capture).prob_over_0_5.iloc[0], 0.77)
+
+
 class RunTests(unittest.TestCase):
     def test_run_writes_report_and_explains_the_largest_gap(self):
         with tempfile.TemporaryDirectory(dir=watch.ROOT / "tmp") as temp:

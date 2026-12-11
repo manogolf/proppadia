@@ -1684,6 +1684,17 @@ def render(result: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def points_predictions(capture_dir: Path) -> pd.DataFrame:
+    """The Points model figures the watch reads: production (MRL from 2026-12-06, MATCHUP_SEASON on MRL
+    from 2026-12-10), not the capture's own model (2f0824cf, shadow since 2026-12-06). A capture outside
+    the capture root has no production output and keeps its own predictions."""
+    from backend.nhl import points_candidate_shadows as points_arms
+    capture_dir = Path(capture_dir)
+    if not capture_dir.is_relative_to(points_arms.CAPTURE_ROOT):
+        return pd.read_csv(capture_dir / "predictions.csv")
+    return points_arms.production_source(capture_dir, output_root=points_arms.OUTPUT_ROOT)[0]
+
+
 def run_input_watch(*, slate_date: str, run_id: str, prediction_run_dir: Path,
                     points_capture_dir: Path | None, operational_root: Path,
                     prior_date: str | None = None, output_root: Path = OUTPUT_ROOT,
@@ -1702,7 +1713,7 @@ def run_input_watch(*, slate_date: str, run_id: str, prediction_run_dir: Path,
                                       on=["game_id", "player_id"], how="left")
     if points_capture_dir and (Path(points_capture_dir) / "features.csv").is_file():
         features = pd.read_csv(Path(points_capture_dir) / "features.csv")
-        predictions = pd.read_csv(Path(points_capture_dir) / "predictions.csv")
+        predictions = points_predictions(Path(points_capture_dir))
         keys = ["game_id", "player_id"]
         points = features.merge(
             predictions[keys + [c for c in predictions.columns if c not in features.columns]],
