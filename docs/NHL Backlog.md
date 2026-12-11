@@ -3367,6 +3367,19 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   7 team-games). The 11-15..12-10 part alone is 1.32 (54 rows), all Carolina 12-03/05/08. Reading: the flat-top effect is in
   the predicted direction (volume understated, Unders favoured) but rare and small over the longer window; the opponent side
   (`opp_sa_10` 30-32: 1.07, SE 0.03, live window) matches the earlier finding that V2 under-reacts to the opponent (MATCHUP_SOG).
+- Hybrid test (operator 2026-12-11 "test the hybrid using our data"; scratch `tmp/roi/sog_hybrid_test.py`, research only):
+  V2 x exp(w . x) with small weights refit every slate on earlier graded games only (Gaussian prior sd 0.3), terms: player SOG
+  per game updated after every game (half-life 10 games, 15 games of last season as prior), MATCHUP's opponent factor, the
+  opponent's last-10 shots allowed, and V2's team/opponent shot inputs extended past the training range. Graded 11-16..12-10
+  (23 slates, 5,988 player-games) against V2 and the live MATCHUP_SOG. Log loss vs V2 (x1000, slate-clustered SE about 0.5):
+  MATCHUP -0.40 / -0.22 / -0.29 at 1.5 / 2.5 / 3.5; H_BOTH (rate + opponent) -0.33 / -0.32 / -0.32; with range extension
+  -0.23 / -0.25 / -0.29; + last-10 opponent -0.02 / -0.50 / -0.44. None is clear of V2. Fitted weights: player rate +0.12..0.14
+  (V2 already follows player form), opponent +0.18..0.23 (MATCHUP applies about +0.39), last-10 opponent -0.09..-0.31 (recent
+  shots allowed overstate; they regress). Range extension changes 18 rows (all Carolina). ROI, model side EV 0%+, all SOG lines,
+  all books / four books: V2 -0.8% / -0.9%, MATCHUP +0.9% / -0.2%, H_BOTH +0.1% / -0.7%, H_ALL +0.2% / +0.3%. Leaky-opponent
+  band (`opp_sa_10` 30-32: actual/predicted V2 1.063) is fixed by none (MATCHUP 1.039, hybrids 1.06-1.09); stingy band
+  overshoot: MATCHUP 1.035, H_BOTH 1.017. Reading: no case to replace MATCHUP with the hybrid; the dynamic player rate and the
+  range extension add little; the leaky-opponent gap is not opponent volume and stays open.
 ### P2.53 Points goals + assists refit on corrected PP TOI (route B)
 
 - Status: **REPLACED 2026-11-15** (operator "Yes, replace it"): production
