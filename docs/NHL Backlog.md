@@ -3717,6 +3717,14 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   (`tmp/roi/tgs_shadow_roi.py`): 0.5 TGS_COMBINED +3.6 / +3.6 (3,226 / 2,350) vs MATCHUP_SEASON +2.2 / +1.8; 1.5 A025 +3.0 / +1.4 vs
   +1.6 / +0.3; 2.5 MATCHUP_SEASON +10.3 / +7.1. The per-line research (`research_nhl_points_per_line.py`, FROZEN) still records the
   pre-fix settings; its rejection of per-line classifiers did not rest on TGS.
+- League scoring rate, 2026-12-12 (operator: "i would expect the model to drag in the short term and adjust to trending", then
+  "Yes, test the league scoring input rate"). Not re-run: P2.101 (rate as a tree input), P2.110 (one-for-one rolling 30-day scale)
+  and P2.111 (7 / 30 / 100-day and season-to-date windows) all failed on 2016-17..2026-27. TGS's team goals already carry a
+  season-to-date league rate anchored on 300 team-games of last season, so the live shadow is the working form. Level, actual /
+  expected points per player-game, graded shadow rows 11-16..12-10 (6,419): actual 0.487 / 0.446 / 0.473 / 0.497 by week
+  (11-16, 11-24, 12-01, 12-07 starts); MATCHUP_SEASON 0.455 / 0.452 / 0.453 / 0.458 (ratio overall 1.042), TGS_COMBINED 0.470 / 0.467
+  / 0.467 / 0.471 (1.010), MRL 1.044, 2f0824cf 1.070. TGS closes about three-quarters of the level gap and does not chase the weekly
+  swings (P2.110's failure). Next step is the operator's: TGS_COMBINED at Points 0.5 (Sunday review or sooner).
 
 ### P2.121 Daily W/L and ROI record (2026-12-10)
 
