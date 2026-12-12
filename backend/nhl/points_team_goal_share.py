@@ -14,13 +14,15 @@ each team-game's points among its players, TGS sets the team-game's total:
 - TGS_COMBINED: alpha 1, read at Points 0.5.
 - TGS_COMBINED_A025: alpha 0.25 (chosen on 2025-26 at 1.5 + 2.5), read at Points 1.5.
 Points 2.5 stays with MATCHUP_SEASON (production). Both arms write every line so the grader treats them like any arm.
-Inputs, strictly before the slate: restored official outcomes 2023-2025 (`points_matchup_shadow.LAST_SEASON`), this
-season's postgame reconciliations, the capture's own skater logs (PP TOI, home) and slate, roster observations up to the
-slate (positions). Parameters frozen 2026-12-11 from the research (chosen on 2024-25). No fitted artifact, no
+Inputs, strictly before the slate: restored official outcomes 2023-2025 (`points_matchup_shadow.LAST_SEASON`) with PP
+TOI from the official powerplay report (that file's own PP column is the pre-correction value, about 0.3 min a game in
+2023-24 and 2024-25; replaced 2026-12-11), this season's postgame reconciliations, the capture's own skater logs (PP TOI, home) and slate, roster observations up to the
+slate (positions). Parameters frozen 2026-12-11 from the research (chosen on 2024-25; retuned the same day after the PP TOI fix). No fitted artifact, no
 calibration, no market input. Shadow only.
 """
 from __future__ import annotations
 
+import functools
 import glob
 import json
 from datetime import datetime, timezone
@@ -39,7 +41,9 @@ ARMS = (ARM, ARM_A025)
 READ_AT = {ARM: 0.5, ARM_A025: 1.5}
 BASE_ARM = pm.ARM
 FIRST_SLATE = "2026-11-16"
-PARAMS = {"HL": 60.0, "C": 0.8, "K_Q": 32.0, "GAMMA": 0.5, "K_T": 30.0, "K_L": 300.0}
+# Retuned 2026-12-11 on 2024-25 after the PP TOI fix (was HL 60, K_Q 32 on the pre-correction PP column).
+PARAMS = {"HL": 30.0, "C": 0.8, "K_Q": 64.0, "GAMMA": 0.5, "K_T": 30.0, "K_L": 300.0}
+PP_SOURCE = "official powerplay report (P2.114)"
 TOI_EDGES = [0, 12, 15, 18, 21, 99]
 PP_EDGES = [-1, 0.25, 1.0, 2.5, 99]
 ROSTER_ROOT = shadow.ROOT / "artifacts/operational/nhl/roster_observations"
@@ -71,13 +75,22 @@ def positions(until: str | None = None) -> dict:
     return pos
 
 
+@functools.lru_cache(maxsize=1)
+def official_pp_minutes() -> pd.DataFrame:
+    """PP TOI per player-game from the hash-checked official powerplay report (P2.114's source)."""
+    from backend.nhl.scripts import research_nhl_points_pp_component as ppc
+    return ppc.pp_table()[KEYS + ["pp_min"]].rename(columns={"pp_min": "pp_toi"})
+
+
 def load_history(before: str, skater_logs: Path, home: dict, pos: dict) -> pd.DataFrame:
-    """Regular-season player-games 2023-24 onward, strictly before ``before``, with team goals per team-game."""
+    """Regular-season player-games 2023-24 onward, strictly before ``before``, with team goals per team-game.
+    Past seasons' PP TOI comes from the official powerplay report, not the restored file (see the module note)."""
     h = pd.read_csv(pm.LAST_SEASON, low_memory=False,
                     usecols=["player_id", "game_id", "game_date", "canonical_season", "team_id", "realized_points", "goals",
-                             "is_home", "same_game_realized_toi_minutes", "same_game_realized_pp_toi_minutes"])
+                             "is_home", "same_game_realized_toi_minutes"])
     h = h.rename(columns={"game_date": "date", "canonical_season": "season", "realized_points": "points",
-                          "same_game_realized_toi_minutes": "toi", "same_game_realized_pp_toi_minutes": "pp_toi"})
+                          "same_game_realized_toi_minutes": "toi"})
+    h = h.merge(official_pp_minutes(), on=KEYS, how="left")
     cur = pm.season_games(before)
     cur = cur.rename(columns={"official_points": "points", "official_goals": "goals"})[
         ["player_id", "game_id", "date", "team_id", "points", "goals", "toi"]]
@@ -241,7 +254,7 @@ def score_capture(capture_dir: Path, *, output_root: Path = shadow.OUTPUT_ROOT) 
                                                                                   float_format="%.10g")
         summary = {"schema_version": shadow.SCHEMA, "arm": arm, "derived_from": BASE_ARM, "slate_date": day,
                    "capture_dir": str(capture_dir.relative_to(shadow.ROOT)), "rows": int(len(f)), "alpha": ALPHA[arm],
-                   "read_at_line": READ_AT[arm], "params": PARAMS, "history_rows": int(len(hist)),
+                   "read_at_line": READ_AT[arm], "params": PARAMS, "pp_source": PP_SOURCE, "history_rows": int(len(hist)),
                    "tgs_missing_rows": int(tgs.TGS.isna().sum() + len(frame) - len(tgs)),
                    "lineup": "previous game's skaters", "slate_ratio_tgs_over_base": round(float(frame.TGS.sum() / frame[BASE_ARM].sum()), 4),
                    "team_ratio_range": [round(float((team_level.TGS / team_level[BASE_ARM]).min()), 4),

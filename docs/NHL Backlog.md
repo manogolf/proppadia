@@ -3704,6 +3704,19 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   Reading: a first-half-of-season lean, not a demonstrated input; one guess (untested) is that pp_hl30 still carries last
   season early on. TGS baseline, 2025-26 +1.6 (2.0 SE), 2026 +5.7 (3.3 SE). No change made. Scratch
   `tmp/roi/pp_jump_history.py`, `tmp/roi/pp_jump_mrl.py`.
+- TGS PP TOI fix, 2026-12-11 (operator: "Yes, check it"). The restored 2023-25 file's `same_game_realized_pp_toi_minutes` is the
+  pre-correction value (McDavid 0.29 / 0.27 min a game in 2023-24 / 2024-25; official report 3.41 / 3.19); its `mean_pp_toi_last10`
+  matches it. Only TGS read it (MATCHUP_SEASON and the SOG matchup read points, goals and teams). TGS now takes past seasons' PP TOI
+  from the hash-checked official powerplay report (`research_nhl_points_pp_component.pp_table`, P2.114's source; 2023 / 2024 / 2025
+  means 1.37 / 1.24 / 1.32, 0.5% missing in 2025). Research rerun: the 2024-25 tuning moves to HL 30, K_Q 64 (was 60, 32); alpha
+  stays 0.25. 2025-26 holdout TGS minus 2f0824cf x1000 at 0.5 / 1.5 / 2.5: -0.38 / -0.00 / -0.06 (was +0.91 / +0.39 / +0.04).
+  Live combined on MATCHUP_SEASON at 0.5 vs market (all books): 0.6468 vs 0.6474 (was 0.6464). Shadow updated to the new settings
+  (summary `pp_source`), first outputs kept in `tmp/tgs_shadow_before_ppfix/` (152 dirs), 11-16..12-11 re-scored. Graded
+  11-16..12-10 x1000 vs the capture model: 0.5 TGS_COMBINED -5.57 (was -5.93), MATCHUP_SEASON -5.41; 1.5 A025 -2.88 (was -2.90).
+  Two-sided 0.5 0.6479 (was 0.6475), MATCHUP 0.6486, market 0.6483. ROI EV 0%+, model's side, all / four books
+  (`tmp/roi/tgs_shadow_roi.py`): 0.5 TGS_COMBINED +3.6 / +3.6 (3,226 / 2,350) vs MATCHUP_SEASON +2.2 / +1.8; 1.5 A025 +3.0 / +1.4 vs
+  +1.6 / +0.3; 2.5 MATCHUP_SEASON +10.3 / +7.1. The per-line research (`research_nhl_points_per_line.py`, FROZEN) still records the
+  pre-fix settings; its rejection of per-line classifiers did not rest on TGS.
 
 ### P2.121 Daily W/L and ROI record (2026-12-10)
 
