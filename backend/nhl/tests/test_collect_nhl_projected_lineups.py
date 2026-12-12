@@ -262,6 +262,14 @@ class StatusReportTests(unittest.TestCase):
         self.assertEqual(by["Nick Robertson"]["tags"], ["OUT"])
         self.assertEqual(by["Nick Robertson"]["length"], ["INJURED_RESERVE", "TIMELINE"])
 
+    def test_a_negated_return_is_out_not_returning(self):
+        tags = lambda text: lineups.tag_status(text, None)[0]["tags"]
+        self.assertEqual(tags("Kucherov and Cirelli practiced for Tampa Bay but are not expected to return"), ["OUT"])
+        self.assertEqual(tags("Kane and Byram skated Saturday but will not return"), ["OUT"])
+        self.assertEqual(tags("Coach John Hynes said he is not sure whether Hughes will play against the Blackhawks"), [])
+        self.assertEqual(tags("Suter did not participate in the morning skate but will play"), ["RETURNS"])
+        self.assertEqual(tags("Rosen is expected to return"), ["RETURNS"])
+
     def test_goalie_start_is_tagged(self):
         rows = lineups.tag_status("Greaves will start for Columbus after Talbot made 27 saves.", names())
         self.assertIn("STARTS_IN_GOAL", rows[0]["tags"])

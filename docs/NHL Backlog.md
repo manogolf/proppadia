@@ -3759,8 +3759,9 @@ supported on a last-10 average; he had played 16:39 against about 11:20 the nigh
   averages stay. Replayed at original run times (`tmp/roi/try_jump_alert.py`; lineups from each slate's newest capture): 12-12 9 players
   (Laughton, Byfield doubtful), 12-11 0, 12-10 11, 12-09 4, 12-08 2, 12-05 19, 12-03 12.
 - Open: grade these players' SOG 1.5 Over against the market price at a weekly review.
-- Open: `collect_nhl_projected_lineups.TAG_RULES` tags "not expected to return" as RETURNS (12-12: Kucherov and Cirelli shown as
-  returning; both are on the injured list). The alert does not read these tags.
+- Fixed 2026-12-12 (operator: "Yes, fix it"): `collect_nhl_projected_lineups.tag_status` tagged "not expected to return" as RETURNS
+  (12-12: Kucherov and Cirelli, both injured). Over the 1,413 saved status sentences 13 labels changed, all read and correct
+  (`tmp/roi/returns_tag_diff.py`). The alert does not read these tags.
 
 ### P2.121 Daily W/L and ROI record (2026-12-10)
 

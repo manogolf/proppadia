@@ -453,6 +453,8 @@ Lineup-watch additions (operator 2026-11-21, chose all four; P2.47 trial, watch-
   re-evaluated, rest of the season). Players are matched within the game's two teams by full
   name or whole-word last name (curly apostrophes normalized). A sentence naming two players gets
   both (e.g. "X will replace Y" tags both `RETURNS`): read the sentence before acting.
+  From 2026-12-12 negated returns ("not expected to return", "will not return", "not ready to return") and "unlikely to
+  play" tag `OUT`, and "not sure whether X will play" no longer tags `RETURNS`.
 - Injury type and length: the injured list's parenthesis note (mostly "undisclosed") stays in
   `lineups.csv`; length comes from the status-report tags above.
 - Line changes: tonight's projected line or pair per player against the team's previous game

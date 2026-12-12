@@ -204,7 +204,9 @@ SENTENCE = re.compile(r"\s*(?:\.\.\.|…)\s*|(?<=[.!?])\s+(?=[A-Z\u2018\u201c\"]
 TAG_RULES = {
     "OUT": ("will miss", "won't play", "will not play", "not expected to play", "is out", "ruled out", "out for",
             "placed on injured reserve", "will be a healthy scratch", "will come out", "not traveling",
-            "will sit", "suspended", "won't dress", "will not dress", "missed", "has missed"),
+            "will sit", "suspended", "won't dress", "will not dress", "missed", "has missed",
+            "not expected to return", "will not return", "won't return", "not ready to return",
+            "not expected to dress", "unlikely to play", "unlikely to return"),
     "RETURNS": ("will return", "will play", "expected to return", "will enter the lineup", "will rejoin",
                 "back in the lineup", "will replace", "will be back", "activated", "will dress", "could return",
                 "will be available", "could enter the lineup"),
@@ -215,6 +217,9 @@ TAG_RULES = {
     "GAME_TIME_DECISION": ("game-time decision", "game time decision"),
     "LINES": ("line", "pair", "move up", "moved up", "skate at", "juggled", "tweaked", "will center"),
 }
+# Cut from a sentence before the RETURNS phrases are matched (2026-12-12): "not expected to return", and
+# what follows "not sure", "not confirm" or "not (yet) known" ("not sure whether Hughes will play").
+NOT_RETURNING = re.compile(r"\bnot expected to return\b|\bnot (?:yet )?(?:sure|confirm|known)\b[^;]*")
 LENGTH_RULES = {
     "DAY_TO_DAY": ("day to day", "day-to-day"),
     "WEEK_TO_WEEK": ("week to week", "week-to-week"),
@@ -277,7 +282,8 @@ def tag_status(text: str, players: pd.DataFrame) -> list[dict]:
         if len(sentence) < 8:
             continue
         low = sentence.lower()
-        tags = [t for t, keys in TAG_RULES.items() if any(k in low for k in keys)]
+        returning = NOT_RETURNING.sub(" ", low)
+        tags = [t for t, keys in TAG_RULES.items() if any(k in (returning if t == "RETURNS" else low) for k in keys)]
         length = [t for t, keys in LENGTH_RULES.items() if any(k in low for k in keys)]
         if TIMELINE.search(low) and ("OUT" in tags or length or "injur" in low or "miss" in low):
             length.append("TIMELINE")
