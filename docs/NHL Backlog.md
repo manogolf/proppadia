@@ -4141,6 +4141,13 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
        13 of 84 filled in parts): last 30 min 7-13 -$41.5, earlier 34-30 -$18.6. The live split prompted the test; the replay is the check.
        Other lines given up at 30 min: SOG 1.5 Under -5.2% (7.6), Points 0.5 Under -6.7% (10.5). Applied 2026-12-12 (operator "Yes,
        30 minutes"): live order `ttl` = puck drop minus 30 min, for orders sent after the maker is restarted; paper maker unchanged.
+       Late fills matched to lineup changes (2026-12-12, operator request; `tmp/roi/sog25_late_lineup.py`; NHL.com lineups from 11-06, Daily
+       Faceoff from 11-22, against who dressed): **lineup changes do not explain them.** A teammate projected at posting did not dress: live
+       late fills 45%, earlier 55%, unfilled 45%; replay 34 / 39 / 32%. Late fills lose without a change too (live 3-8, -$32.5; replay
+       -5.5%, 67 fills). Own line or PP unit changed after posting: 0 of 20 live late fills, 1 of 102 in the replay. All season, a 17+ min
+       regular missing since the last game: late share 13% vs 12% earlier; late ROI -28.0% (28) with, -17.8% (181) without. Live with one
+       missing 0-5, -$26.0. Limit: captures stop about 17:30 ET, so warmup line changes are unseen. The 30-min cutoff now rests on
+       results alone.
 
 ### P2.115 Novig making: the model chooses which orders to post (research only, pre-registered 2026-12-03)
 
