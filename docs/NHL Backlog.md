@@ -4148,6 +4148,11 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
        regular missing since the last game: late share 13% vs 12% earlier; late ROI -28.0% (28) with, -17.8% (181) without. Live with one
        missing 0-5, -$26.0. Limit: captures stop about 17:30 ET, so warmup line changes are unseen. The 30-min cutoff now rests on
        results alone.
+       Against the 11-26 timing study, which found no cancel time that helps (operator recalled it 2026-12-12; `tmp/roi/sog25_cancel_reconcile.py`):
+       both hold. That study pooled every market and both sides; pooled today the last 30 min is still -2.1% (SE 3.7). SOG 2.5 Under alone
+       gives up losing fills in all six setups (posted 3 / 4.5 / 6h, $10 / $100: -7.2% to -20.7%). It is the only one of eight line-sides
+       2+ SE below zero (SOG 1.5 Over +10.3%, SOG 2.5 Over +9.7%), and November was flat (+0.1%; Oct -37.5%, Dec -34.8%).
+       The cutoff applies to this line only; do not extend it.
 
 ### P2.115 Novig making: the model chooses which orders to post (research only, pre-registered 2026-12-03)
 
