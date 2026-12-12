@@ -4101,6 +4101,14 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
        against 21 fills -$35.64; high-volume 25 fills won 40.0% at .488, -$27.37; books lean Over 12 fills -$4.70 (was 23,
        -$20.49); high shooter vs weak D now catches none (high-volume comes first); kept 21 orders, 5 fills won 4 at .572,
        +$11.40 (about one fill a day). Unfilled high-volume orders ran -4.9 pts under price, so the rule gives up little.
+     - Drop candidates by the player's own over-2.5 rate (2026-12-12, operator: "create a list of drop candidates ... o2.5 more than
+       67% but that's a guess"). Rate = this season's games before the slate, 10+ games; scratch `tmp/roi/sog25_drop_candidates.py`,
+       `sog25_drop_gap.py`, `sog25_drop_rule.py`. 67%+: best-price Under ROI -2.7% all / -11.0% four books (237 / 203 lines; won
+       41.8% vs 40.7% fair, so priced in); live 6 fills 2-4, -$5.40; paper 22 fills +$46.3. Live losses sit at 35-55%: 50 fills, -$71.9.
+       Cut chosen after seeing these results: rate 50%+ and 10+ pts above the price's over chance: live 12 fills 4-8, -$21.9 (-36%);
+       all books -3.2% (445 lines) vs +6.5% for 50%+ shooters priced closer; four books -7.8% vs +1.5%. Paper fills disagree
+       (61 fills, +$54.3). A player's Under ROI before 11-10 did not carry to after (corr -0.07, 89 players), so the list is a review aid.
+       No live rule added.
 
 ### P2.115 Novig making: the model chooses which orders to post (research only, pre-registered 2026-12-03)
 
