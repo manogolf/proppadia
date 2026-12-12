@@ -28,7 +28,8 @@ running it again resumes without sending any market twice (the ledger).
 
 Review at send (operator 2026-12-10, "before sending orders a review list is wanted for decision purposes"; "Per game at
 send"): when a game is due, its list (orders to send and skipped orders, each with the upload model's and SOG_MEM_ROLE's
-Under chance) waits for ``yes``, ``no`` or ``drop 2,3``. Declined orders are logged as skips (``operator declined``). An
+Under chance) waits for ``yes``, ``no`` or ``drop 2,3``. Declined orders are logged as skips (``operator declined``). After
+a drop, the next orders the $25 game cap had cut are offered for the same answer (refill, operator 2026-12-12). An
 answer more than ``REVIEW_STALE_SECONDS`` after pricing re-prices the game and asks again; nothing goes out inside 1 hour.
 
 Ledger: ``artifacts/operational/nhl/novig/live_maker/season=<s>/slate_date=<d>/orders.csv`` (one row per order sent, with
@@ -516,6 +517,31 @@ def ask_review(pick: pd.DataFrame, answer: str) -> tuple[pd.DataFrame, pd.DataFr
     return pick.iloc[0:0], pick
 
 
+def refill_drops(orders: pd.DataFrame, go: pd.DataFrame, declined: pd.DataFrame, sent: pd.DataFrame, events: list[dict],
+                 now: datetime) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """After a drop, offer the next orders the $25 game cap had cut, in the same order ``select`` would take them, and wait
+    for yes / no / drop again (operator 2026-12-12, "Yes, refill drops"). Repeats while drops free room and orders remain.
+    An answer later than ``REVIEW_STALE_SECONDS`` after pricing sends no refill (the kept orders still go).
+    Returns (to send, declined)."""
+    while True:
+        held = pd.concat([x for x in (sent, go.assign(order_id="pending")) if len(x)], ignore_index=True)
+        pool = orders[~orders.market_id.isin(set(declined.market_id) | set(go.market_id))
+                      & orders.event_id.isin(set(declined.event_id))]
+        extra = review_order(select(pool, held, cap=day_cap(events), per_game=game_share(events)), orders) if len(pool) else pool
+        if not len(extra):
+            return go, declined
+        print(f"\nRefill: {len(extra)} order(s) the game cap had cut, now inside the room the drop freed.")
+        show_review(orders, extra, held)
+        answer = input(f"Send these {len(extra)} refill orders? yes / no / drop 2,3: ")
+        if time.time() - now.timestamp() > REVIEW_STALE_SECONDS:
+            print("Refill answer came after the price went stale; refill not sent.")
+            return go, declined
+        more, no = ask_review(extra, answer)
+        go, declined = pd.concat([go, more]), pd.concat([declined, no])
+        if not len(no) or not len(more):
+            return go, declined
+
+
 def log_declined(declined: pd.DataFrame, slate_date: str, env: str, now: datetime) -> None:
     if len(declined):
         log_skipped(declined.assign(skip_reason=SKIP_DECLINED), slate_date, env, now)
@@ -542,7 +568,9 @@ def review_and_pick(slate_date: str, events: list[dict], due: set, sent: pd.Data
             print(f"Answer came {int((time.time() - now.timestamp()) // 60)} min after pricing; re-pricing.")
             continue
         go, declined = ask_review(pick, answer)
-        late = pd.to_numeric(go.starts_ts) - time.time() * 1000 < MIN_LEAD_HOURS * 3600_000 if len(go) else []
+        if len(go) and len(declined):
+            go, declined = refill_drops(orders, go, declined, sent, events, now)
+        late =pd.to_numeric(go.starts_ts) - time.time() * 1000 < MIN_LEAD_HOURS * 3600_000 if len(go) else []
         if len(go) and late.any():
             print(f"{int(late.sum())} order(s) now inside {MIN_LEAD_HOURS:.0f} hour of the start; not sent.")
             go = go[~late]

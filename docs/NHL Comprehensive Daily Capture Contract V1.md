@@ -627,7 +627,10 @@ its teams, start and dollars of its $25 used; its numbered orders with team code
 left out by the $25 game cap, unnumbered), with both model views (upload and MEM_ROLE Under chance and
 edge, MEM_ROLE and V2 expected SOG; orders where the two models disagree are marked) and the skipped orders with their
 reasons, and waits for `yes` (send all), `no` (send none) or `drop 2,3` (send all but those numbers). Declined orders go to
-`skipped.csv` as `operator declined` and are graded with the other skips. An answer more than 10 minutes after pricing
+`skipped.csv` as `operator declined` and are graded with the other skips. After a drop, the game's next orders that the $25
+cap had cut (same order as `select`) are listed as a refill and wait for the same `yes` / `no` / `drop` (operator 2026-12-12,
+"Yes, refill drops"; before this a drop left that money unspent); a refill answered after the price went stale is not sent.
+An answer more than 10 minutes after pricing
 (`REVIEW_STALE_SECONDS`) re-prices the game and asks again; an order inside 1 hour of its start is not sent.
 Each step's contribution (operator 2026-12-08, "keep track of each steps contribution"): when orders go out, the line's
 skip-flagged orders are appended to `skipped.csv` beside `orders.csv` (inputs and reason; nothing sent). `--reconcile` grades

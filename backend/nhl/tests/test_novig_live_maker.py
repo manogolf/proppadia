@@ -457,3 +457,59 @@ def test_review_list_groups_by_game_and_numbers_follow_the_list(capsys):
     assert "over the game cap 1" in out and "skipped 1" in out
     go, _ = live.ask_review(pick, "drop 2")
     assert list(go.description) == ["Amy One 2.5 SHOTS_ON_GOAL"]
+
+
+def test_approve_day_drop_offers_the_next_cap_cut_order(monkeypatch, tmp_path):
+    """Five $6 Unders in one game: the $25 cap sends four; dropping one offers the fifth, then a drop on the refill ends it."""
+    clock = {"ms": 0}
+    events = [dict(eventId="g1", startsTs=6 * H, description="A @ B")]
+    sent_bodies, prompts = [], []
+
+    def orders_for(slate, evs, now, only_events=None):
+        return pd.DataFrame([dict(event_id="g1", market_id=f"m{i}", outcome_id=f"o{i}", market_type="SHOTS_ON_GOAL", strike=2.5,
+                                  side="Under", margin=0.01, maker_price=0.6, starts_ts=6 * H, description=f"P{i} 2.5 SHOTS_ON_GOAL",
+                                  skip_reason="", watch_run="", fair_over=0.39, american=-150) for i in range(1, 6)])
+
+    answers = iter(["yes", "drop 2", "yes"])
+
+    def fake_input(prompt=""):
+        prompts.append(prompt)
+        return next(answers)
+
+    def fake_send(host, key, body):
+        sent_bodies.append(body)
+        return 201, f"id{len(sent_bodies)}", ""
+
+    monkeypatch.setattr(live, "OUT", tmp_path)
+    monkeypatch.setattr(live, "slate_events", lambda d: events)
+    monkeypatch.setattr(live, "current_orders", orders_for)
+    monkeypatch.setattr(live, "send", fake_send)
+    monkeypatch.setattr(live, "pasted_key", lambda: ("kid", object()))
+    monkeypatch.setattr(live, "check_key", lambda host, key: None)
+    monkeypatch.setattr(live.subprocess, "Popen", lambda *a, **k: type("P", (), {"terminate": lambda self: None})())
+    monkeypatch.setattr(live.time, "time", lambda: clock["ms"] / 1000)
+    monkeypatch.setattr(live.time, "sleep", lambda s: clock.__setitem__("ms", clock["ms"] + int(s * 1000)))
+    monkeypatch.setattr("builtins.input", fake_input)
+    assert live.approve_day("2026-12-04", "paper", "host") == 0
+    assert "refill" in prompts[-1]
+    assert sorted(b["outcomeId"] for b in sent_bodies) == ["o1", "o3", "o4", "o5"]
+    skipped = pd.read_csv(live.ledger_path("2026-12-04").with_name("skipped.csv"), keep_default_na=False)
+    assert list(skipped.description) == ["P2 2.5 SHOTS_ON_GOAL"]
+
+
+def test_refill_stops_when_the_refill_is_dropped_and_skips_a_stale_answer(monkeypatch):
+    o = pd.DataFrame([dict(event_id="g1", market_id=f"m{i}", market_type="SHOTS_ON_GOAL", strike=2.5, side="Under", margin=0.01,
+                           maker_price=0.6, starts_ts=1, description=f"P{i} 2.5 SHOTS_ON_GOAL", skip_reason="") for i in range(1, 7)])
+    sent = pd.DataFrame(columns=live.LEDGER_FIELDS)
+    pick = live.select(o, sent, per_game=25.0)
+    go, declined = live.ask_review(pick, "drop 1")
+    now = live.datetime.fromtimestamp(0, live.timezone.utc)
+    monkeypatch.setattr(live, "show_review", lambda *a, **k: None)
+    monkeypatch.setattr(live.time, "time", lambda: 0)
+    monkeypatch.setattr("builtins.input", lambda p="": "drop 1")
+    g2, d2 = live.refill_drops(o, go, declined, sent, [{}], now)
+    assert list(g2.market_id) == ["m2", "m3", "m4"] and list(d2.market_id) == ["m1", "m5"]
+    monkeypatch.setattr(live.time, "time", lambda: live.REVIEW_STALE_SECONDS + 1)
+    monkeypatch.setattr("builtins.input", lambda p="": "yes")
+    g3, d3 = live.refill_drops(o, go, declined, sent, [{}], now)
+    assert list(g3.market_id) == ["m2", "m3", "m4"] and list(d3.market_id) == ["m1"]
