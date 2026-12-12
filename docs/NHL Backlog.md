@@ -3669,6 +3669,14 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   Two-sided 0.5: TGS_COMBINED 0.6475, MATCHUP_SEASON 0.6486, market 0.6483; 1.5: A025 0.3841, MATCHUP 0.3843, market 0.3893.
   ROI EV 0%+, all / four books: 0.5 TGS_COMBINED +3.6 / +4.1 (3,007 / 2,218), MATCHUP_SEASON +1.9 / +2.1; 1.5 A025 +3.9 /
   +0.6 vs +1.7 / +0.4; 2.5 MATCHUP_SEASON +8.7 / +5.3, TGS_COMBINED -12.0 / -4.3. Weekly review reads it (register).
+- Big Under calls, 2026-12-11 (operator: "Yes, check TGS", after the slate-size rerun found the Points 0.5 loss in lines the
+  model puts 6+ pts below market). Same 23 slates, two-sided 0.5 lines at the best price (all books 4,282, four 2,896). Level:
+  hit 43.3%, market 43.2%, TGS_COMBINED 42.7%, MATCHUP_SEASON 41.5%, MRL 41.4%. TGS makes fewer big Under calls (526 lines 6+
+  below vs 640) but keeps 68% of MATCHUP's (59% four books); on MATCHUP's 640 it says 32.2% vs 31.0%, market 39.6%, hit 36.1%.
+  Under ROI EV 0%+, all / four books: TGS +1.6 / +0.2 (1,573 / 1,093), MATCHUP +0.2 / -0.2, MRL -2.6 / -3.4; by slate size
+  (1-7 / 8-11 / 12+, 12 / 4 / 7 slates) TGS +8.0 / -7.7 / +2.4, MATCHUP +7.1 / -9.1 / +0.4. In this window the weak bin is 8-11
+  (MATCHUP 6+ below: 31.3% vs hit 44.2%), not 12+ (30.7% vs 34.5%). Reading: TGS trims the big Unders through its higher level,
+  not a different view of those players; the big-Under miss stays open. Scratch `tmp/roi/tgs_big_unders.py`.
 
 ### P2.121 Daily W/L and ROI record (2026-12-10)
 
