@@ -6245,6 +6245,19 @@ changed on the site or in station searches.
   (1-4 60.3%, 5-9 62.0%, 10+ 52.9%) and big slates carry 36.5 bets per slate vs 16. So the loss is
   forecast quality on big slates, not price or bet EV; it lines up with the Points model's worse
   log loss on 10+ slates in its big disagreements (above). Cause not yet tested.
+- Rerun 2026-12-11 (operator: "13 game slate tomorrow ... end up get kicked in the teeth", then "dig in"), 10-10..12-10,
+  slate size = games with production predictions, bins 1-7 / 8-11 / 12+ (34 / 12 / 14 slates). Station SOG+Points
+  (saved dailies, per day): 1-7 +8.2% (424 bets, 13.7 a slate), 8-11 -13.6% (304, 30.4), 12+ -5.7% (422, 30.1); small beat big
+  in Oct, Nov and Dec; big slates were taken at higher station EV (median 14.2% vs 9.9%). Production Points 0.5 picks, EV 0%+,
+  all books: +3.3% / -2.5% / -3.0%; SOG 1.5 picks no worse on big slates. The Points loss is the Under: picks predicted 66.7% on
+  12+ and won 58.2% (1-7: 66.5% vs 62.7%); Overs on target. Every Points 0.5 player: actual minus model P(1+) +0.5 / +2.5 /
+  +2.2 pts. Market lines, log loss model minus market x1000 (slate-clustered SE): +11.2 (4.2) / +11.7 (3.0) / +18.4 (6.9);
+  12+ minus 1-7 = 0.9 SE, so slate size is still **not a demonstrated cause**. The loss stays where it was on 11-26: lines with
+  the model 6+ pts below market hit 47.6% / 51.5% / 50.5% against model 37-38% / 36% (market 48%); ties within 3 pts everywhere.
+  Big slates carry more of those lines and the station plays twice the bets there. Side checks: early (before 6 pm ET) games
+  understated in every bin (+3.6 to +4.7 pts); small slates have more back-to-back games (33% of players vs 12-19%). No rule
+  proposed; the fix is the model's big Under calls (P2.122 shadows are the model-side candidate). Scratch
+  `tmp/roi/slate_size_record.py`, `tmp/roi/slate_size_points{,2,3,4}.py`.
 - Pre-registered 2026-11-26 (operator: "yes, run the goals-vs-assists split against Novig's
   prices"): which half of the Points model is low. Model: each slate's production artifact by
   identity (`8cda6061` 11-01..11-14, `c940ae2f` 11-15..11-16, `2f0824cf` 11-17..11-25; reported apart
