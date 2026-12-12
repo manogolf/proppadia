@@ -3725,6 +3725,23 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   (11-16, 11-24, 12-01, 12-07 starts); MATCHUP_SEASON 0.455 / 0.452 / 0.453 / 0.458 (ratio overall 1.042), TGS_COMBINED 0.470 / 0.467
   / 0.467 / 0.471 (1.010), MRL 1.044, 2f0824cf 1.070. TGS closes about three-quarters of the level gap and does not chase the weekly
   swings (P2.110's failure). Next step is the operator's: TGS_COMBINED at Points 0.5 (Sunday review or sooner).
+- League rate scale on production, run 2026-12-12 (operator: "why do results keep returning to past tests that were unproven",
+  then "Yes, run it."). Pre-registered in chat: arm = model mean x league points per player-game over the window (strictly prior)
+  / the training seasons' rate; W30 (12,000 player-games), W100 (40,000), STD (season to date + 12,000 at last season's rate). Live
+  MATCHUP_SEASON (train level 0.4550, 2023-26) on graded slates 11-16..12-10; holdout PROD_MRL (0.4522, 2023-25) on 2025-26. Pass:
+  live 0.5 EV 0%+ ROI beats production at all and four books, live log loss not worse by 2+ SE, holdout not worse by 2+ SE.
+  League rate by season 0.4554 / 0.4490 / 0.4602 / 0.4701 (2026 to date); live scales 1.02-1.04.
+  - Holdout x1000 (SE) 2025-10..12 | 2026-01..04: W30 -0.03 (0.14) | -0.16 (0.18); W100 +0.16 (0.06) | -0.15 (0.10); STD +0.07
+    (0.04) | -0.11 (0.06).
+  - Live level (actual 0.4733; Dec 0.4819): production 0.4541, W30 0.4710, W100 0.4662, STD 0.4645, TGS_COMBINED 0.4686. Log loss
+    vs production: W30 -0.23 (0.48), W100 -0.31 (0.37), STD -0.27 (0.31), TGS +0.17 (0.79).
+  - 0.5 ROI EV 0%+, all / four books (December): production +2.2 / +1.8 (+3.7 / +3.0); W30 +1.8 / +2.0; W100 +2.6 / +2.3 (+4.5 /
+    +4.6); STD +2.4 / +1.9 (+4.1 / +4.1); TGS_COMBINED +3.6 / +3.6 (+6.1 / +6.6). 1.5 all books: production +1.6, W30 -0.1, W100
+    +0.8, STD +0.5. 2.5 all / four: production +10.3 / +7.1, W100 +9.1 / +11.8.
+  - Verdict: STD **passes** (narrowly: +0.2 / +0.1 ROI at 0.5; holdout 2025-10..12 1.75 SE worse). W30 fails all-books ROI; W100
+    fails the holdout (2.7 SE worse, 2025-10..12). Each scale moves the level about a third of the way and none follows December:
+    the league's rate rose about 2%, the graded slates' scoring 6%. TGS_COMBINED leads every scale at 0.5. A STD shadow is a
+    level-steering structure and needs the operator's approval. Scratch `tmp/roi/league_rate_scale.py`.
 
 ### P2.121 Daily W/L and ROI record (2026-12-10)
 
