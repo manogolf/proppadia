@@ -4109,6 +4109,11 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
        all books -3.2% (445 lines) vs +6.5% for 50%+ shooters priced closer; four books -7.8% vs +1.5%. Paper fills disagree
        (61 fills, +$54.3). A player's Under ROI before 11-10 did not carry to after (corr -0.07, 89 players), so the list is a review aid.
        No live rule added.
+       Carried back unchanged (2026-12-12, operator "how far back can we go?"; `tmp/roi/sog25_drop_history.py`): **the cut does not hold.**
+       Trade-tape replay 1 pt, posted 4.5h out, games 09-29..12-11 (10+ games played): flagged 181 fills +3.9% (SE 6.8), other 50%+
+       shooters 161 fills +17.9% (7.2), under 50% 429 fills -5.4% (3.5). 2025-26 book prices (`odds_history`, 2025-10-07..2026-04-16,
+       12,742 lines), best-price Under ROI: flagged -1.8% (3.8), other 50%+ -1.6% (2.9), under 50% -6.0% (0.7); 67%+ -0.6%. Shooter
+       Unders were the better side of the book in both; the live 4-8 is the exception. No SOG prices on disk before 2025-10-07.
 
 ### P2.115 Novig making: the model chooses which orders to post (research only, pre-registered 2026-12-03)
 
