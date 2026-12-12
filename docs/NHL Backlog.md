@@ -3728,6 +3728,15 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   +9.4%, Points 1.5 -3.7%, Points 2.5 -7.7%, Saves -5.4%; station wagers 7-11, -$34.85.
 - Open: Moneyline and Puck Line carry W/L only (no price in the shared row cache); add prices if the operator wants ML ROI
   daily. The Novig maker reconcile stays its own record.
+- Station plays vs fading them, 2026-12-12 (operator: "again today siding with fade on station plays is favorable, a trend that
+  is overtaking past and present model alignment"). Saved dailies 10-10..12-10 (12-11 not saved yet), SOG/Points W/L, 1,150
+  plays; fade = other side at the best price before the prediction (priced on 86% all books / 82% four). Flat $1 ROI, play at
+  its taken price vs fade all / four books: Oct -0.3 vs -9.0 / -9.4; Nov -3.0 vs +0.4 / -1.0; Dec -7.0 vs +8.5 / +9.4 (148);
+  season -2.4 vs -1.7 / -2.3. Weeks: fade ahead 3 of 10 (11-01, 11-15, 12-06) and the week after each went back to the
+  plays (0 of 2 carried); slate-to-slate fade-minus-play autocorrelation -0.22 (55 slates). Last three slates fade +4.3 /
+  +19.0 / +48.1%. December by line: Points 0.5 Under fade +28.5% (19), SOG 1.5 Over fade +20.4% (38), Points 0.5 Over and SOG
+  1.5 Under even. Reading: no lasting fade edge in this record; the December fade gain sits on Points 0.5 Unders, the model's
+  known big-Under weakness (P2.122). Scratch `tmp/roi/station_fade.py`.
 
 ### P2.120 Input watch notes graded: which say skip or back (research, 2026-12-09)
 
