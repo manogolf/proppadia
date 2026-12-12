@@ -3758,7 +3758,15 @@ supported on a last-10 average; he had played 16:39 against about 11:20 the nigh
 - Built 2026-12-12 (operator: "Yes, add it"): `input_watch.minutes_jumps`, JSON key `ice_time_jumps`, Highlights line and section. The
   averages stay. Replayed at original run times (`tmp/roi/try_jump_alert.py`; lineups from each slate's newest capture): 12-12 9 players
   (Laughton, Byfield doubtful), 12-11 0, 12-10 11, 12-09 4, 12-08 2, 12-05 19, 12-03 12.
-- Open: grade these players' SOG 1.5 Over against the market price at a weekly review.
+- Against the market (2026-12-12, operator: "compare with market price"; `tmp/roi/jump_vs_market.py`; cached two-sided no-vig and best
+  prices, slates 10-10..12-11; absence read from who played). SOG 1.5, regular still out, 175 plays, 107 players: Over won 54.3%, market
+  53.1% (diff +1.2, SE 3.9), model 50.4%. ROI all / four books: Over -1.7 / +1.1, Under -7.0 / -11.0. The market already has the jump;
+  blind Overs are no edge. SOG 2.5 (121): 38.8 / 35.9 / 32.5. Points 0.5 (240): 44.2 / 44.3 / 39.8.
+  - Model 5+ under the market at 1.5: still out 62 plays, Over won 46.8%, market 48.1%, model 37.7%; Under ROI -2.7 / -10.4, against
+    +3.4 / +3.8 for everyone else (1,413). Supports skipping the model's Under on flagged players (SE 13).
+  - Model 5+ over the market, still out: 25 plays, Over won 44.0% against 59.7%; Over ROI -35.1 (SE 12.4). Few plays.
+  - Regular back: 1.5 Over won 41.8% against 53.4% (55, SE 6.3; Under +11.7 / +0.9), but 2.5 went the other way (33, Under -22.7). Watch.
+- Open: keep the running tally of flagged players at the weekly review.
 - Fixed 2026-12-12 (operator: "Yes, fix it"): `collect_nhl_projected_lineups.tag_status` tagged "not expected to return" as RETURNS
   (12-12: Kucherov and Cirelli, both injured). Over the 1,413 saved status sentences 13 labels changed, all read and correct
   (`tmp/roi/returns_tag_diff.py`). The alert does not read these tags.

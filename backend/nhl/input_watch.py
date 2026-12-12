@@ -55,7 +55,8 @@ change to any prediction. It writes
    ``JUMP_MINUTES`` above their prior 10-game average while a regular at their position was out,
    when that regular is not back tonight. The role section reads 10-game averages, which hide one
    game. This season 43% of such a jump carried into the next game, against 25% with no regular out
-   and 9% once he was back. A warning against the Under; not compared with the market price.
+   and 9% once he was back. A warning against the model's Under: the market already prices the jump
+   (SOG 1.5 Over won 54.3% against 53.1%, 175 plays), the model does not (50.4%).
 """
 from __future__ import annotations
 
