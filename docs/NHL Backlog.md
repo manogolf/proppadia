@@ -4114,6 +4114,13 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
        shooters 161 fills +17.9% (7.2), under 50% 429 fills -5.4% (3.5). 2025-26 book prices (`odds_history`, 2025-10-07..2026-04-16,
        12,742 lines), best-price Under ROI: flagged -1.8% (3.8), other 50%+ -1.6% (2.9), under 50% -6.0% (0.7); 67%+ -0.6%. Shooter
        Unders were the better side of the book in both; the live 4-8 is the exception. No SOG prices on disk before 2025-10-07.
+       Skip-list methods (2026-12-12, operator: "whatever is the best approach to generate a skip list because they are proven to
+       convert o2.5 more often"; `tmp/roi/sog25_skip_methods.py`). Bar set first: skipped Unders worse than kept in 2025-26 prices,
+       2026-27 prices and replay fills. Eleven pregame definitions (season / last-10 / last-5 over rate, shots average, rate above
+       price, both seasons, record against the price): **none pass**. Beating the price does not repeat: half to half -0.01 (197
+       players) and -0.04 (89), last season to this -0.07 (153); last season's top fifth +12.0 pts, then -0.4. Found after the table:
+       players at 35-50% whose rate is 10+ above the price, best-price Under -14.4% (647 lines, every month negative) and -8.4% (237, SE
+       4.3); almost never a maker order (6 replay fills, 2 live), so a lead for station SOG 2.5 Unders, not a maker skip.
 
 ### P2.115 Novig making: the model chooses which orders to post (research only, pre-registered 2026-12-03)
 
