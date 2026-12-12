@@ -3743,6 +3743,21 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     the league's rate rose about 2%, the graded slates' scoring 6%. TGS_COMBINED leads every scale at 0.5. A STD shadow is a
     level-steering structure and needs the operator's approval. Scratch `tmp/roi/league_rate_scale.py`.
 
+### P2.123 Input watch: one-game ice time jumps while a regular is out (test 2026-12-12; not built)
+
+Operator 2026-12-12: "is an average best for a watch? these guys jump around too much." Raised by Scott Laughton (Under 1.5 called
+supported on a last-10 average; he had played 16:39 against about 11:20 the night before with Byfield out, 6 shots; sold at -$0.43).
+`tmp/roi/watch_toi_memory.py`, 2026-27 regular season to 12-11, outcomes from postgame reconciliation.
+- Next-game minutes, mean miss (11,081 rows): last game 2.32, last 3 1.96, last 5 1.90, last 10 1.88, decayed half-life 3 games 1.84.
+  A level is read best by an average; the last game alone is worst. Overall 27% of a one-game change is kept.
+- After a game 3+ minutes above his prior-10 average, share of the jump kept next game: no regular out 25% (685), regular out then
+  back 9% (91), regular out and still out 43% (365; 42-44% in both halves). SOG 1.5 Over against his own usual rate: +1.1 (SE 1.8),
+  -3.1 (4.7), +4.6 (2.5); forwards +1.8 (2.3), -7.3 (6.6), +6.8 (3.3).
+- Regular = same position group, 16+ minutes (forward) or 19+ (defense) over his last 10. "Still out" is read from who played, so it
+  assumes the absence was known before the game. Not compared with the market price.
+- Proposed (operator to choose): a watch highlight for priced players with that jump and the regular still out, about 7 a slate, using
+  the watch's existing `news.lineup_out`. The averages stay.
+
 ### P2.121 Daily W/L and ROI record (2026-12-10)
 
 - Operator 2026-12-10: "so no daily w/l or financial reconciliation? yes that should be a daily record." Before this, every
