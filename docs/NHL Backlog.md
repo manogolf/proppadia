@@ -4129,6 +4129,11 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
        Live worst fifth: ridge 20 fills -22.0% vs -10.4%; trees -4.4% vs -16.4%. Player markout repeats weakly (+0.16, 63 players), P/L does not
        (-0.30), fill rate does (+0.30). Live result gap is large: filled won -6.3 pts vs price (84), unfilled +7.4 (118); replay +0.8 vs
        +1.5. Live fills' closing markout is +0.39c, so price moves do not explain the live loss.
+       Taker's side (2026-12-12, operator: take Over 2.5 on the regular shooters as soon as a make shows; `tmp/roi/sog25_taker_bot.py`,
+       Novig tape 10-19..12-11, before fees, 10+ games played). First Over take per market, flat: all -3.2% (SE 2.2, 2,946), rate 50%+
+       -4.0% (3.1, 996), 60%+ -8.8% (5.0, 451), 67%+ -6.9% (6.2, 240), last 10 at 60%+ -6.8% (4.0); 50%+ negative in Oct, Nov and Dec.
+       Dollar-weighted Over takes 8h+ out -5.5% (4.3), on 50%+ shooters -11.1% (6.6); Under takes +1.3% (2.9). Live fills by minutes to
+       first fill: under 5 min 7-3 +$11.5; 5-30 min 5-11 -$40.3; 30-120 12-12 -$15.3; 2h+ 17-17 -$16.0. Last 30 min before start 7-13 -$41.5.
 
 ### P2.115 Novig making: the model chooses which orders to post (research only, pre-registered 2026-12-03)
 
