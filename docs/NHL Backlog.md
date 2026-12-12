@@ -3693,6 +3693,17 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   - Side finding: PP time up 1+ min over the last 3 games vs the season (328 lines) hit 56.1%, market 49.5%, MATCHUP 48.0%,
     TGS 50.0%; neither the model nor the market credits the jump. 23 slates, not yet checked on 2023-25.
   Scratch `tmp/roi/big_under_why{,2,3,4}.py`.
+- PP jump on history, 2026-12-11 (operator: "Yes, test it"). Reading fixed first: real if the "up 1+ min" group beats its model by
+  2+ SE more than the "flat" group in both out-of-sample 2025-26 windows. Data note: the restored 2023-24 / 2024-25 player-game file
+  (`pm.LAST_SEASON`) has PP TOI averaging 0.34 / 0.30 min a game (2025-26: 1.30), so the TGS-baseline check could not use those
+  seasons; the database values behind P2.96 were used instead. Baseline PROD_MRL (P2.96 `predictions.pkl`; it already has
+  pp_last1 / pp_last3 / pp_hl30 / pp_up), jump = pp_last3 - pp_hl30. Up 1+ minus flat, hit minus P(1+), pts (SE):
+  2025-10..12 +3.2 (1.1, 3.0 SE, n 2,307); 2026-01..04 -0.5 (1.2, n 1,894); 2026-10..11-30 +3.5 (1.3, 2.7 SE, n 1,616).
+  **Fails the rule** (Jan-Apr). By month: Oct +1.2, Nov +5.0, Dec +3.1 (2025); Jan -0.6, Feb +2.3, Mar -1.5, Apr +0.2;
+  Oct +3.4, Nov +4.3 (2026), each SE about 2. Larger for players already on PP (PP1 +4.0 / +0.4 / +4.1; new to PP about 0).
+  Reading: a first-half-of-season lean, not a demonstrated input; one guess (untested) is that pp_hl30 still carries last
+  season early on. TGS baseline, 2025-26 +1.6 (2.0 SE), 2026 +5.7 (3.3 SE). No change made. Scratch
+  `tmp/roi/pp_jump_history.py`, `tmp/roi/pp_jump_mrl.py`.
 
 ### P2.121 Daily W/L and ROI record (2026-12-10)
 
