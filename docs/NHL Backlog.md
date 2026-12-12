@@ -4121,6 +4121,14 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
        players) and -0.04 (89), last season to this -0.07 (153); last season's top fifth +12.0 pts, then -0.4. Found after the table:
        players at 35-50% whose rate is 10+ above the price, best-price Under -14.4% (647 lines, every month negative) and -8.4% (237, SE
        4.3); almost never a maker order (6 replay fills, 2 live), so a lead for station SOG 2.5 Unders, not a maker skip.
+       Pick-off score (2026-12-12, operator: "a list that simulates adverse selection of our generated orders"; `tmp/roi/sog25_pickoff.py`).
+       Trade-tape replay orders (1 pt, 4.5h out, 1,714 orders, 771 fills, 10-19..12-11); 12 inputs known at posting (price, books / V2 /
+       player-rate gap, taker flow and drift at 2.5 and 1.5, staleness, opponent SA, last 10) fit to the closing markout, each week scored
+       from earlier slates only. Bar: worst fifth worse on markout, worse and negative on ROI, same direction live. **Fails on ROI.** Ridge
+       worst fifth (148 fills) markout -0.22c vs +0.25c for the rest (about 3 SE), ROI +7.9% vs +0.5%; trees -0.11c vs +0.22c, +6.0% vs +1.1%.
+       Live worst fifth: ridge 20 fills -22.0% vs -10.4%; trees -4.4% vs -16.4%. Player markout repeats weakly (+0.16, 63 players), P/L does not
+       (-0.30), fill rate does (+0.30). Live result gap is large: filled won -6.3 pts vs price (84), unfilled +7.4 (118); replay +0.8 vs
+       +1.5. Live fills' closing markout is +0.39c, so price moves do not explain the live loss.
 
 ### P2.115 Novig making: the model chooses which orders to post (research only, pre-registered 2026-12-03)
 
