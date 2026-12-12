@@ -51,6 +51,11 @@ change to any prediction. It writes
    moved the big moneyline prices (P2.7). The
    watch runs before that run's lineup and cross-market steps, so it reads the
    previous captures.
+7. Ice time jumps (2026-12-12, NHL Backlog P2.123): priced players whose last game was
+   ``JUMP_MINUTES`` above their prior 10-game average while a regular at their position was out,
+   when that regular is not back tonight. The role section reads 10-game averages, which hide one
+   game. This season 43% of such a jump carried into the next game, against 25% with no regular out
+   and 9% once he was back. A warning against the Under; not compared with the market price.
 """
 from __future__ import annotations
 
@@ -624,6 +629,10 @@ REGULAR_TOP = {"F": 6, "D": 4}  # top forwards and defensemen by average ice tim
 LINEUP_ROOT = ROOT / "artifacts/operational/nhl/projected_lineups"
 # Late lineup watches (run_nhl_late_lineup_watch.py, 2026-11-21) rerun the watch after some games
 # may have started; removal and hot-streak grading keep to the scheduled runs' pregame reads.
+JUMP_MINUTES = 3.0     # last game above his prior JUMP_GAMES-game average (P2.123)
+JUMP_GAMES, JUMP_MIN_GAMES = 10, 8
+JUMP_REGULAR_TOI = {"F": 16.0, "D": 19.0}  # a missing regular: average ice time over his last 10 games
+JUMP_REGULAR_MIN_GAMES, JUMP_REGULAR_LOOKBACK = 5, 15  # games played; team games since he last dressed
 LATE_LINEUP_SUFFIX = "__late_lineup_"
 CROSS_MARKET_ROOT = ROOT / "artifacts/operational/nhl/cross_market_shadow"
 
@@ -1261,6 +1270,11 @@ def render_highlights(result: dict[str, Any]) -> list[str]:
                                  f"{_pct(p['sog_market_p_over'])}" for p in picks[:HIGHLIGHT_MAX])
                      + (f"; and {len(picks) - HIGHLIGHT_MAX} more: "
                         + ", ".join(p["player_name"] for p in picks[HIGHLIGHT_MAX:]) if len(picks) > HIGHLIGHT_MAX else ""))
+    jumps = (result.get("ice_time_jumps") or {}).get("players") or []
+    if jumps:
+        lines.append(f"- **Ice time up {JUMP_MINUTES:g}+ min last game with a regular out** (be careful with the Under; the "
+                     "jump fades if he is back): " + "; ".join(_jump_text(r) for r in jumps[:2 * HIGHLIGHT_MAX])
+                     + (f"; and {len(jumps) - 2 * HIGHLIGHT_MAX} more" if len(jumps) > 2 * HIGHLIGHT_MAX else ""))
     unexplained = [(lane, p) for lane, picks in ((result.get("disagreements") or {}).get("lanes") or {}).items()
                    for p in picks if p["reasons"][0].startswith("no input stands out")]
     if unexplained:
@@ -1431,6 +1445,89 @@ def lineup_out(slate_date: str, names: pd.DataFrame | None, lineup_root: Path = 
             out[pid] = {"player_id": pid, "name": r.name, "team": r.team_code, "source": "Daily Faceoff",
                         "listed": str(r.injury_status), "status": status, "observation": capture.name.split("=", 1)[1]}
     return sorted(out.values(), key=lambda r: (r["team"], r["name"]))
+
+
+def playing_tonight(slate_date: str, names: pd.DataFrame | None, lineup_root: Path = LINEUP_ROOT) -> set[int]:
+    """Players on a line or pair in tonight's NHL.com article or a Daily Faceoff report (not a last-game page)."""
+    positions = season_positions(ROOT / "artifacts/operational/nhl", slate_date)
+    out = {r["player_id"] for now in projected_lineups(slate_date, lineup_root).values()
+           for r in _keyed(now["rows"], names, positions).values()
+           if r["player_id"] is not None and LINE_UNIT.match(r["unit"])}
+    captures = _dfo_captures(slate_date, Path(lineup_root) / "dailyfaceoff", days=0)
+    if captures:
+        for team in _dfo_roles(captures[0]).values():
+            if team["source_kind"] == "REPORT":
+                out |= {pid for pid, p in team["players"].items() if p["line"]}
+    return out
+
+
+def minutes_jumps(*, sog: pd.DataFrame | None, history: pd.DataFrame | None, positions: dict[int, str],
+                  market: dict[tuple[str, int], float], out_tonight: list[dict[str, Any]], playing: set[int],
+                  name_of: dict[int, str], team_of: dict[int, int]) -> list[dict[str, Any]]:
+    """Priced players up JUMP_MINUTES last game while a regular at their position was out and is not back tonight."""
+    if sog is None or history is None or history.empty:
+        return []
+    h = history[(history.game_id.astype("int64") // 10000 % 100).eq(2)].assign(minutes=lambda f: f.toi.map(_minutes))
+    h = h[h.minutes > 0].sort_values(["slate_date", "game_id"])
+    status = {int(r["player_id"]): r for r in out_tonight}
+    group = lambda pid: "D" if positions.get(int(pid)) == "D" else "F"
+    tonight = sog.drop_duplicates("player_id").set_index("player_id")
+    rows = []
+    for team_id, team in h.groupby("team_id"):
+        games = list(team.drop_duplicates("game_id").game_id)
+        order = {g: i for i, g in enumerate(games)}
+        dressed = set(team[team.game_id.eq(games[-1])].player_id)
+        missing = []
+        for pid, mine in team.groupby("player_id"):
+            usual = float(mine.minutes.tail(JUMP_GAMES).mean())
+            if (pid not in dressed and pid not in playing and len(mine) >= JUMP_REGULAR_MIN_GAMES
+                    and len(games) - 1 - order[mine.game_id.iloc[-1]] <= JUMP_REGULAR_LOOKBACK
+                    and usual >= JUMP_REGULAR_TOI[group(pid)] and team_of.get(int(pid), int(team_id)) == int(team_id)):
+                note = status.get(int(pid))
+                missing.append({"player_id": int(pid), "name": (note or {}).get("name") or name_of.get(int(pid), str(pid)),
+                                "position": group(pid), "toi": round(usual, 1),
+                                "tonight": note["status"] if note else "NO_REPORT"})
+        for pid in dressed & set(tonight.index):
+            prices = {lane: market.get((lane, int(pid))) for lane in ("sog", "points")}
+            out = sorted((m for m in missing if m["position"] == group(pid)), key=lambda m: -m["toi"])
+            own = h[h.player_id.eq(pid)].minutes
+            before = own.iloc[:-1].tail(JUMP_GAMES)
+            if not out or all(v is None for v in prices.values()) or len(before) < JUMP_MIN_GAMES:
+                continue
+            jump = float(own.iloc[-1] - before.mean())
+            if jump >= JUMP_MINUTES:
+                rows.append({"game_id": int(tonight.loc[pid, "game_id"]), "player_id": int(pid),
+                             "player_name": str(tonight.loc[pid].get("player_name", pid)),
+                             "usual_toi": round(float(before.mean()), 1), "last_toi": round(float(own.iloc[-1]), 1),
+                             "jump": round(jump, 1), "last_sog": int(h[h.player_id.eq(pid)].official_sog.iloc[-1]),
+                             "regulars_out": out, "sog_model": round(float(tonight.loc[pid, "p_over_1_5"]), 4),
+                             "sog_market": prices["sog"], "points_market": prices["points"]})
+    return sorted(rows, key=lambda r: -r["jump"])
+
+
+JUMP_STATUS = {"OUT": "out", "DOUBTFUL": "doubtful", "NO_REPORT": "no report yet"}
+
+
+def _jump_text(row: dict[str, Any]) -> str:
+    return (f"{row['player_name']} {_num(row['usual_toi'])} to {_num(row['last_toi'])} min, {row['last_sog']} SOG; "
+            + ", ".join(f"{m['name']} {JUMP_STATUS[m['tonight']]}" for m in row["regulars_out"]))
+
+
+def render_jumps(section: dict[str, Any]) -> list[str]:
+    lines = [f"## Ice time jumps while a regular is out ({JUMP_MINUTES:g}+ minutes last game)", ""]
+    if section.get("status") != "COMPLETE":
+        return lines + [f"Unavailable: {section.get('status')}.", ""]
+    lines.append("Warning against the Under, not a reason to bet the Over (NHL Backlog P2.123): 43% of the jump carried "
+                 "into the next game while the regular stayed out, 9% once he was back. Check his status before betting.")
+    lines += ["", "| Player | Usual min | Last game | SOG | Regular out (usual min) | Tonight | SOG 1.5 Over model / market |",
+              "|---|---:|---:|---:|---|---|---|"]
+    lines += [f"| {r['player_name']} | {_num(r['usual_toi'])} | {_num(r['last_toi'])} | {r['last_sog']} | "
+              + ", ".join(f"{m['name']} ({_num(m['toi'])})" for m in r["regulars_out"]) + " | "
+              + ", ".join(JUMP_STATUS[m["tonight"]] for m in r["regulars_out"])
+              + f" | {_pct(r['sog_model'])} / {_pct(r['sog_market'])} |" for r in section["players"]]
+    if not section["players"]:
+        lines.append("| none | | | | | | |")
+    return lines + [""]
 
 
 # --- Daily Faceoff lines vs last game (operator 2026-12-02: "Add daily face-off lineup to the watch") ------
@@ -1649,6 +1746,8 @@ def render(result: dict[str, Any]) -> str:
     lines += render_highlights(result)
     if result.get("role_changes"):
         lines += render_role_changes(result["role_changes"])
+    if result.get("ice_time_jumps"):
+        lines += render_jumps(result["ice_time_jumps"])
     if result.get("removal_grades", {}).get("status") not in (None, "NOT_APPLICABLE"):
         lines += render_removals(result["removal_grades"])
     if result.get("goalies"):
@@ -1788,6 +1887,21 @@ def run_input_watch(*, slate_date: str, run_id: str, prediction_run_dir: Path,
                             lineup_root=Path(operational_root) / "projected_lineups")
     except Exception as error:  # the watch never blocks the run
         news = {"status": f"UNAVAILABLE:{type(error).__name__}:{error}", "line_changes": [], "games": []}
+    try:
+        names = pd.read_csv(names_path) if names_path.is_file() else None
+        ids = names.player_id.astype("int64") if names is not None else []
+        positions = season_positions(Path(operational_root), slate_date)
+        if sog is not None and "feature_is_defense" in sog:
+            positions.update({int(p): "D" if d else "F" for p, d in zip(sog.player_id, sog.feature_is_defense) if pd.notna(d)})
+        lineup_root = Path(operational_root) / "projected_lineups"
+        jumps = {"status": "COMPLETE", "players": minutes_jumps(
+            sog=sog, history=season_outcomes(Path(operational_root), slate_date), positions=positions,
+            market={(m["lane"], m["player_id"]): m["market_p_over"] for m in disagreements.get("line_market") or []},
+            out_tonight=lineup_out(slate_date, names, lineup_root), playing=playing_tonight(slate_date, names, lineup_root),
+            name_of=dict(zip(ids, names.full_name)) if names is not None else {},
+            team_of=dict(zip(ids, names.team_id.astype("int64"))) if names is not None else {})}
+    except Exception as error:  # the watch never blocks the run
+        jumps = {"status": f"UNAVAILABLE:{type(error).__name__}:{error}", "players": []}
     flags = [f"{lane}:{c['check']}" for lane, checks in sanity.items() for c in checks if c["flag"]]
     if health.get("flag"):
         flags.append("source:SHOT_ATTEMPTS_GAMES_DROPPED")
@@ -1795,7 +1909,8 @@ def run_input_watch(*, slate_date: str, run_id: str, prediction_run_dir: Path,
               "players": {"points": 0 if points is None else int(len(points)),
                           "sog": 0 if sog is None else int(len(sog))},
               "sanity": sanity, "role_changes": role_section, "disagreements": disagreements,
-              "source_health": health, "removal_grades": removals, "hot_streaks": hot, "goalies": goalies, "news": news,
+              "source_health": health, "removal_grades": removals, "hot_streaks": hot, "ice_time_jumps": jumps,
+              "goalies": goalies, "news": news,
               "flags": flags, "flag_count": len(flags), "database_writes": 0, "provider_requests": 0}
     out = Path(output_root) / f"slate_date={slate_date}" / f"run_id={run_id}"
     out.mkdir(parents=True, exist_ok=True)

@@ -13,7 +13,7 @@ When a new folder starts being written, add it here (operator 2026-11-23).
 
 | Want | Open | Written |
 |---|---|---|
-| NHL input watch (role changes, gaps, hot streaks, goalies, lineup news) | [`artifacts/operational/nhl/input_watch/slate_date=<today>/run_id=<newest>/input_watch.md`](<../artifacts/operational/nhl/input_watch/>) | each NHL scheduled run; re-rendered 14:30 |
+| NHL input watch (role changes, ice time jumps, gaps, hot streaks, goalies, lineup news) | [`artifacts/operational/nhl/input_watch/slate_date=<today>/run_id=<newest>/input_watch.md`](<../artifacts/operational/nhl/input_watch/>) | each NHL scheduled run; re-rendered 14:30 |
 | The NHL CSV uploaded to 8rain | [`artifacts/operational/nhl/8rain_uploads/<today>/nhl_8rain_raw_manual_upload_*.csv`](<../artifacts/operational/nhl/8rain_uploads/>) (newest) | each NHL scheduled run |
 | Did the station upload work? | `8rain_uploads/<today>/station_uploads.jsonl` (one line per dry run or upload; `outcome` `published`) and `station_upload_warning` in the run's `summary.json` | each NHL scheduled run |
 | Novig paper-maker orders | [`artifacts/operational/nhl/novig/paper_maker/season=2026/slate_date=<d>/orders.csv`](<../artifacts/operational/nhl/novig/paper_maker/season=2026/>) | 05:45, 08:30, 11:30, 14:30 (games 1-6h out) |

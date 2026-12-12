@@ -1434,6 +1434,14 @@ read per player that day): W-L, hit rate vs average market and model, and
 dollars at $10 and the no-vig price (tags without a market price are counted
 in W-L only). JSON key `hot_streaks`; report section "Hot streaks".
 
+Ice time jumps in the input watch (2026-12-12, operator: "Yes, add it", P2.123). Watch-only; no prediction, search or
+upload changes. Lists a player with a SOG or Points market tonight whose last game was 3+ minutes above his prior 10-game
+average (8+ games) when a regular at his position (forward 16+, defenseman 19+ minutes over his last 10 games, last dressed
+within 15 team games) missed that game and is not back tonight. Back means on a line or pair in tonight's NHL.com article or
+a Daily Faceoff report. Tonight's status comes from the `news.lineup_out` sources: out, doubtful, or "no report yet". It
+warns against the Under and is not a reason to bet the Over. JSON key `ice_time_jumps`; a Highlights line and the report
+section "Ice time jumps while a regular is out".
+
 Goalies in the input watch (2026-11-13, operator: "Yes, add the flag", P2.7).
 Watch-only. The production moneyline model has no goalie input, so each watch
 lists every game's projected starters next to the model's favorite: G1 from

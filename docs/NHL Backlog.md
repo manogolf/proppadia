@@ -3743,7 +3743,7 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     the league's rate rose about 2%, the graded slates' scoring 6%. TGS_COMBINED leads every scale at 0.5. A STD shadow is a
     level-steering structure and needs the operator's approval. Scratch `tmp/roi/league_rate_scale.py`.
 
-### P2.123 Input watch: one-game ice time jumps while a regular is out (test 2026-12-12; not built)
+### P2.123 Input watch: one-game ice time jumps while a regular is out (built 2026-12-12)
 
 Operator 2026-12-12: "is an average best for a watch? these guys jump around too much." Raised by Scott Laughton (Under 1.5 called
 supported on a last-10 average; he had played 16:39 against about 11:20 the night before with Byfield out, 6 shots; sold at -$0.43).
@@ -3755,8 +3755,12 @@ supported on a last-10 average; he had played 16:39 against about 11:20 the nigh
   -3.1 (4.7), +4.6 (2.5); forwards +1.8 (2.3), -7.3 (6.6), +6.8 (3.3).
 - Regular = same position group, 16+ minutes (forward) or 19+ (defense) over his last 10. "Still out" is read from who played, so it
   assumes the absence was known before the game. Not compared with the market price.
-- Proposed (operator to choose): a watch highlight for priced players with that jump and the regular still out, about 7 a slate, using
-  the watch's existing `news.lineup_out`. The averages stay.
+- Built 2026-12-12 (operator: "Yes, add it"): `input_watch.minutes_jumps`, JSON key `ice_time_jumps`, Highlights line and section. The
+  averages stay. Replayed at original run times (`tmp/roi/try_jump_alert.py`; lineups from each slate's newest capture): 12-12 9 players
+  (Laughton, Byfield doubtful), 12-11 0, 12-10 11, 12-09 4, 12-08 2, 12-05 19, 12-03 12.
+- Open: grade these players' SOG 1.5 Over against the market price at a weekly review.
+- Open: `collect_nhl_projected_lineups.TAG_RULES` tags "not expected to return" as RETURNS (12-12: Kucherov and Cirelli shown as
+  returning; both are on the injured list). The alert does not read these tags.
 
 ### P2.121 Daily W/L and ROI record (2026-12-10)
 

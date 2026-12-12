@@ -592,6 +592,42 @@ class MarketPlaceholderTest(unittest.TestCase):
         self.assertTrue(only_placeholder.empty)
 
 
+class IceTimeJumpTests(unittest.TestCase):
+    """P2.123: Laughton 2026-12-11, up 5 minutes with Byfield out."""
+
+    def _rows(self, **kw):
+        games = [2026020100 + i for i in range(11)]
+        day = lambda i: f"2026-11-{i + 1:02d}"
+        rows = [dict(game_id=g, player_id=1, team_id=26, toi="11:00", official_sog=1, slate_date=day(i))
+                for i, g in enumerate(games[:-1])]
+        rows.append(dict(game_id=games[-1], player_id=1, team_id=26, toi="16:30", official_sog=6, slate_date=day(10)))
+        rows += [dict(game_id=g, player_id=2, team_id=26, toi="20:00", official_sog=2, slate_date=day(i))
+                 for i, g in enumerate(games[:-1])]
+        args = dict(sog=pd.DataFrame([{"game_id": 2026020200, "player_id": 1, "player_name": "Up", "p_over_1_5": 0.30}]),
+                    history=pd.DataFrame(rows), positions={1: "F", 2: "F"}, market={("sog", 1): 0.49},
+                    out_tonight=[{"player_id": 2, "name": "Center", "status": "DOUBTFUL"}], playing=set(),
+                    name_of={2: "Center"}, team_of={1: 26, 2: 26})
+        return watch.minutes_jumps(**{**args, **kw})
+
+    def test_jump_with_the_regular_still_out_is_listed(self):
+        rows = self._rows()
+        self.assertEqual([(r["player_name"], r["usual_toi"], r["last_toi"], r["last_sog"]) for r in rows],
+                         [("Up", 11.0, 16.5, 6)])
+        self.assertEqual(rows[0]["regulars_out"][0]["tonight"], "DOUBTFUL")
+        self.assertIn("Center doubtful", watch._jump_text(rows[0]))
+        text = "\n".join(watch.render_jumps({"status": "COMPLETE", "players": rows}))
+        self.assertIn("| Up | 11.0 | 16.5 | 6 | Center (20.0) | doubtful | 30% / 49% |", text)
+
+    def test_not_listed_when_he_is_back_unpriced_or_another_position(self):
+        self.assertEqual(self._rows(playing={2}), [])
+        self.assertEqual(self._rows(market={}), [])
+        self.assertEqual(self._rows(positions={1: "F", 2: "D"}), [])
+        self.assertEqual(self._rows(team_of={1: 26, 2: 10}), [])
+
+    def test_no_report_is_said(self):
+        self.assertEqual(self._rows(out_tonight=[])[0]["regulars_out"][0]["tonight"], "NO_REPORT")
+
+
 if __name__ == "__main__":
     unittest.main()
 
