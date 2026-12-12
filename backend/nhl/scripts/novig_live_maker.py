@@ -7,8 +7,8 @@ positive in the replay (+4.0%, SE 3.2), the paper ledger (+5.1%) and real makers
 
 Orders follow the paper maker exactly (``novig_paper_maker.build_orders``: fair = midpoint of the best bids, dust levels
 ignored, spread at most 6 points, games starting 1-6 hours out, margin 1 point, rounded down to Novig's grid) and its skip
-flags (input watch: unexplained gap). Each order is post-only (``tif`` PO) and expires at puck drop (``ttl``), so it can
-only rest and never takes. Nothing is sent until the operator types ``yes`` after seeing the list.
+flags (input watch: unexplained gap). Each order is post-only (``tif`` PO) and expires 30 minutes before puck drop (``ttl``,
+``EXPIRE_BEFORE_START_MS``; operator 2026-12-12, was puck drop), so it can only rest and never takes. Nothing is sent until the operator types ``yes`` after seeing the list.
 
 The trading key is given at run time (a path to your .pem, or pasted with echo off), held in memory only, and never
 written to disk, ``backend/.env``, logs or the ledger. Its ID comes from ``setup_novig_maker_account.py`` (backend/.env). The pipeline never runs this script.
@@ -84,6 +84,9 @@ HIGH_VOLUME_SOG = 2.3                             # 2026-12-09 "Yes, add the rul
 # 27 won 74.1% at .559; upload for / MEM_ROLE against 12 won 50.0% at .594. Without a MEM_ROLE figure the upload model decides.
 SKIP_MEM_ROLE_AGAINST = "MEM_ROLE against Under"      # P(SOG <= 2 | MEM_ROLE expected SOG) - maker_price <= 0
 SKIP_DECLINED = "operator declined"                   # struck on the review list at send time
+# Orders expire this long before puck drop (operator 2026-12-12 "Yes, 30 minutes"): fills in the last 30 minutes lost 19.6%
+# (SE 6.1) in the season replay and went 7-13, -$41.46 live; the rest of the replay earned +5.4% (backlog P2.116).
+EXPIRE_BEFORE_START_MS = 30 * 60_000
 REVIEW_STALE_SECONDS = 600                            # an answer later than this after pricing re-prices the game
 SOG_SHADOWS = ROOT / "artifacts/operational/nhl/sog_candidate_shadows"
 MEM_ROLE_FIELDS = ["mem_role_expected_sog", "mem_role_p", "mem_role_edge"]
@@ -146,9 +149,9 @@ def day_cap(events: list[dict]) -> float:
 
 
 def order_body(row, now_ms: int) -> dict:
-    """Post-only buy of our side at our price, expiring at puck drop."""
+    """Post-only buy of our side at our price, expiring ``EXPIRE_BEFORE_START_MS`` before puck drop."""
     return {"clientId": str(uuid.uuid4()), "outcomeId": row.outcome_id, "price": f"{row.maker_price:.3f}",
-            "qty": int(row.contracts), "tif": "PO", "ttl": int(row.starts_ts) - now_ms}
+            "qty": int(row.contracts), "tif": "PO", "ttl": int(row.starts_ts) - EXPIRE_BEFORE_START_MS - now_ms}
 
 
 def send(host: str, key: tuple, body: dict) -> tuple[int | None, str, str]:
@@ -585,7 +588,7 @@ def send_orders(pick: pd.DataFrame, host: str, key: tuple, slate_date: str, env:
         pd.read_csv(path, keep_default_na=False).reindex(columns=LEDGER_FIELDS).to_csv(path, index=False)
     for row in pick.itertuples(index=False):
         now_ms = int(time.time() * 1000)
-        if int(row.starts_ts) - now_ms < 60_000:
+        if int(row.starts_ts) - EXPIRE_BEFORE_START_MS - now_ms < 60_000:
             continue
         body = order_body(row, now_ms)
         status, order_id, error = send(host, key, body)

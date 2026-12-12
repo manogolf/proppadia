@@ -593,7 +593,8 @@ the capture. Season replay with the same fill rule:
 Novig live maker (operator 2026-12-03: "let's set up a live trading"; P2.116; real money, operator-run only). The pipeline never
 runs it. `backend/nhl/scripts/novig_live_maker.py` builds orders by the paper maker's rules (`build_orders`, its skip flags)
 for one line, SOG 2.5 Under at fair minus 1 point. Each order pays $10 (1,000 contracts) and is post-only (`tif` PO), with a
-`ttl` that expires it at puck drop. Each game gets at most $25 of stake, and the day's cap is $25 x the slate's games, counting
+`ttl` that expires it 30 minutes before puck drop (`EXPIRE_BEFORE_START_MS`; operator 2026-12-12, "Yes, 30 minutes"; puck drop
+before that; evidence in backlog P2.116; the paper maker still rests to puck drop). Each game gets at most $25 of stake, and the day's cap is $25 x the slate's games, counting
 orders already sent that slate (operator 2026-12-05, "make it $25 per game"; from 2026-12-04 it was $100 split evenly across
 the games). Within a game, markets go in Novig market-ID order until its $25 is used.
 Rules switched on, from 2026-12-10 (operator, "Yes, switch"): only (c) `books lean Over`, beside the paper skip flags.

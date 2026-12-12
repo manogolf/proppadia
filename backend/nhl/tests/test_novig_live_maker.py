@@ -26,10 +26,10 @@ def test_select_counts_orders_already_sent_and_skips_their_markets():
     assert list(pick.market_id) == ["m1"]
 
 
-def test_order_body_is_post_only_and_expires_at_start():
-    row = pd.Series(dict(outcome_id="o1", maker_price=0.655, contracts=1000, starts_ts=10_000))
-    b = live.order_body(row, now_ms=4_000)
-    assert b["tif"] == "PO" and b["ttl"] == 6_000 and b["price"] == "0.655" and b["qty"] == 1000
+def test_order_body_is_post_only_and_expires_30_minutes_before_start():
+    row = pd.Series(dict(outcome_id="o1", maker_price=0.655, contracts=1000, starts_ts=5 * 3600_000))
+    b = live.order_body(row, now_ms=3600_000)
+    assert b["tif"] == "PO" and b["ttl"] == int(3.5 * 3600_000) and b["price"] == "0.655" and b["qty"] == 1000
     assert set(b) == {"clientId", "outcomeId", "price", "qty", "tif", "ttl"}
 
 
@@ -80,7 +80,7 @@ def test_approve_day_sends_each_game_once_when_due(monkeypatch, tmp_path):
     assert all(b["tif"] == "PO" for b in sent_bodies)
     # each sent when about 4.5h out (first poll at or after that time), never inside 1h
     ttl_h = [b["ttl"] / H for b in sent_bodies]
-    assert all(4.4 <= t <= 4.5 for t in ttl_h), ttl_h
+    assert all(3.9 <= t <= 4.0 for t in ttl_h), ttl_h
     assert priced == [{"g1"}, {"g2"}]
     ledger = pd.read_csv(live.ledger_path("2026-12-04"), keep_default_na=False)
     assert list(ledger.order_id) == ["id1", "id2"] and set(ledger.environment) == {"paper"}

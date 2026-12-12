@@ -4139,8 +4139,8 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
        09-29..12-11, 1 pt, 4.5h out, $10: to puck drop 1,200 fills +1.3% (SE 2.9, +$80); cancel at 30 min 1,008 fills +5.4% (3.0, +$283);
        given up 210 fills, -19.6% (6.1), halves -31.4% (7.5) / -8.2% (8.8). 15 / 60 / 120 min kept +3.5 / +5.4 / +3.4%. Live (first fill;
        13 of 84 filled in parts): last 30 min 7-13 -$41.5, earlier 34-30 -$18.6. The live split prompted the test; the replay is the check.
-       Other lines given up at 30 min: SOG 1.5 Under -5.2% (7.6), Points 0.5 Under -6.7% (10.5). Not applied: needs the operator's yes
-       (order `ttl` = puck drop minus 30 min).
+       Other lines given up at 30 min: SOG 1.5 Under -5.2% (7.6), Points 0.5 Under -6.7% (10.5). Applied 2026-12-12 (operator "Yes,
+       30 minutes"): live order `ttl` = puck drop minus 30 min, for orders sent after the maker is restarted; paper maker unchanged.
 
 ### P2.115 Novig making: the model chooses which orders to post (research only, pre-registered 2026-12-03)
 
