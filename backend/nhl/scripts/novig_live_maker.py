@@ -56,6 +56,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 from backend.nhl import novig_api  # noqa: E402
 from backend.nhl import novig_paper_maker as paper  # noqa: E402
+from backend.nhl.two_sided_lines import HOLD_CAP  # noqa: E402
 from backend.nhl.scripts import collect_nhl_novig_books as books  # noqa: E402
 
 LIVE_HOST, PAPER_HOST = "https://api.novig.com", "https://api.paper.novig.com"
@@ -317,7 +318,9 @@ def _p(american) -> float:
 def books_under_p(slate_date: str, now: datetime) -> dict[str, float]:
     """Player name key -> the other books' median no-vig P(Under) at SOG 2.5 from that player's latest odds snapshot at or
     before ``now`` (Novig excluded; two-sided quotes only; late snapshots hold only some games, so each player takes his
-    own latest); empty when none. Same reading as ``research_nhl_novig_maker_vs_books.book_quotes``, one slate."""
+    own latest); empty when none. A pair whose implied chances sum above ``HOLD_CAP`` is an exchange placeholder, not a price,
+    and is dropped first (operator 2026-12-12, "Yes, fix it"; ProphetX). Otherwise as
+    ``research_nhl_novig_maker_vs_books.book_quotes``, one slate."""
     parts = []
     for d in (ODDS / f"season={books.season_of(slate_date)}" / f"slate_date={slate_date}").glob("observation=*"):
         m = re.search(r"observation=(\d{8}T\d{6})", d.name)
@@ -335,11 +338,12 @@ def books_under_p(slate_date: str, now: datetime) -> dict[str, float]:
     q = pd.concat(parts, ignore_index=True) if parts else pd.DataFrame()
     if q.empty:
         return {}
-    q = q[q.snap.eq(q.groupby("description").snap.transform("max"))]
-    w = q.pivot_table(index=["description", "bookmaker"], columns="outcome", values="price", aggfunc="last")
+    w = q.pivot_table(index=["snap", "description", "bookmaker"], columns="outcome", values="price", aggfunc="last")
     if not {"Over", "Under"} <= set(w.columns):
         return {}
     w = w.dropna()
+    w = w[[_p(u) + _p(o) <= HOLD_CAP for u, o in zip(w.Under, w.Over)]].reset_index()
+    w = w[w.snap.eq(w.groupby("description").snap.transform("max"))].set_index(["description", "bookmaker"])
     pu = pd.Series([_p(u) / (_p(u) + _p(o)) for u, o in zip(w.Under, w.Over)], index=w.index)
     out = {}
     for name, v in pu.groupby(level="description").median().items():

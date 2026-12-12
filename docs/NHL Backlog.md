@@ -4158,7 +4158,8 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
        elsewhere. ProphetX 2.5 pairs since 11-22: median implied sum 1.172, 54% outside .97-1.15 (other books 0-2%). With those out, 46 of the
        127 graded live books-lean-Over skips have no reason left (no real two-sided quote); they won 73.9% at .736 (+0.4 pts), so no
        lost edge shown. 9 of 351 live orders would have been skipped instead of kept. Paper: wrongly skipped 151 orders -1.4 pts, 11 fills
-       -$23.7; kept 99 fills +$64.8; skipped on real quotes 272 fills -$22.9, so the rule stands on real quotes. Fix not applied.
+       -$23.7; kept 99 fills +$64.8; skipped on real quotes 272 fills -$22.9, so the rule stands on real quotes. Fixed 2026-12-12
+       (operator "Yes, fix it"): `books_under_p` drops pairs above `HOLD_CAP`, then takes each player's latest snapshot.
 
 ### P2.115 Novig making: the model chooses which orders to post (research only, pre-registered 2026-12-03)
 

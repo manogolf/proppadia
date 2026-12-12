@@ -326,6 +326,24 @@ def test_books_under_p_reads_the_last_snapshot_before_now(monkeypatch, tmp_path)
     assert max(early.values()) > 0.5 > max(late.values())
 
 
+def test_books_under_p_drops_placeholder_pairs(monkeypatch, tmp_path):
+    """Connor 2026-12-12: ProphetX Over -290 / Under -630 is no price; an earlier real pair still counts, alone it gives nothing."""
+    import json
+    from datetime import datetime, timezone
+    def snap(stamp, rows):
+        d = tmp_path / "season=2026" / "slate_date=2026-12-12" / f"observation={stamp}.1Z_x"
+        d.mkdir(parents=True)
+        (d / "normalized_odds.jsonl").write_text("\n".join(json.dumps(
+            {"market": "player_shots_on_goal", "point": 2.5, "bookmaker": b, "description": n, "outcome": o, "price": p})
+            for n, b, over, under in rows for o, p in (("Over", over), ("Under", under))))
+    snap("20261212T134925", [("Kyle Connor", "prophetx", -290, -630), ("Aaa Bbb", "pinnacle", 100, -120)])
+    snap("20261212T163422", [("Aaa Bbb", "prophetx", -290, -630)])
+    monkeypatch.setattr(live, "ODDS", tmp_path)
+    p = live.books_under_p("2026-12-12", datetime(2026, 12, 12, 18, tzinfo=timezone.utc))
+    assert live._lookup(p, "Kyle Connor 2.5 SHOTS_ON_GOAL") is None
+    assert round(live._lookup(p, "Aaa Bbb 2.5 SHOTS_ON_GOAL"), 3) == 0.522
+
+
 def test_skipped_orders_are_logged_and_graded_by_rule(monkeypatch, tmp_path):
     from datetime import datetime, timezone
     monkeypatch.setattr(live, "OUT", tmp_path)

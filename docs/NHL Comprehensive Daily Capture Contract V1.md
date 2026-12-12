@@ -617,7 +617,8 @@ everyone else +$19.95; team-level opponent strength did not separate fills), or 
 .50 (a high shooter) and the opponent allows at least the slate median of shots per game over its last 10
 (`opp_d10_sf_allowed_per_game` from the slate's latest SOG feature run at or before send time; `high shooter vs weak D`), or
 (c) the other books' median no-vig P(Under) at SOG 2.5, from each player's latest odds snapshot at or before send time (Novig
-excluded), is more than half a point below Novig's (maker price + margin) (`books lean Over`; operator 2026-12-08, "Yes, add
+excluded; pairs whose implied chances sum above `HOLD_CAP` 1.15 are placeholders and dropped, from 2026-12-12), is more than half a point
+below Novig's (maker price + margin) (`books lean Over`; operator 2026-12-08, "Yes, add
 it"). Rules apply in that order; the first that fits names the skip. A missing model price, V2 figure, opponent figure or book
 quote skips nothing. The batch and dry-run lines print how many each rule
 removed. The paper ledger is unchanged. Orders, `skipped.csv` and the ledger carry `mem_role_expected_sog`, `mem_role_p` and
