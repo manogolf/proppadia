@@ -3677,6 +3677,22 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
   (1-7 / 8-11 / 12+, 12 / 4 / 7 slates) TGS +8.0 / -7.7 / +2.4, MATCHUP +7.1 / -9.1 / +0.4. In this window the weak bin is 8-11
   (MATCHUP 6+ below: 31.3% vs hit 44.2%), not 12+ (30.7% vs 34.5%). Reading: TGS trims the big Unders through its higher level,
   not a different view of those players; the big-Under miss stays open. Scratch `tmp/roi/tgs_big_unders.py`.
+- Why the big-Under players hit more, 2026-12-11 (operator: "Find why the big under players hit more."). Rows: production
+  Points 0.5 lines with 2+ books two-sided, 10-10..12-10 (6,974; 1,903 with the model 6+ pts below market). Own history from
+  the TGS loader (this season to the day before, 2025-26, 2023-24 on). Big-Under players score 0.61 pts/game this season,
+  0.62 last, 0.62 last 10 (Poisson P(1+) ~46%); they hit 49.8%, market 48.2%, model 36.7%.
+  - October model `a53f43d5`: 55% of its lines were big Unders, priced at 0.80x the player's own rate (players with 5 or fewer
+    games this season 0.65x). Retired; later models' few-game lines are not low (87 lines hit 28.7%).
+  - Opponent defense, later models: model / own rate flat by opponent goals-allowed third (0.985 / 0.984 / 0.999) while the
+    market rises (0.98 / 1.03 / 1.12) and hits follow (47.3 / 48.8 / 50.9%); 54% of big-Under lines faced the leaky third.
+    11-16..12-10 (3,080 lines, all-books best price), leaky minus stingy P(1+) in pts: hit +2.5, market +1.8, 2f0824cf -2.7,
+    MRL -0.5, MATCHUP_SEASON +2.3, TGS_COMBINED +3.7. Production from 12-10 (MATCHUP_SEASON) carries the opponent.
+  - Left after the opponent: MATCHUP's 355 big-Under lines hit 43.4%, model 36.8%, market 45.2%. Lower-usage players (TOI
+    16.4 vs 18.6, PP 1.8 vs 2.5 min, 0.54 pts/game) priced at 0.84x this season's rate (ties 0.99x). Plus a model level ~2 pts
+    low on every opponent third (P2 rising-conversion note).
+  - Side finding: PP time up 1+ min over the last 3 games vs the season (328 lines) hit 56.1%, market 49.5%, MATCHUP 48.0%,
+    TGS 50.0%; neither the model nor the market credits the jump. 23 slates, not yet checked on 2023-25.
+  Scratch `tmp/roi/big_under_why{,2,3,4}.py`.
 
 ### P2.121 Daily W/L and ROI record (2026-12-10)
 
