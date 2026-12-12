@@ -4134,6 +4134,13 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
        -4.0% (3.1, 996), 60%+ -8.8% (5.0, 451), 67%+ -6.9% (6.2, 240), last 10 at 60%+ -6.8% (4.0); 50%+ negative in Oct, Nov and Dec.
        Dollar-weighted Over takes 8h+ out -5.5% (4.3), on 50%+ shooters -11.1% (6.6); Under takes +1.3% (2.9). Live fills by minutes to
        first fill: under 5 min 7-3 +$11.5; 5-30 min 5-11 -$40.3; 30-120 12-12 -$15.3; 2h+ 17-17 -$16.0. Last 30 min before start 7-13 -$41.5.
+       Cancel before puck drop (2026-12-12, operator: "Yes, check canceling 30 minutes before"; `tmp/roi/sog25_cancel_early.py`). Bar set
+       first: fills given up lose in the replay, in both season halves, and live. **Passes at 30 min** for SOG 2.5 Under. Replay 2,441 orders
+       09-29..12-11, 1 pt, 4.5h out, $10: to puck drop 1,200 fills +1.3% (SE 2.9, +$80); cancel at 30 min 1,008 fills +5.4% (3.0, +$283);
+       given up 210 fills, -19.6% (6.1), halves -31.4% (7.5) / -8.2% (8.8). 15 / 60 / 120 min kept +3.5 / +5.4 / +3.4%. Live (first fill;
+       13 of 84 filled in parts): last 30 min 7-13 -$41.5, earlier 34-30 -$18.6. The live split prompted the test; the replay is the check.
+       Other lines given up at 30 min: SOG 1.5 Under -5.2% (7.6), Points 0.5 Under -6.7% (10.5). Not applied: needs the operator's yes
+       (order `ttl` = puck drop minus 30 min).
 
 ### P2.115 Novig making: the model chooses which orders to post (research only, pre-registered 2026-12-03)
 
