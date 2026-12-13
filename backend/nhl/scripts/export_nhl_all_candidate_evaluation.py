@@ -650,14 +650,16 @@ def _prediction_row(base: dict[str, Any], p_over: float | None, p_under: float |
 
 
 def production_sog_identity(poisson_source: str | None, slate_date: str | None = None) -> tuple[str, str]:
-    """Model identity of one production SOG row (HGB from 2026-10-25; V2 from 2026-11-15).
+    """Model identity of one production SOG row (HGB from 2026-10-25; V2 from 2026-11-15; MATCHUP_SOG on V2 from
+    2026-12-13, rows labelled `hgb_matchup`).
 
     `formula_fallback` rows (players with no NHL history) carry the retired
     formula's prediction, so they keep the formula's identity.
     """
-    if poisson_source == "hgb_count":
-        from backend.nhl.sog_hgb_count_model import hgb_identity_for_slate
-        return "hgb_count", hgb_identity_for_slate(slate_date)
+    from backend.nhl.sog_hgb_count_model import row_model_identity
+    identity = row_model_identity(poisson_source, slate_date)
+    if identity:
+        return "hgb_count", identity
     return "poisson_baseline", "baseline_v1"
 
 

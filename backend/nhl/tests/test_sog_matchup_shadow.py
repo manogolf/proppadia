@@ -45,3 +45,48 @@ def test_e50_variant_uses_a_fixed_extra_bend_and_its_own_arm_name():
     import pytest
     with pytest.raises(ValueError):
         m.score_run("x", "2026-12-11", arm="NOT_AN_ARM")
+
+
+def _v2_file():
+    from backend.nhl.sog_hgb_count_model import fill_ladder
+    return fill_ladder(pd.DataFrame({
+        "player_id": [1, 2, 3], "game_id": [12] * 3, "team_id": [1, 2, 1], "opponent_id": [2, 1, 2],
+        "expected_sog": [2.0, 2.0, 1.0], "expected_sog_bucket": "", "poisson_source": ["hgb_count", "hgb_count", "formula_fallback"]}))
+
+
+def test_production_bends_model_rows_and_leaves_formula_rows(monkeypatch):
+    """Operator 2026-12-13: MATCHUP_SOG on V2 is production SOG."""
+    from scipy.stats import poisson
+    _last(monkeypatch)
+    monkeypatch.setattr(pm, "season_games", lambda day: _games())
+    v2 = _v2_file()
+    out, info = m.production_predictions(v2, "2026-11-03")
+    factor = m.ratings(_games(), "2026-11-03")
+    want = 2.0 * factor[2] ** (m.PRIOR_B - m.MODEL_B)
+    assert list(out.columns) == list(v2.columns) and info["status"] == "PRODUCTION" and info["model_rows"] == 2
+    assert np.isclose(out.expected_sog[0], want) and np.isclose(out.p_over_1_5[0], poisson.sf(1, want))
+    assert out.expected_sog[0] > 2.0 > out.expected_sog[1]
+    assert list(out.poisson_source) == [m.PRODUCTION_SOURCE, m.PRODUCTION_SOURCE, "formula_fallback"]
+    assert out.expected_sog[2] == 1.0 and out.p_over_1_5[2] == v2.p_over_1_5[2]
+    assert list(v2.poisson_source) == ["hgb_count", "hgb_count", "formula_fallback"]      # V2's frame is not changed
+
+
+def test_production_fails_when_an_opponent_has_no_rating(monkeypatch):
+    import pytest
+    _last(monkeypatch)
+    monkeypatch.setattr(pm, "season_games", lambda day: _games())
+    with pytest.raises(ValueError, match="OPPONENT_RATING_MISSING"):
+        m.production_predictions(_v2_file().assign(opponent_id=[2, 99, 2]), "2026-11-03")
+
+
+def test_production_identity_rollback_and_row_labels(monkeypatch):
+    from backend.nhl import sog_hgb_count_model as hgb
+    from backend.nhl.performance_summary import PRODUCTION_SOG_SCORERS
+    assert hgb.production_model_identity() == m.PRODUCTION_IDENTITY
+    assert ("hgb_count", m.PRODUCTION_IDENTITY) in PRODUCTION_SOG_SCORERS
+    assert hgb.row_model_identity("hgb_matchup", "2026-12-13") == m.PRODUCTION_IDENTITY
+    assert hgb.row_model_identity("hgb_count", "2026-12-13") == "NHL_SOG_COUNT_HGB_V2"    # an earlier or fallback run
+    assert hgb.row_model_identity("formula_fallback") is None
+    monkeypatch.setattr(hgb, "PRODUCTION_DERIVED", None)
+    assert hgb.production_model_identity() == hgb.MODEL_IDENTITY
+    assert all(path.is_file() for _, path in m.production_components())

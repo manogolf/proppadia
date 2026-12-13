@@ -13,7 +13,8 @@ Opponent only: the research arm also moved own-team shots for, a gap of +0.06 th
 Everything comes from stored data strictly before the slate date: this season's postgame reconciliations
 (``official_sog``) and last season's stored skater history. Derived arm: no fitted artifact; it reads V2's expected SOG
 from the run's ``sog_hgb_features.csv`` and writes ``OUTPUT_ROOT/.../arm=MATCHUP_SOG/`` beside the frozen arms, in their
-columns. Shadow only; production is unchanged.
+columns. SOG production from 2026-12-13 (operator, "Switch to matchup sog"; ``sog_hgb_count_model.PRODUCTION_DERIVED``):
+the daily run calls ``production_predictions`` on V2's production file; this module's shadow output keeps running beside it.
 """
 from __future__ import annotations
 
@@ -42,6 +43,9 @@ ARM_E50, EXTRA_E50 = "MATCHUP_SOG_E50", 0.5
 ARMS = (ARM, ARM_E50)
 HISTORY = shadow.MEM_ROLE_HISTORY      # stored skater history 2023-24..2025-26 (player, game, SOG)
 KEYS = shadow.KEYS
+# Production (2026-12-13): the model name its rows are recorded under, and the row label in ``poisson_source``.
+PRODUCTION_IDENTITY = "NHL_SOG_COUNT_HGB_V2_MATCHUP"
+PRODUCTION_SOURCE = "hgb_matchup"
 
 
 @lru_cache(maxsize=1)
@@ -83,6 +87,45 @@ def season_bend(games: pd.DataFrame, day: str) -> dict:
     return {"b": w * b + (1 - w) * PRIOR_B, "b_season": b, "se": se, "rows": int(len(g))}
 
 
+def constants() -> dict:
+    return {"DEF_K": DEF_K, "BASE_K": BASE_K, "PRIOR_B": PRIOR_B, "PRIOR_SD": PRIOR_SD, "MODEL_B": MODEL_B}
+
+
+def production_components() -> list[tuple[str, Path]]:
+    """Files the production step depends on, for the run's fitted-model evidence."""
+    return [("matchup_scorer", Path(__file__).resolve()), ("matchup_inputs", Path(pm.__file__).resolve()),
+            ("matchup_last_season_sog", Path(HISTORY)), ("matchup_last_season_teams", Path(pm.LAST_SEASON))]
+
+
+def production_predictions(v2: pd.DataFrame, slate_date: str) -> tuple[pd.DataFrame, dict]:
+    """V2's production wide file with each model row's expected SOG bent to the opponent, in the same layout.
+
+    Rows the retired formula priced (``formula_fallback``) stay as they are. Raises when an opponent has no rating or a
+    result is not usable; the daily run then keeps V2 for the slate."""
+    from backend.nhl.sog_hgb_count_model import fill_ladder
+    games = pm.season_games(slate_date)
+    factor, fit = ratings(games, slate_date), season_bend(games, slate_date)
+    extra = float(fit["b"] - MODEL_B)
+    out = v2.copy()
+    model = out.poisson_source.eq("hgb_count")
+    if not model.any():
+        raise ValueError("SOG_MATCHUP_NO_MODEL_ROWS")
+    f = pd.to_numeric(out.loc[model, "opponent_id"], errors="coerce").map(factor)
+    if f.isna().any() or not np.isfinite(extra):
+        raise ValueError("SOG_MATCHUP_OPPONENT_RATING_MISSING")
+    bent = out.loc[model, "expected_sog"].astype(float) * f ** extra
+    if not np.isfinite(bent).all() or bent.lt(0).any():
+        raise ValueError("SOG_MATCHUP_EXPECTED_SOG_INVALID")
+    out.loc[model, "expected_sog"] = bent
+    out.loc[model, "poisson_source"] = PRODUCTION_SOURCE
+    out = fill_ladder(out)
+    if list(out.columns) != list(v2.columns) or len(out) != len(v2):
+        raise ValueError("SOG_MATCHUP_LAYOUT_MISMATCH")
+    return out, {"arm": ARM, "status": "PRODUCTION", "extra_bend": round(extra, 4), "b_used": round(float(fit["b"]), 4),
+                 "season_rows": fit["rows"], "model_rows": int(model.sum()),
+                 "factor_range": [round(float(f.min()), 4), round(float(f.max()), 4)], "constants": constants()}
+
+
 def score_run(capture_dir: Path, slate_date: str, *, runs_root: Path = shadow.RUNS_ROOT,
               output_root: Path = shadow.OUTPUT_ROOT, arm: str = ARM) -> dict:
     """Write MATCHUP_SOG (or ``ARM_E50``) for one daily run from V2's expected SOG; skips when done or V2 features
@@ -118,7 +161,7 @@ def score_run(capture_dir: Path, slate_date: str, *, runs_root: Path = shadow.RU
     frame[cols].to_csv(out / "predictions.csv", index=False, float_format="%.10g")
     summary = {"schema_version": shadow.SCHEMA, "arm": arm, "extra_bend": round(float(extra), 4), "derived_from": "V2 (run hgb_expected_sog)", "slate_date": slate_date,
                "run_id": run_id, "v2_features": str(feats.relative_to(shadow.ROOT)), "rows": int(len(frame)),
-               "constants": {"DEF_K": DEF_K, "BASE_K": BASE_K, "PRIOR_B": PRIOR_B, "PRIOR_SD": PRIOR_SD, "MODEL_B": MODEL_B},
+               "constants": constants(),
                "b_used": round(fit["b"], 4), "b_season": None if fit["b_season"] is None else round(fit["b_season"], 4),
                "b_season_se": None if fit["se"] is None else round(fit["se"], 4), "season_rows": fit["rows"],
                "factor_range": [round(float(factor.min()), 4), round(float(factor.max()), 4)],

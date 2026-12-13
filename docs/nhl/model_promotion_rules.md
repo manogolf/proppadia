@@ -92,6 +92,21 @@ Used when training or live data were wrong, as with the PP-TOI refit
   qualify.
 
 ## Operator decisions outside these routes
+- **2026-12-13, SOG: the derived arm `MATCHUP_SOG` is production, on top of
+  `NHL_SOG_COUNT_HGB_V2`; V2 alone is the fallback and stays graded, not
+  retired.** Operator: "Switch to matchup sog." Route A was not complete: the
+  arm had run live only since 2026-12-09 (11-16..12-08 scored after the fact)
+  and its intervals reach zero. Paired vs V2 on two-sided lines,
+  11-16..12-12, log loss x1000 [95%]: 1.5 -0.75 [-1.66, +0.17], 2.5 -0.54
+  [-1.78, +0.83], 3.5 -1.17 [-2.82, +0.58]; better in 3, 3 and 4 of 4 weeks;
+  no line and side worse by 2 Brier points. SOG 1.5 searches after a 1.5% fee, four books / all books:
+  Over +9.6% (72) / -1.5% (104) vs V2 -2.1% (96) / -4.9% (117); Under +6.9%
+  (148) / +2.9% (330) vs +7.0% (159) / -0.3% (358). Parity on eight runs of
+  12-10..12-13: equal to the live shadow (max difference 5e-10), 0 invalid, 0
+  ladder crossings, 3 to 7 side flips per run at 1.5. Identity
+  `NHL_SOG_COUNT_HGB_V2_MATCHUP`. How it runs and rolls back: the capture
+  contract, "Production SOG is MATCHUP_SOG on V2". First run: the first daily
+  run after this commit on 2026-12-13; that day's 05:45 and 08:30 PT runs were V2.
 - **2026-12-10, Points: the derived arm `MATCHUP_SEASON` is production, on top of
   `TOTALS_PPU_3S_MRL`; MRL alone is the fallback, not retired.** Operator: "for
   points I would like to override the 12-13 review and send the arm into

@@ -59,7 +59,7 @@ class PlusMoneyPriceViewTests(unittest.TestCase):
                          ["sog", "points", "sog over 1.5"])
 
     def test_points_slates_follow_the_production_identity(self):
-        from backend.nhl.sog_hgb_count_model import MODEL_IDENTITY as sog_current
+        sog_current = view._sog_model()
         current = view.current_points_identity()
         summary = lambda identity, sog=sog_current: {"models": {
             "points": {"authority_context": {"production": {"fitted_model_identity_sha256": identity}}},
@@ -70,11 +70,18 @@ class PlusMoneyPriceViewTests(unittest.TestCase):
         self.assertEqual(days["sog"], ["2026-10-31", "2026-11-01"])
 
     def test_sog_slates_follow_the_production_identity(self):
-        from backend.nhl.sog_hgb_count_model import MODEL_IDENTITY as sog_current
+        sog_current = view._sog_model()
         summary = lambda sog: {"models": {"sog": {"reference": {"model_identity": {"model_version": sog}}}}}
         days = view.lane_days({"2026-11-14": summary("RETIRED_SOG_MODEL"), "2026-11-16": summary(sog_current)},
                               "2026-11-20")
         self.assertEqual(days["sog"], ["2026-11-16"])
+
+    def test_a_slate_graded_from_two_sog_models_counts_for_neither(self):
+        current = view._sog_model()
+        runs = [{"model_version": "NHL_SOG_COUNT_HGB_V2"}, {"model_version": current}]
+        mixed = {"models": {"sog": {"reference": {"model_identity": {"model_version": current, "source_daily_runs": runs}}}}}
+        self.assertEqual(view.sog_identity(mixed), f"NHL_SOG_COUNT_HGB_V2 + {current}")
+        self.assertEqual(view.lane_days({"2026-12-13": mixed}, "2026-12-13")["sog"], [])
 
 
 if __name__ == "__main__":

@@ -646,9 +646,11 @@ def select_raw_sog(
         market[["player_id", "game_id", "line"] + market_extras],
         on=["player_id", "game_id", "line"], how="left", validate="one_to_one",
     )
-    if "poisson_source" in long and long.poisson_source.isin(["hgb_count", "formula_fallback"]).any():
-        from backend.nhl.sog_hgb_count_model import hgb_identity_for_slate
-        long["model_identity"] = hgb_identity_for_slate(slate_date)  # production SOG HGB (V2 from 2026-11-15)
+    from backend.nhl.sog_hgb_count_model import row_model_identity
+    row_identity = (long.poisson_source.map(lambda s: row_model_identity(s, slate_date))
+                    if "poisson_source" in long else pd.Series(dtype=object))
+    if len(long) and row_identity.notna().any():   # the count model that priced each row (MATCHUP_SOG from 2026-12-13)
+        long["model_identity"] = row_identity
     elif "poisson_source" in long:
         long["model_identity"] = "NHL_SOG_POISSON_BASELINE_V1_REFERENCE"
     else:

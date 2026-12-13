@@ -2,6 +2,7 @@
 import json
 import tempfile
 import unittest
+import unittest.mock
 from unittest import mock
 from pathlib import Path
 
@@ -224,7 +225,9 @@ class QualityTests(unittest.TestCase):
         text = ev.render_weeks(g, "2026-12-05", {"2026-11-28"})
         self.assertIn("| Side | EV | All last week | All current week | All past 4 weeks | Four last week |", text)
         self.assertIn("| Over | +20 to +30 | +100.0 (1) | -100.0 (1) | 0.0 (2) | +100.0 (1) | -100.0 (1) | 0.0 (2) |", text)
-        self.assertIn("* includes SOG V2's rescored predictions", text)
+        self.assertIn("* SOG is MATCHUP_SOG; before it became production on 2026-12-13", text)
+        with unittest.mock.patch("backend.nhl.sog_hgb_count_model.PRODUCTION_DERIVED", None):   # rollback to V2
+            self.assertIn("* includes SOG V2's rescored predictions", ev.render_weeks(g, "2026-12-05", {"2026-11-28"}))
         month = ev.render_month(g, "2026-12-05", set())
         self.assertIn("| Side | EV | All month | All season | Four month | Four season |", month)
         self.assertIn("| Over | +20 to +30 | 0.0 (2) | 0.0 (2) | 0.0 (2) | 0.0 (2) |", month)

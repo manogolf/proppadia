@@ -104,6 +104,8 @@ from backend.nhl.sog_hgb_count_model import MODEL_IDENTITY as SOG_HGB_MODEL_IDEN
 from backend.nhl.sog_hgb_count_model import build_production_predictions as build_sog_hgb_production
 from backend.nhl.sog_hgb_count_model import history_sha256 as sog_hgb_history_sha256
 from backend.nhl.sog_hgb_count_model import load_model as load_sog_hgb_model
+from backend.nhl.sog_hgb_count_model import production_model_identity as production_sog_identity
+from backend.nhl import sog_matchup_shadow as sog_matchup
 from backend.nhl.sog_formula_shadow import capture as capture_sog_formula_shadow
 from backend.nhl.sog_hgb_count_model import load_history as load_sog_count_hgb_history
 from backend.nhl.points_hgb_shadow import capture_from_files as capture_points_hgb_shadow
@@ -3364,6 +3366,16 @@ def _cmd_daily_impl(*, with_odds: bool, morning_only: bool, odds_phase: str,
             hgb_predictions, hgb_features = build_sog_hgb_production(
                 hgb_history, hgb_positions, hgb_games, pd.read_csv(formula_pred_path), hgb_model,
                 slate_date=slate, season=hgb_season, canonical_game_ids=hgb_game_ids)
+            sog_derived: dict[str, Any] | None = None
+            sog_production_identity = SOG_HGB_MODEL_IDENTITY
+            if production_sog_identity() != SOG_HGB_MODEL_IDENTITY:   # MATCHUP_SOG on V2 (operator 2026-12-13)
+                try:
+                    hgb_predictions, sog_derived = sog_matchup.production_predictions(hgb_predictions, slate)
+                    sog_production_identity = sog_matchup.PRODUCTION_IDENTITY
+                except Exception as error:   # the slate keeps V2; the receipt says why
+                    sog_derived = {"arm": sog_matchup.ARM, "status": "FALLBACK_TO_V2",
+                                   "failure": f"{type(error).__name__}:{error}"}
+                    print(f"⚠️ MATCHUP_SOG could not score; SOG production keeps V2 for this run: {error}")
             hgb_predictions.to_csv(calibrated_pred_path, index=False)
             hgb_feature_path = prediction_run_dir / "sog_hgb_features.csv"
             hgb_features.to_csv(hgb_feature_path, index=False, float_format="%.17g")
@@ -3373,9 +3385,10 @@ def _cmd_daily_impl(*, with_odds: bool, morning_only: bool, odds_phase: str,
                 "history_sha256": sog_hgb_history_sha256(hgb_history),
                 "model_rows": int(hgb_features.poisson_source.eq("hgb_count").sum()),
                 "formula_fallback_rows": int(hgb_features.poisson_source.ne("hgb_count").sum()),
+                "derived": sog_derived,
             }
             sog_model_family = "hgb_count"
-            sog_model_version = SOG_HGB_MODEL_IDENTITY
+            sog_model_version = sog_production_identity
             sog_feature_hash = "sog_hgb_features_v1"
     elif sog_scorer == "ordinal_lgbm":
         ordinal_root = (
@@ -3581,6 +3594,8 @@ def _cmd_daily_impl(*, with_odds: bool, morning_only: bool, odds_phase: str,
                            / json.loads(SOG_HGB_CONTRACT_PATH.read_text())["fitted_artifact"]),
                           ("shadow_contract", SOG_HGB_CONTRACT_PATH),
                           ("formula_scorer", SCRIPTS_DIR / "score_sog_poisson_baseline.py")]
+        if sog_model_version == sog_matchup.PRODUCTION_IDENTITY:
+            sog_components.extend(sog_matchup.production_components())
     else:
         sog_components = [("scorer", SCRIPTS_DIR / ("score_sog_poisson_baseline.py" if sog_scorer == "poisson_baseline" else "score_sog_denali_pairings_ordinal_lgbm.py"))]
     if sog_scorer == "ordinal_lgbm":
@@ -3628,6 +3643,7 @@ def _cmd_daily_impl(*, with_odds: bool, morning_only: bool, odds_phase: str,
             "hgb_history_sha256": sog_hgb_run["history_sha256"],
             "hgb_model_rows": sog_hgb_run["model_rows"],
             "hgb_formula_fallback_rows": sog_hgb_run["formula_fallback_rows"],
+            "production_derived": sog_hgb_run["derived"],
             "formula_prediction_path": str(formula_pred_path),
             "formula_prediction_sha256": artifact_identity(formula_pred_path)["sha256"],
         })

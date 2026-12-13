@@ -448,6 +448,8 @@ PRODUCTION_SOG_SCORERS = {
     ("poisson_baseline", "baseline_v1"): "backend/nhl/scripts/score_sog_poisson_baseline.py",
     ("hgb_count", "NHL_SOG_COUNT_HGB_V1"): "backend/nhl/sog_hgb_count_model.py",
     ("hgb_count", "NHL_SOG_COUNT_HGB_V2"): "backend/nhl/sog_hgb_count_model.py",
+    # MATCHUP_SOG on V2 (2026-12-13); V2's scorer writes the file, the matchup files are extra components
+    ("hgb_count", "NHL_SOG_COUNT_HGB_V2_MATCHUP"): "backend/nhl/sog_hgb_count_model.py",
 }
 
 
@@ -766,6 +768,7 @@ def build_production_sog_reference(
         display["model_identity"]["source_selection"] = selection["contract_version"]
         display["model_identity"]["source_daily_runs"] = [{
             "parent_daily_run_id": run["run_id"],
+            "model_version": run["evidence"].get("model_version"),
             "prediction_artifact_sha256": run["prediction_sha"],
             "daily_receipt_manifest_sha256": run["receipt_manifest_sha"],
             "fitted_model_identity_sha256": run["evidence"].get("fitted_model_identity_sha256"),

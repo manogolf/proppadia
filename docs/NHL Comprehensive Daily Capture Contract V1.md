@@ -352,7 +352,7 @@ the slate) blended with 40 games of its 2025-26 rate, over that day's mean; b = 
 season-to-date SOG per game + 20 games of last season), shrunk to 0.82 (SD 0.05); 0.43 is V2's own bend. Opponent only. No fitted
 artifact; scored by the same runner after the frozen arms on every run from slate 2026-11-16 (11-16..12-08 scored on 2026-12-09
 from those runs' stored files), graded by `grade_nhl_sog_candidate_shadows.py` beside them; not in the retrospective record.
-Output `arm=MATCHUP_SOG/` (frozen arms' columns + `opp_id`, `opp_factor`; summary with the bend used). Shadow only.
+Output `arm=MATCHUP_SOG/` (frozen arms' columns + `opp_id`, `opp_factor`; summary with the bend used). Production SOG from 2026-12-13 (see "Production SOG is MATCHUP_SOG on V2"); this lane keeps running.
 Variant `MATCHUP_SOG_E50` (2026-12-11, operator "yes add it"; NHL Backlog P2.52 opponent bend test): the same arm with a
 fixed extra bend of 0.5 (V2 x F^0.5) instead of b - 0.43; scored by the same runner on every run from slate 2026-11-16 (11-16..12-11
 scored on 2026-12-11 from stored files), graded beside MATCHUP_SOG; output `arm=MATCHUP_SOG_E50/`, summary `extra_bend`. Shadow only.
@@ -1205,8 +1205,27 @@ Graded at Points 0.5 by `backend/nhl/scripts/grade_nhl_points_role_shadow.py`
 (paired with the production capture behind each governed row; against the
 market's two-sided no-vig).
 
-Production SOG scorer (2026-10-25, P2.33; V2 from the 2026-11-15 slate,
-P2.51). Production SOG is the frozen HGB Poisson count model
+Production SOG is MATCHUP_SOG on V2 (2026-12-13, operator "Switch to matchup
+sog"; receipt identity `hgb_count / NHL_SOG_COUNT_HGB_V2_MATCHUP`). Inside the
+daily run, V2 (next paragraph) scores the slate, then
+`sog_matchup_shadow.production_predictions` multiplies each model row's
+expected SOG by the opponent factor to this season's bend, recomputes the
+Poisson probabilities and writes `sog_predictions_wide_calibrated.csv` in the
+same layout. Those rows carry `poisson_source` = `hgb_matchup`;
+`formula_fallback` rows are unchanged. `sog_hgb_features.csv` keeps V2's own
+`hgb_expected_sog`, which the SOG shadows, the input watch and the live maker's
+`v2_expected_sog` read. The lane output's `production_derived` records the bend
+used. If the step cannot score, the run keeps V2 (`hgb_count` rows, V2
+identity) and `production_derived.status` says `FALLBACK_TO_V2`. Row identity
+comes from `poisson_source` (`sog_hgb_count_model.row_model_identity`), not the
+date. A slate graded from both models (2026-12-13, switched between runs) names
+both and counts for neither model's record. Weekly EV band tables use
+MATCHUP_SOG's shadow predictions before its first production slate. The shadow
+lane keeps writing `arm=MATCHUP_SOG/` and V2 stays graded beside it. Rollback:
+`PRODUCTION_DERIVED = None` in `backend/nhl/sog_hgb_count_model.py`.
+
+SOG base scorer (2026-10-25, P2.33; V2 from the 2026-11-15 slate, P2.51;
+production alone until 2026-12-13). The base is the frozen HGB Poisson count model
 `NHL_SOG_COUNT_HGB_V2` (receipt identity `hgb_count / NHL_SOG_COUNT_HGB_V2`,
 scorer `backend/nhl/sog_hgb_count_model.py`, artifact
 `artifacts/analysis/nhl/sog_hgb_count_model/frozen_2026-11-15/nhl_sog_count_hgb_v2.joblib`,

@@ -3812,11 +3812,13 @@ supported on a last-10 average; he had played 16:39 against about 11:20 the nigh
   18-21, about -19%. V2 edge 10+ -16.5% (30). Decide V2 vs MATCHUP_SOG in the weekly review; no change made. Fade rerun with 12-11: season
   plays -2.8%, fade -1.3 all / -1.9% four; week of 12-06 plays -14.5%, fade +17.2 / +16.9%.
 - Weekly review 2026-12-13 (week 12-06..12-12; scratch `tmp/roi/review_1213_*.py`, `books_lag.py`; ROI after a 1.5% fee, shadows 11-16..12-12,
-  mostly scored back: MATCHUP_SOG live only from 12-09). Operator decisions PENDING; proposals in the review register.
+  mostly scored back: MATCHUP_SOG live only from 12-09). Other operator decisions PENDING; proposals in the review register.
   - SOG Over 1.5 search, four / all books: V2 -2.1% (96) / -4.9% (117); MATCHUP_SOG +9.6% (72, SE 7.8) / -1.5% (104); E50 +9.8% (75) / +0.5%
     (102). V2-only plays -14.5% (36) four, -10.3% (37) all. SOG Under 1.5 search: V2 +7.0% (159), MATCHUP_SOG +6.9% (148), E50 +8.3% (148).
     MATCHUP_SOG minus V2 two-sided log loss x1000: 1.5 -0.75 [-1.66, +0.17], 2.5 -0.54 [-1.78, +0.83], 3.5 -1.17 [-2.82, +0.58]. Route A is not
     met (intervals reach zero, too little live time); a switch would be an operator decision outside the routes. Proposed: switch.
+    Operator 2026-12-13: "Switch to matchup sog" - DONE, production from that day's next daily run (contract; promotion rules). SOG
+    findings F1-F3 and F6-F8 were found on V2; read them on MATCHUP_SOG from the 12-20 review.
   - Points 0.5 Over: MATCHUP_SEASON EV 5+ four +9.9% (271), all +14.4% (396), four books positive in all four weeks; TGS_COMBINED EV 5+ -0.3%
     (484), A025 +3.2% (423), MRL +5.4% (278). Stay on MATCHUP_SEASON; EV 0-5 about -1.6% four, -4.6% all. Proposed minimum EV 5.
   - Taken vs skipped, four books: V2 SOG Over 1.5 December placed -16.1% (36), not placed +18.1% (14); Points Over 0.5 12-06..12-12 placed 70,

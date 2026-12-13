@@ -55,6 +55,31 @@ def hgb_identity_for_slate(slate_date: str | None) -> str:
     if slate_date and str(slate_date) < V2_FIRST_SLATE:
         return MODEL_VERSIONS["V1"][0]
     return MODEL_IDENTITY
+
+
+# Derived step on V2's production file (operator 2026-12-13, "Switch to matchup sog"): MATCHUP_SOG
+# (``sog_matchup_shadow``) bends each expected SOG to the opponent's shots allowed, and its probabilities are the
+# production SOG. ``sog_hgb_features.csv`` keeps V2's own figure. If the step cannot score, the slate keeps V2 and the
+# receipt says so. Rollback: set to None; production returns to V2.
+PRODUCTION_DERIVED: str | None = "MATCHUP_SOG"
+
+
+def production_model_identity() -> str:
+    """Name of the current production SOG model (the derived step is fitted to V2, so V1 runs without it)."""
+    if PRODUCTION_DERIVED and ACTIVE_VERSION == "V2":
+        from backend.nhl.sog_matchup_shadow import PRODUCTION_IDENTITY
+        return PRODUCTION_IDENTITY
+    return MODEL_IDENTITY
+
+
+def row_model_identity(poisson_source: str | None, slate_date: str | None = None) -> str | None:
+    """Model that priced one production row, from its ``poisson_source``; None for rows no count model priced."""
+    from backend.nhl.sog_matchup_shadow import PRODUCTION_IDENTITY, PRODUCTION_SOURCE
+    if poisson_source == PRODUCTION_SOURCE:
+        return PRODUCTION_IDENTITY
+    return hgb_identity_for_slate(slate_date) if poisson_source == "hgb_count" else None
+
+
 LINES = (1.5, 2.5, 3.5)
 
 grade_slate = partial(_grade_count_shadow, model_identity=MODEL_IDENTITY, primary_source=PRIMARY_SOURCE)
@@ -144,6 +169,18 @@ def model_lambdas(history: pd.DataFrame, positions: pd.DataFrame, games: pd.Data
     return joined, production_lambda, shadow_lambda, eligible, fcols
 
 
+def fill_ladder(out: pd.DataFrame) -> pd.DataFrame:
+    """The wide file's bucket and probability columns from its ``expected_sog`` (Poisson)."""
+    out["expected_sog_bucket"] = _bucket_series(out["expected_sog"])
+    for column, threshold in (("p_over_1_5", 2), ("p_over_2_5", 3), ("p_over_3_5", 4)):
+        out[column] = out["expected_sog"].apply(lambda value: _poisson_tail(float(value), threshold)).astype(float)
+    out["p_0_1"] = (1.0 - out["p_over_1_5"]).clip(0, 1)
+    out["p_2"] = (out["p_over_1_5"] - out["p_over_2_5"]).clip(0, 1)
+    out["p_3"] = (out["p_over_2_5"] - out["p_over_3_5"]).clip(0, 1)
+    out["p_4p"] = out["p_over_3_5"].clip(0, 1)
+    return out
+
+
 def build_production_predictions(history: pd.DataFrame, positions: pd.DataFrame, games: pd.DataFrame,
                                  formula: pd.DataFrame, model, *, slate_date: str, season: int,
                                  canonical_game_ids: list[int]) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -157,14 +194,8 @@ def build_production_predictions(history: pd.DataFrame, positions: pd.DataFrame,
         canonical_game_ids=canonical_game_ids)
     out = formula.copy()
     out["expected_sog"] = lam.to_numpy(dtype=float)
-    out["expected_sog_bucket"] = _bucket_series(out["expected_sog"])
     out["poisson_source"] = np.where(eligible.to_numpy(), "hgb_count", "formula_fallback")
-    for column, threshold in (("p_over_1_5", 2), ("p_over_2_5", 3), ("p_over_3_5", 4)):
-        out[column] = out["expected_sog"].apply(lambda value: _poisson_tail(float(value), threshold)).astype(float)
-    out["p_0_1"] = (1.0 - out["p_over_1_5"]).clip(0, 1)
-    out["p_2"] = (out["p_over_1_5"] - out["p_over_2_5"]).clip(0, 1)
-    out["p_3"] = (out["p_over_2_5"] - out["p_over_3_5"]).clip(0, 1)
-    out["p_4p"] = out["p_over_3_5"].clip(0, 1)
+    out = fill_ladder(out)
     if list(out.columns) != list(formula.columns) or len(out) != len(formula):
         raise ValueError("SOG_HGB_PRODUCTION_LAYOUT_MISMATCH")
     features = joined[["game_id", "player_id"] + fcols].assign(

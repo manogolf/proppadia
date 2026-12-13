@@ -176,18 +176,21 @@ def points_identity(summary: dict) -> str | None:
 
 
 def _sog_model() -> str:
-    from backend.nhl.sog_hgb_count_model import MODEL_IDENTITY
-    return MODEL_IDENTITY
+    from backend.nhl.sog_hgb_count_model import production_model_identity
+    return production_model_identity()
 
 
 def sog_identity(summary: dict) -> str | None:
-    return ((((summary.get("models") or {}).get("sog") or {}).get("reference") or {})
-            .get("model_identity") or {}).get("model_version")
+    """The SOG model a slate's summary records; a slate graded from two models (a same-day switch, 2026-12-13) names
+    both, so it counts for neither model's record."""
+    identity = ((((summary.get("models") or {}).get("sog") or {}).get("reference") or {}).get("model_identity") or {})
+    versions = sorted({r["model_version"] for r in identity.get("source_daily_runs") or [] if r.get("model_version")})
+    return " + ".join(versions) if len(versions) > 1 else identity.get("model_version")
 
 
 def lane_days(summaries: dict[str, dict], as_of: str) -> dict[str, list[str]]:
     """Slates scored by the current production model of each lane (by the identity each summary records)."""
-    from backend.nhl.sog_hgb_count_model import MODEL_IDENTITY as sog_model
+    sog_model = _sog_model()
     identity = current_points_identity()
     return {"points": sorted(d for d, s in summaries.items() if d <= as_of and points_identity(s) == identity),
             "sog": sorted(d for d, s in summaries.items() if SOG_HGB_START <= d <= as_of and sog_identity(s) == sog_model)}

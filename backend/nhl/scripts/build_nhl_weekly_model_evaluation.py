@@ -55,7 +55,7 @@ MANUAL_STATUSES = {"TESTING", "PROMOTED", "REJECTED", "WATCH", "RESOLVED", "RETI
 RETIRED_POINTS_LANE = "points retired models"
 # Improvement-log keys carry the model they were measured on (2026-11-15);
 # entries from before that pooled retired models and are RETIRED_MODEL.
-from backend.nhl.sog_hgb_count_model import MODEL_IDENTITY as SOG_MODEL_KEY  # noqa: E402  current production SOG
+from backend.nhl.sog_hgb_count_model import MODEL_IDENTITY as SOG_V2_IDENTITY, production_model_identity as sog_model_key  # noqa: E402
 
 
 def _days(start: str, end: str) -> list[str]:
@@ -398,6 +398,36 @@ def sog_v2_rescored(before: str, path: Path = SOG_V2_RESCORE) -> pd.DataFrame:
     return pd.concat(out, ignore_index=True)
 
 
+def sog_matchup_history(before: str) -> pd.DataFrame:
+    """MATCHUP_SOG's shadow predictions from 2026-11-16 to ``before`` (production from 2026-12-13), both sides of every
+    line, so the current model's weeks do not start empty. Rows the retired formula priced are left out, as in production."""
+    from scipy.stats import poisson
+    from backend.nhl import sog_candidate_shadows as shadow, sog_matchup_shadow as matchup
+    from backend.nhl.scripts import grade_nhl_sog_candidate_shadows as grader
+    out = []
+    for day in _days(matchup.FIRST_SLATE, (date.fromisoformat(before) - timedelta(days=1)).isoformat()):
+        r = grader.slate_rows(day)
+        if r.empty:
+            continue
+        source = pd.read_csv(shadow.RUNS_ROOT / r.run_id.iloc[0] / "sog_hgb_features.csv",
+                             usecols=["game_id", "player_id", "poisson_source"])
+        r = r.merge(source[source.poisson_source.eq("hgb_count")], on=["game_id", "player_id"])
+        r = r[r[matchup.ARM].notna()]
+        for line in SOG_LINES:
+            p_over = poisson.sf(int(line), r[matchup.ARM].to_numpy())
+            over = (r.official_sog > line).astype(int).to_numpy()
+            base = dict(lane="sog", slate_date=day, game_id=r.game_id.to_numpy(), player_id=r.player_id.to_numpy(),
+                        line=line, p_over=p_over, rescored=True)
+            out += [pd.DataFrame({**base, "selected_side": "OVER", "win": over, "p_side": p_over}),
+                    pd.DataFrame({**base, "selected_side": "UNDER", "win": 1 - over, "p_side": 1 - p_over})]
+    return pd.concat(out, ignore_index=True) if out else pd.DataFrame()
+
+
+def sog_earlier_rows(before: str) -> pd.DataFrame:
+    """The current SOG model's predictions before its first production slate."""
+    return sog_v2_rescored(before) if sog_model_key() == SOG_V2_IDENTITY else sog_matchup_history(before)
+
+
 # Saves (operator 2026-12-06 "set up similar weekly review charts for points and saves"): the current production
 # Saves model (shots x save rate, from the 2026-11-02 slate) on both sides of every ladder line, priced like SOG and
 # Points (each book's latest quote before the prediction). Goalie lines differ by goalie, so the views pool them
@@ -611,8 +641,10 @@ def _intro(rescored_note: bool) -> str:
             "probability x decimal price - 1, 10-point bands, negative bands included; Over and Under under each band; "
             "All = best price at all books, Four = best price at your four books. Cell = ROI % per unit staked (plays); "
             "– = no plays. Above each table: the books that gave a best price used in it. Thin lines (fewer than 2 books, mostly alternate lines) are kept in `ev_band_weeks.csv`."
-            + (" * includes SOG V2's rescored predictions (same fit, before its first published slate on 2026-11-15)."
-               if rescored_note else "") + " Points start with the current model (2026-11-17); Saves with theirs (2026-11-02), all goalie lines pooled.")
+            + ((" * includes SOG V2's rescored predictions (same fit, before its first published slate on 2026-11-15)."
+                if sog_model_key() == SOG_V2_IDENTITY else
+                " * SOG is MATCHUP_SOG; before it became production on 2026-12-13 its shadow predictions are used (from "
+                "2026-11-16, those before 2026-12-09 scored after the fact).") if rescored_note else "") + " Points start with the current model (2026-11-17); Saves with theirs (2026-11-02), all goalie lines pooled.")
 
 
 def render_weeks(grid: pd.DataFrame, as_of: str, rescored_weeks: set[str], register: dict | None = None,
@@ -1139,7 +1171,7 @@ def main() -> int:
             both["decimal_price"] = attach_prices(both, day_prices).to_numpy()
             both["decimal_price_all"] = attach_prices(both, day_prices, "all_books").to_numpy()
             ev_parts.append(both)
-    models = {"sog": SOG_MODEL_KEY, "points": f"NHL_POINTS_HGB_{current_points_identity()[:8]}"}
+    models = {"sog": sog_model_key(), "points": f"NHL_POINTS_HGB_{current_points_identity()[:8]}"}
     out = OUT_ROOT / f"weekly_{args.as_of}"
     out.mkdir(parents=True, exist_ok=True)
     records.to_csv(out / "model_records.csv", index=False)
@@ -1163,8 +1195,8 @@ def main() -> int:
         pulse_line = f"{pulse_failure}; {pulse_line or 'no earlier revision'}"
     all_ev = pd.concat(ev_parts, ignore_index=True) if ev_parts else pd.DataFrame()
     ev_rows = all_ev[all_ev.slate_date.astype(str).isin(week)] if len(all_ev) else all_ev
-    first_sog = min(current.get("sog") or [args.as_of])
-    rescored = sog_v2_rescored(first_sog)
+    first_sog = min(current.get("sog") or [(date.fromisoformat(args.as_of) + timedelta(days=1)).isoformat()])
+    rescored = sog_earlier_rows(first_sog)
     for day in sorted(set(rescored.slate_date)) if len(rescored) else []:
         on_day = rescored.slate_date.eq(day)
         day_prices = _cached_prices(day, load_candidates)

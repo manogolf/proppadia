@@ -225,10 +225,10 @@
     },
     {
       "backlog": "P2.116, P2.52",
-      "item": "SOG shadows MATCHUP_SOG (bend b - 0.43, about 0.38) and MATCHUP_SOG_E50 (fixed 0.5, from 2026-12-11, scored back to 11-16)",
+      "item": "SOG production MATCHUP_SOG on V2 (operator 2026-12-13) vs shadows V2 and MATCHUP_SOG_E50 (fixed 0.5 bend)",
       "kind": "shadow",
       "status": "running",
-      "check": "weekly: the plays where E50 and MATCHUP_SOG disagree (model side EV 0%+, all books and four), ROI each; backtest start 10-26..12-10: only-0.5 +4.9% (301), only-0.38 -6.2% (278); raise MATCHUP's bend if the lean holds"
+      "check": "weekly: MATCHUP_SOG vs V2 paired log loss and SOG 1.5 search ROI by side; fallback count. weekly: the plays where E50 and MATCHUP_SOG disagree (model side EV 0%+, all books and four), ROI each; backtest start 10-26..12-10: only-0.5 +4.9% (301), only-0.38 -6.2% (278); raise MATCHUP's bend if the lean holds"
     },
     {
       "backlog": "P2.58, P2.96, P2.106",
