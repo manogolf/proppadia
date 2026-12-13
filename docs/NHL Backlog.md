@@ -3805,6 +3805,12 @@ supported on a last-10 average; he had played 16:39 against about 11:20 the nigh
   +19.0 / +48.1%. December by line: Points 0.5 Under fade +28.5% (19), SOG 1.5 Over fade +20.4% (38), Points 0.5 Over and SOG
   1.5 Under even. Reading: no lasting fade edge in this record; the December fade gain sits on Points 0.5 Unders, the model's
   known big-Under weakness (P2.122). Scratch `tmp/roi/station_fade.py`.
+- SOG Over 1.5 on the current search, 2026-12-12 (operator: "shots over is dragging today down, which looks like a needed correction";
+  `tmp/roi/sog15_over_search.py`; 10-25..12-11, model 57.1%+, edge 6-10 after a 1.5% fee, four books / all books). V2 (production) +6.7%
+  (158, SE 5.7) / +1.5% (195); Oct +20.1, Nov 1-15 +12.0, Nov 16-30 +2.7, Dec -1.5 (44) at the four books. From 11-16 V2 +0.6% (90),
+  MATCHUP_SOG +12.7% (70, SE 7.6; all books +0.8%, 100), Dec +15.7% (33). Fading the search loses (V2 four books -17.7%). Placed Dec plays
+  18-21, about -19%. V2 edge 10+ -16.5% (30). Decide V2 vs MATCHUP_SOG in the weekly review; no change made. Fade rerun with 12-11: season
+  plays -2.8%, fade -1.3 all / -1.9% four; week of 12-06 plays -14.5%, fade +17.2 / +16.9%.
 
 ### P2.120 Input watch notes graded: which say skip or back (research, 2026-12-09)
 
