@@ -3745,15 +3745,18 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
 
 ### P2.124 Points 0.5 Overs: the operator's last-60 look and recent rise
 
-- Status: **WATCH** from 2026-12-12 (operator asked for the check after passing on Hryckowian). No search, model or upload change.
-- Test (`tmp/roi/points_last60.py`; definitions set before running): MATCHUP_SEASON Overs 11-16..12-11 on the current search (EV 0-30 after
-  fees), 20+ prior games. L60 = share of the last 60 games with a point, against the price paid; rising = last-10 share 10+ points above L60.
-- Four books: L60 beats price +6.7% (280, SE 5.4) vs below +0.3% (290, 5.3), but months disagree (Nov -4.5 / +4.0, Dec +17.7 / -2.8) and the
-  win rates are close (53.2 / 52.4%). Rising alone +5.9% (143) vs steady +1.6%. Both together +14.7% (75, SE 12.2); rising with L60 below the
-  price -3.7% (68). All books same order: +7.4% (93) vs -7.1% (85). Three straight games with a point -0.9% (96).
-- Operator's placed Points 0.5 Overs 12-02..12-11 (`tmp/roi/dec_station.py`; 58 of 62 priced by the retired model): 31-31, -6.2%. L60 beats and
-  rising 6-3, +27.8%; rising with L60 below 4-4, -20.5%; L60 beats, not rising 5-15, -55.7%; neither 12-6, +27.5%.
-- Open: recheck in the weekly review on slates from 12-12 before any use as a rule.
+- Status: **CLOSED, no tag** 2026-12-12. Operator approved a watch tag ("Yes, add the tag") on a first result that was wrong; the
+  corrected test does not support it, so nothing was built. No search, model or upload change.
+- Correction: the first run (same day, "+14.7% rising with L60 above the price") read the Points capture's
+  `source_input_01_official_outcomes_00.csv`, which holds this season only, so its "last 60" was 20-30 games. The rerun adds 2025-26 from
+  `points_matchup_shadow.LAST_SEASON`; Hryckowian 31.7% and Benn 41.7% then match the NHL game logs.
+- Test (`tmp/roi/points_last60.py`): MATCHUP_SEASON Overs 11-16..12-11 on the current search (EV 0-30 after fees). L60 = share of the last 60
+  games with a point against the price paid; rising = last-10 share 10+ points above L60. Four books: all +2.8% (684, SE 3.8); L60 beats
+  price 0.0% (380, 6.1), below +6.3% (304, 4.9); rising -0.3% (170, 11.5), steady +0.8%, falling +11.0% (150, 6.7); rising with L60 above
+  the price -9.8% (86, 12.4), rising with L60 below +9.5% (84, 13.8). All books same order. EV 5+ +8.7% (243) vs EV 0-5 -0.4% (441).
+- Operator's placed Points 0.5 Overs 12-02..12-11 (`tmp/roi/dec_station.py`; 58 of 62 priced by the retired model): L60 beats price 17-27,
+  -$108.34; L60 below 14-3, +$80.58; rising 9-5, +$18.24.
+- Read: neither look separates winners; passing an Over because last 60 is under the price gives up the half that did better.
 
 ### P2.123 Input watch: one-game ice time jumps while a regular is out (built 2026-12-12)
 
