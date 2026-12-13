@@ -3743,6 +3743,18 @@ Scope: outstanding NHL operational, source-integrity, and validation work.
     the league's rate rose about 2%, the graded slates' scoring 6%. TGS_COMBINED leads every scale at 0.5. A STD shadow is a
     level-steering structure and needs the operator's approval. Scratch `tmp/roi/league_rate_scale.py`.
 
+### P2.124 Points 0.5 Overs: the operator's last-60 look and recent rise
+
+- Status: **WATCH** from 2026-12-12 (operator asked for the check after passing on Hryckowian). No search, model or upload change.
+- Test (`tmp/roi/points_last60.py`; definitions set before running): MATCHUP_SEASON Overs 11-16..12-11 on the current search (EV 0-30 after
+  fees), 20+ prior games. L60 = share of the last 60 games with a point, against the price paid; rising = last-10 share 10+ points above L60.
+- Four books: L60 beats price +6.7% (280, SE 5.4) vs below +0.3% (290, 5.3), but months disagree (Nov -4.5 / +4.0, Dec +17.7 / -2.8) and the
+  win rates are close (53.2 / 52.4%). Rising alone +5.9% (143) vs steady +1.6%. Both together +14.7% (75, SE 12.2); rising with L60 below the
+  price -3.7% (68). All books same order: +7.4% (93) vs -7.1% (85). Three straight games with a point -0.9% (96).
+- Operator's placed Points 0.5 Overs 12-02..12-11 (`tmp/roi/dec_station.py`; 58 of 62 priced by the retired model): 31-31, -6.2%. L60 beats and
+  rising 6-3, +27.8%; rising with L60 below 4-4, -20.5%; L60 beats, not rising 5-15, -55.7%; neither 12-6, +27.5%.
+- Open: recheck in the weekly review on slates from 12-12 before any use as a rule.
+
 ### P2.123 Input watch: one-game ice time jumps while a regular is out (built 2026-12-12)
 
 Operator 2026-12-12: "is an average best for a watch? these guys jump around too much." Raised by Scott Laughton (Under 1.5 called
