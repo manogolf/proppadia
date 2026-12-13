@@ -3811,6 +3811,25 @@ supported on a last-10 average; he had played 16:39 against about 11:20 the nigh
   MATCHUP_SOG +12.7% (70, SE 7.6; all books +0.8%, 100), Dec +15.7% (33). Fading the search loses (V2 four books -17.7%). Placed Dec plays
   18-21, about -19%. V2 edge 10+ -16.5% (30). Decide V2 vs MATCHUP_SOG in the weekly review; no change made. Fade rerun with 12-11: season
   plays -2.8%, fade -1.3 all / -1.9% four; week of 12-06 plays -14.5%, fade +17.2 / +16.9%.
+- Weekly review 2026-12-13 (week 12-06..12-12; scratch `tmp/roi/review_1213_*.py`, `books_lag.py`; ROI after a 1.5% fee, shadows 11-16..12-12,
+  mostly scored back: MATCHUP_SOG live only from 12-09). Operator decisions PENDING; proposals in the review register.
+  - SOG Over 1.5 search, four / all books: V2 -2.1% (96) / -4.9% (117); MATCHUP_SOG +9.6% (72, SE 7.8) / -1.5% (104); E50 +9.8% (75) / +0.5%
+    (102). V2-only plays -14.5% (36) four, -10.3% (37) all. SOG Under 1.5 search: V2 +7.0% (159), MATCHUP_SOG +6.9% (148), E50 +8.3% (148).
+    MATCHUP_SOG minus V2 two-sided log loss x1000: 1.5 -0.75 [-1.66, +0.17], 2.5 -0.54 [-1.78, +0.83], 3.5 -1.17 [-2.82, +0.58]. Route A is not
+    met (intervals reach zero, too little live time); a switch would be an operator decision outside the routes. Proposed: switch.
+  - Points 0.5 Over: MATCHUP_SEASON EV 5+ four +9.9% (271), all +14.4% (396), four books positive in all four weeks; TGS_COMBINED EV 5+ -0.3%
+    (484), A025 +3.2% (423), MRL +5.4% (278). Stay on MATCHUP_SEASON; EV 0-5 about -1.6% four, -4.6% all. Proposed minimum EV 5.
+  - Taken vs skipped, four books: V2 SOG Over 1.5 December placed -16.1% (36), not placed +18.1% (14); Points Over 0.5 12-06..12-12 placed 70,
+    not placed 158, placed did worse under both production models. SOG Under 1.5 placed +11.1% (33), not placed +5.9% (126).
+  - P2.98 market moved 1+ against, Points 0.5 EV 0+ four books: toward.py's published-model rows -14.6% (362) vs -1.6% kept, but on
+    MATCHUP_SEASON +2.3% (118) vs +2.5% (792) from 12-02. No skip. (toward.py's end-date text no longer matched build.py; ran as toward_1213.py.)
+    P2.90 toward 3+ SOG December -7.8% all (63), -11.9% four (53): not holding.
+  - Books: share of quotes 2%+ better than the other books' no-vig median, Oct 1-15 to Dec 1-12: Points 2.8 to 3.5%, SOG 5.0 to 5.1% (6.5% at the
+    late-October high). Not marketwide: BetOnline 1.6 to 0.3%, Novig 15.9 to 30.0% (quoted two-sided, not checked for size or fee).
+  - Novig gap between best bids, 11-22..27 to 12-05..12: SOG 2.5 7.5 to 3.5c, SOG 3.5 12.5 to 7.6c, SOG 1.5 3.5 to 2.5c, saves 4.5 to 2.0c, Points
+    0.5 2.5 to 1.5c, goals 2.0 to 1.5c. Paper maker at 1c: SOG 2.5 Under to 12-03 +6.8% (241), from 12-04 -1.9% (187); SOG 1.5 Under -10.2% (646).
+  - St. Louis Points 0.5: model 37.7%, market 41.8%, actual 47.7% (174). At the four books Overs +37.9% (50) to 11-29, -6.7% (44) since. No change.
+  - Not done: half-point rebalancing replay (P2.65), ice-time-jump tally vs market (P2.123), MATCHUP_SEASON stingy-defense overshoot.
 
 ### P2.120 Input watch notes graded: which say skip or back (research, 2026-12-09)
 

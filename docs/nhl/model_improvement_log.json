@@ -1544,7 +1544,7 @@
       "side": "OVER",
       "band": ".55-.60",
       "first_flagged": "2026-11-21",
-      "status": "OPEN",
+      "status": "OPEN_CLEAR_3_WEEKS",
       "finding": "points 0.5 OVER, P(over) .55-.60: model is underconfident (wins 65.9% vs 57.5% expected, n=82).",
       "suggested_checks": "Model may be too cautious here; check whether the market agrees before trusting larger confidence.",
       "hypothesis": "",
@@ -1565,6 +1565,10 @@
         {
           "as_of": "2026-12-05",
           "flagged": false
+        },
+        {
+          "as_of": "2026-12-12",
+          "flagged": false
         }
       ],
       "last_flagged": "2026-11-21",
@@ -1580,7 +1584,7 @@
       "side": "OVER",
       "band": ".60-.70",
       "first_flagged": "2026-11-21",
-      "status": "OPEN",
+      "status": "OPEN_CLEAR_3_WEEKS",
       "finding": "points 0.5 OVER, P(over) .60-.70: model is underconfident (wins 72.7% vs 64.1% expected, n=66).",
       "suggested_checks": "Model may be too cautious here; check whether the market agrees before trusting larger confidence.",
       "hypothesis": "",
@@ -1600,6 +1604,10 @@
         },
         {
           "as_of": "2026-12-05",
+          "flagged": false
+        },
+        {
+          "as_of": "2026-12-12",
           "flagged": false
         }
       ],
@@ -1645,10 +1653,18 @@
           "predicted": 0.5751,
           "gap": 0.0753,
           "flagged": true
+        },
+        {
+          "as_of": "2026-12-12",
+          "n": 321,
+          "win_rate": 0.6355,
+          "predicted": 0.5756,
+          "gap": 0.0599,
+          "flagged": true
         }
       ],
-      "last_flagged": "2026-12-05",
-      "weeks_flagged": 3
+      "last_flagged": "2026-12-12",
+      "weeks_flagged": 4
     },
     {
       "id": "IMP-042",
@@ -1685,6 +1701,10 @@
         {
           "as_of": "2026-12-05",
           "flagged": false
+        },
+        {
+          "as_of": "2026-12-12",
+          "flagged": false
         }
       ],
       "last_flagged": "2026-11-28",
@@ -1700,7 +1720,7 @@
       "side": "UNDER",
       "band": ".00-.30",
       "first_flagged": "2026-11-21",
-      "status": "OPEN",
+      "status": "OPEN_CLEAR_3_WEEKS",
       "finding": "two-sided lines: points 0.5 UNDER, P(over) .00-.30: model is overconfident (wins 67.4% vs 74.9% expected, n=215).",
       "suggested_checks": "Check this group's feature inputs against training; compare with the market on two-sided lines; test a calibration layer as a shadow.",
       "hypothesis": "",
@@ -1721,6 +1741,10 @@
         {
           "as_of": "2026-12-05",
           "flagged": false
+        },
+        {
+          "as_of": "2026-12-12",
+          "flagged": false
         }
       ],
       "last_flagged": "2026-11-21",
@@ -1736,7 +1760,7 @@
       "side": "OVER",
       "band": ".60-.70",
       "first_flagged": "2026-11-21",
-      "status": "OPEN",
+      "status": "OPEN_CLEAR_3_WEEKS",
       "finding": "two-sided lines: points 0.5 OVER, P(over) .60-.70: model is underconfident (wins 72.7% vs 64.1% expected, n=66).",
       "suggested_checks": "Model may be too cautious here; check whether the market agrees before trusting larger confidence.",
       "hypothesis": "",
@@ -1757,6 +1781,10 @@
         {
           "as_of": "2026-12-05",
           "flagged": false
+        },
+        {
+          "as_of": "2026-12-12",
+          "flagged": false
         }
       ],
       "last_flagged": "2026-11-21",
@@ -1772,7 +1800,7 @@
       "side": "OVER",
       "band": ".55-.60",
       "first_flagged": "2026-11-21",
-      "status": "OPEN",
+      "status": "OPEN_CLEAR_3_WEEKS",
       "finding": "two-sided lines: points 0.5 OVER, P(over) .55-.60: model is underconfident (wins 67.1% vs 57.5% expected, n=79).",
       "suggested_checks": "Model may be too cautious here; check whether the market agrees before trusting larger confidence.",
       "hypothesis": "",
@@ -1792,6 +1820,10 @@
         },
         {
           "as_of": "2026-12-05",
+          "flagged": false
+        },
+        {
+          "as_of": "2026-12-12",
           "flagged": false
         }
       ],
@@ -1824,6 +1856,10 @@
         },
         {
           "as_of": "2026-12-05",
+          "flagged": false
+        },
+        {
+          "as_of": "2026-12-12",
           "flagged": false
         }
       ],
@@ -1861,10 +1897,18 @@
           "predicted": 0.5243,
           "gap": -0.1243,
           "flagged": true
+        },
+        {
+          "as_of": "2026-12-12",
+          "n": 140,
+          "win_rate": 0.4643,
+          "predicted": 0.524,
+          "gap": -0.0598,
+          "flagged": true
         }
       ],
-      "last_flagged": "2026-12-05",
-      "weeks_flagged": 2
+      "last_flagged": "2026-12-12",
+      "weeks_flagged": 3
     },
     {
       "id": "IMP-048",
@@ -1897,10 +1941,18 @@
           "predicted": 0.643,
           "gap": -0.0752,
           "flagged": true
+        },
+        {
+          "as_of": "2026-12-12",
+          "n": 144,
+          "win_rate": 0.5764,
+          "predicted": 0.6428,
+          "gap": -0.0664,
+          "flagged": true
         }
       ],
-      "last_flagged": "2026-12-05",
-      "weeks_flagged": 2
+      "last_flagged": "2026-12-12",
+      "weeks_flagged": 3
     },
     {
       "id": "IMP-049",
@@ -1928,6 +1980,10 @@
         },
         {
           "as_of": "2026-12-05",
+          "flagged": false
+        },
+        {
+          "as_of": "2026-12-12",
           "flagged": false
         }
       ],
@@ -1961,6 +2017,10 @@
         {
           "as_of": "2026-12-05",
           "flagged": false
+        },
+        {
+          "as_of": "2026-12-12",
+          "flagged": false
         }
       ],
       "last_flagged": "2026-11-28",
@@ -1992,6 +2052,10 @@
         },
         {
           "as_of": "2026-12-05",
+          "flagged": false
+        },
+        {
+          "as_of": "2026-12-12",
           "flagged": false
         }
       ],
@@ -2029,6 +2093,10 @@
           "predicted": 0.5247,
           "gap": -0.1156,
           "flagged": true
+        },
+        {
+          "as_of": "2026-12-12",
+          "flagged": false
         }
       ],
       "last_flagged": "2026-12-05",
@@ -2065,10 +2133,18 @@
           "predicted": 0.6419,
           "gap": -0.1026,
           "flagged": true
+        },
+        {
+          "as_of": "2026-12-12",
+          "n": 111,
+          "win_rate": 0.5676,
+          "predicted": 0.6414,
+          "gap": -0.0738,
+          "flagged": true
         }
       ],
-      "last_flagged": "2026-12-05",
-      "weeks_flagged": 2
+      "last_flagged": "2026-12-12",
+      "weeks_flagged": 3
     },
     {
       "id": "IMP-054",
@@ -2101,10 +2177,18 @@
           "predicted": 0.6425,
           "gap": -0.0731,
           "flagged": true
+        },
+        {
+          "as_of": "2026-12-12",
+          "n": 462,
+          "win_rate": 0.5693,
+          "predicted": 0.6427,
+          "gap": -0.0734,
+          "flagged": true
         }
       ],
-      "last_flagged": "2026-12-05",
-      "weeks_flagged": 2
+      "last_flagged": "2026-12-12",
+      "weeks_flagged": 3
     },
     {
       "id": "IMP-055",
@@ -2137,10 +2221,18 @@
           "predicted": 0.5751,
           "gap": 0.0699,
           "flagged": true
+        },
+        {
+          "as_of": "2026-12-12",
+          "n": 281,
+          "win_rate": 0.6299,
+          "predicted": 0.5757,
+          "gap": 0.0542,
+          "flagged": true
         }
       ],
-      "last_flagged": "2026-12-05",
-      "weeks_flagged": 2
+      "last_flagged": "2026-12-12",
+      "weeks_flagged": 3
     },
     {
       "id": "IMP-056",
@@ -2165,10 +2257,18 @@
           "predicted": 0.577,
           "gap": -0.07,
           "flagged": true
+        },
+        {
+          "as_of": "2026-12-12",
+          "n": 98,
+          "win_rate": 0.5204,
+          "predicted": 0.5762,
+          "gap": -0.0557,
+          "flagged": true
         }
       ],
-      "last_flagged": "2026-12-05",
-      "weeks_flagged": 1
+      "last_flagged": "2026-12-12",
+      "weeks_flagged": 2
     },
     {
       "id": "IMP-057",
@@ -2193,10 +2293,18 @@
           "predicted": 0.6528,
           "gap": 0.078,
           "flagged": true
+        },
+        {
+          "as_of": "2026-12-12",
+          "n": 212,
+          "win_rate": 0.7075,
+          "predicted": 0.6538,
+          "gap": 0.0538,
+          "flagged": true
         }
       ],
-      "last_flagged": "2026-12-05",
-      "weeks_flagged": 1
+      "last_flagged": "2026-12-12",
+      "weeks_flagged": 2
     },
     {
       "id": "IMP-058",
@@ -2221,10 +2329,18 @@
           "predicted": 0.7327,
           "gap": -0.0606,
           "flagged": true
+        },
+        {
+          "as_of": "2026-12-12",
+          "n": 90,
+          "win_rate": 0.6333,
+          "predicted": 0.7338,
+          "gap": -0.1004,
+          "flagged": true
         }
       ],
-      "last_flagged": "2026-12-05",
-      "weeks_flagged": 1
+      "last_flagged": "2026-12-12",
+      "weeks_flagged": 2
     },
     {
       "id": "IMP-059",
@@ -2249,6 +2365,10 @@
           "predicted": 0.5769,
           "gap": -0.0531,
           "flagged": true
+        },
+        {
+          "as_of": "2026-12-12",
+          "flagged": false
         }
       ],
       "last_flagged": "2026-12-05",
@@ -2277,11 +2397,43 @@
           "predicted": 0.65,
           "gap": 0.0687,
           "flagged": true
+        },
+        {
+          "as_of": "2026-12-12",
+          "flagged": false
         }
       ],
       "last_flagged": "2026-12-05",
       "weeks_flagged": 1
+    },
+    {
+      "id": "IMP-061",
+      "key": "NHL_POINTS_HGB_bd6ebcef|points|0.5|UNDER|.40-.45",
+      "level": "all",
+      "lane": "points",
+      "model": "NHL_POINTS_HGB_bd6ebcef",
+      "line": 0.5,
+      "side": "UNDER",
+      "band": ".40-.45",
+      "first_flagged": "2026-12-12",
+      "status": "OPEN",
+      "finding": "points 0.5 UNDER, P(over) .40-.45: model is underconfident (wins 62.8% vs 57.8% expected, n=86).",
+      "suggested_checks": "Model may be too cautious here; check whether the market agrees before trusting larger confidence.",
+      "hypothesis": "",
+      "next_step": "",
+      "history": [
+        {
+          "as_of": "2026-12-12",
+          "n": 86,
+          "win_rate": 0.6279,
+          "predicted": 0.5777,
+          "gap": 0.0502,
+          "flagged": true
+        }
+      ],
+      "last_flagged": "2026-12-12",
+      "weeks_flagged": 1
     }
   ],
-  "updated_as_of": "2026-12-05"
+  "updated_as_of": "2026-12-12"
 }

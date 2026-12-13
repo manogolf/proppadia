@@ -23,7 +23,7 @@
       "source": "EV band grid 2026-12-05",
       "decision": "PENDING",
       "decided": "",
-      "note": "Proposed KEEP. Holds in the month and the season at both scopes."
+      "note": "Proposed KEEP. Holds in the month and the season at both scopes. 12-13 proposal KEEP: past 4 weeks four +8.1% (183), all +5.7% (320); this week lost."
     },
     {
       "id": "F2",
@@ -44,7 +44,7 @@
       "source": "12-01 review (P2.73)",
       "decision": "PENDING",
       "decided": "",
-      "note": "Proposed REJECT. Held only at the 1 pm all-books price; at the price before the prediction it is flat at all books and loses at the four."
+      "note": "Proposed REJECT. Held only at the 1 pm all-books price; at the price before the prediction it is flat at all books and loses at the four. 12-13 proposal REJECT: past 4 weeks four -5.2% (1,414), all -1.7% (1,428)."
     },
     {
       "id": "F3",
@@ -64,7 +64,7 @@
       "source": "EV band grid 2026-12-05",
       "decision": "PENDING",
       "decided": "",
-      "note": "Proposed TRY. Skip rule on paper; few plays (40 season at the four)."
+      "note": "Proposed TRY. Skip rule on paper; few plays (40 season at the four). 12-13 proposal REJECT the skip: the band won, past 4 weeks four +10.6% (22), all +27.5% (27)."
     },
     {
       "id": "F4",
@@ -88,7 +88,7 @@
       "source": "EV band grid 2026-12-05",
       "decision": "PENDING",
       "decided": "",
-      "note": "Proposed WATCH. Model expects too few points (P2.99, P2.103); fix on the model side, not a skip rule. Found on 2f0824cf; Points production is MRL from 2026-12-06, so read it on MRL weeks."
+      "note": "Proposed WATCH. Model expects too few points (P2.99, P2.103); fix on the model side, not a skip rule. Found on 2f0824cf; Points production is MRL from 2026-12-06, so read it on MRL weeks. 12-13 proposal WATCH: 7 to 9 plays, three slates of the current model."
     },
     {
       "id": "F5",
@@ -108,7 +108,7 @@
       "source": "EV band grid 2026-12-05",
       "decision": "PENDING",
       "decided": "",
-      "note": "Proposed WATCH. Stronger at all books than at the four. Found on 2f0824cf; Points production is MRL from 2026-12-06, so read it on MRL weeks."
+      "note": "Proposed WATCH. Stronger at all books than at the four. Found on 2f0824cf; Points production is MRL from 2026-12-06, so read it on MRL weeks. 12-13 proposal WATCH: four +12.3% (23), all +25.3% (26)."
     },
     {
       "id": "F6",
@@ -128,7 +128,7 @@
       "source": "weekly grid 2026-12-05 (+5.1%)",
       "decision": "PENDING",
       "decided": "",
-      "note": "Proposed WATCH. Small edge at both scopes; the next band (+10 to +20) loses at the four."
+      "note": "Proposed WATCH. Small edge at both scopes; the next band (+10 to +20) loses at the four. 12-13 proposal WATCH: past 4 weeks about +1.7% at both scopes; this week -10.6% / -11.9%."
     },
     {
       "id": "F7",
@@ -149,7 +149,7 @@
       "source": "EV band grid 2026-12-05",
       "decision": "PENDING",
       "decided": "",
-      "note": "Proposed TRY. Long prices; on paper only."
+      "note": "Proposed TRY. Long prices; on paper only. 12-13 proposal WATCH, not TRY: past 4 weeks all +7.9% (169) but four -2.0% (160)."
     },
     {
       "id": "F8",
@@ -169,7 +169,7 @@
       "source": "EV band grid 2026-12-05",
       "decision": "PENDING",
       "decided": "",
-      "note": "Proposed WATCH. All books only; few plays."
+      "note": "Proposed WATCH. All books only; few plays. 12-13 proposal WATCH: past 4 weeks four +16.7% (29), all +19.2% (38)."
     },
     {
       "id": "F9",
@@ -191,7 +191,7 @@
       "source": "MRL backtest 11-16..12-05 (tmp/roi/points_mrl_band_table.md); station search adopted by operator 2026-12-06",
       "decision": "TRY",
       "decided": "2026-12-06",
-      "note": "Backtest four books +5.8% (627); every fair band positive at EV 0-10, so no Fair Odds range."
+      "note": "Backtest four books +5.8% (627); every fair band positive at EV 0-10, so no Fair Odds range. 12-13 proposal: keep TRY, minimum EV 5. MATCHUP_SEASON 11-16..12-12 after a 1.5% fee: EV 5+ four +9.9% (271), all +14.4% (396); EV 0-5 about -1.6% (484) four, -4.6% (608) all."
     },
     {
       "id": "F10",
@@ -212,7 +212,7 @@
       "source": "MRL backtest 11-16..12-05 (tmp/roi/points_mrl_band_table.md); station search adopted by operator 2026-12-06",
       "decision": "TRY",
       "decided": "2026-12-06",
-      "note": "Backtest four books +21.5% (72) at 10-20, +56.9% (25) at 20-30; EV 0-10 lost -6.4% (163)."
+      "note": "Backtest four books +21.5% (72) at 10-20, +56.9% (25) at 20-30; EV 0-10 lost -6.4% (163). 12-13 proposal: keep TRY. MATCHUP_SEASON 11-16..12-12 after fee: four +6.7% (98, SE 24.0), all -5.7% (135)."
     }
   ],
   "items": [
