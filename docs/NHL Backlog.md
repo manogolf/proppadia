@@ -4181,6 +4181,12 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
        gives up losing fills in all six setups (posted 3 / 4.5 / 6h, $10 / $100: -7.2% to -20.7%). It is the only one of eight line-sides
        2+ SE below zero (SOG 1.5 Over +10.3%, SOG 2.5 Over +9.7%), and November was flat (+0.1%; Oct -37.5%, Dec -34.8%).
        The cutoff applies to this line only; do not extend it.
+       Is making getting harder? (2026-12-12, operator: Novig warned both sides get harder with machine trading;
+       `tmp/roi/maker_harder.py`). **Yes on competition, not yet shown in ROI.** SOG 2.5 book captures at 22Z, 11-22..27 / 11-28..12-04 /
+       12-05..12-12: gap between the two best bids 9.5 / 5.8 / 3.8c (12-11 1.5c, 12-12 2.5c), Under orders per market 9 / 11 / 14, orders at
+       the best Under price 1.3 / 1.8 / 1.9. Replay fills' closing markout Oct 19-31 +0.33c, Nov 1-15 +0.20, Nov 16-30 +0.11, Dec 1-11
+       +0.03 (-0.25c per 30 days, SE 0.13); ROI -1.2 / -2.8 / +5.4 / +4.3% (SE 6-8). Live 12-12: 0 of 27 evening orders filled.
+       Track all three in the weekly review. No setting changed.
        Books-lean-Over skip reads placeholder quotes (found 2026-12-12 on Connor: ProphetX 2.5 Over -290 / Under -630;
        `tmp/roi/books_lean_bad_quotes.py`). `books_under_p` takes every two-sided pair; `two_sided_lines.HOLD_CAP` already excludes such pairs
        elsewhere. ProphetX 2.5 pairs since 11-22: median implied sum 1.172, 54% outside .97-1.15 (other books 0-2%). With those out, 46 of the
