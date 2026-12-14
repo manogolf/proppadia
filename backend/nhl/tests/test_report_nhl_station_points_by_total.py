@@ -24,6 +24,15 @@ class StationPointsByTotalTests(unittest.TestCase):
         s = rep.summary(d[d.period.str.startswith("test")])
         self.assertEqual((s.bets, s.W, s.pl), (3, 2, 4))
 
+    def test_a_team_spelled_two_ways_still_matches(self):
+        bets = pd.DataFrame({"slate": ["2026-12-13"], "Home": ["St. Louis Blues"], "Away": ["Tampa Bay Lightning"],
+                             "side": ["Under"], "Grade": ["W"], "Amount": [10.0], "pl": [9.9]})
+        lines = pd.DataFrame({"game_date": ["2026-12-13"], "home": ["St Louis Blues"], "away": ["Tampa Bay Lightning"],
+                              "total_line": [6.5], "game_total": [6.5]})
+        with mock.patch.object(rep, "station_points", return_value=bets), \
+                mock.patch.object(rep, "game_totals", return_value=lines):
+            self.assertEqual(rep.build().total.tolist(), ["6.5+"])
+
 
 if __name__ == "__main__":
     unittest.main()

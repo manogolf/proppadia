@@ -3902,6 +3902,14 @@ offered under after considering the scoring was likely going over, and it did");
   anyway on their own line. Baseline on the posted line: Unders 6.0 or less 168 bets, -$58.66 (-3.5%); 6.5+ 211, -$315.67
   (-14.9%). Judged by Points Unders ROI from 12-05 against the baseline -7.9%, review 12-31 with the other tests.
   Limit: skipped plays leave no station record, so the test measures the record with the skip, not what the skipped plays did.
+- **CLOSED 2026-12-14, did not hold up** (operator: "the 6.5 test did not hold up"; before the planned 12-31 review). The 6.5+ skip is
+  dropped; no filter changed. Forward 12-05..12-13, placed Unders: 6.5+ 7-6, +$4.50 (+3.5%); 6.0 or less 2-5, -$32.37.
+  Every priced Points 0.5 Under (MATCHUP_SEASON, 2+ books, 1.5% fee), 12-05..12-13, 6.5+ vs 6.0 or less: all Unders -4.3% (875) vs
+  -5.1% (746) all books, -4.1% (597) vs -5.8% (483) four; EV 0+ +2.9% (367) vs -3.4% (252) all, +2.0% (259) vs -5.7% (174)
+  four; current Under search +35.6% (48, SE 14.7) vs -26.1% (16) four. The same search 11-16..12-04 ran the other way: -14.1% (83) vs
+  +23.6% (57). Scratch: `tmp/roi/u65.py`, `u65_read.py`.
+- **FIXED 2026-12-14:** the report matched teams by name, and the station's "St. Louis Blues" differs from the odds feed's spelling, so Blues
+  games fell in "no line". It now matches by team code; all 673 bets match. Corrected baseline to 12-04: 6.5+ 221 bets, -13.0%; 6.0 or less 176, -2.5%.
 
 ### P2.117 Automatic station upload (P3 NHL), 2026-12-04
 

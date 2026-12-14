@@ -269,8 +269,8 @@
       "backlog": "P2.118",
       "item": "Points 6.5 game-total Unders",
       "kind": "station test",
-      "status": "counting",
-      "check": "daily line; weekly"
+      "status": "closed 2026-12-14",
+      "check": "did not hold up (P2.118); skip dropped, no further check"
     },
     {
       "backlog": "P2.43",

@@ -81,7 +81,10 @@ def summary(x: pd.DataFrame) -> pd.Series:
 def build(start: str = SEASON_START) -> pd.DataFrame:
     d = station_points(start)
     g = game_totals(set(d.slate))
-    d = d.merge(g, left_on=["slate", "Home", "Away"], right_on=["game_date", "home", "away"], how="left")
+    # Team codes, not names: the station and the odds feed spell some teams differently ("St. Louis Blues").
+    for frame, home, away in ((d, "Home", "Away"), (g, "home", "away")):
+        frame["home_code"], frame["away_code"] = (frame[c].map(gt.CODES).fillna(frame[c]) for c in (home, away))
+    d = d.merge(g, left_on=["slate", "home_code", "away_code"], right_on=["game_date", "home_code", "away_code"], how="left")
     d["period"] = np.where(d.slate >= TEST_START, f"test from {TEST_START}", f"baseline to {TEST_START}")
     # The rule uses the posted total (median line across books), as the operator sees it.
     d["total"] = np.where(d.total_line.isna(), "no line", np.where(d.total_line >= HIGH, "6.5+", "6.0 or less"))
