@@ -4171,6 +4171,12 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
        between the periods. Leads, seen after the split: lean over 3 points +5.2% (129 est fills, [-7, +17]) vs 3 or less -6.9%
        (233); taking these Unders at the best quoted price, before fees, all books +4.4% (436) then +5.5% (202, SE 5.5), four
        books +1.3% then +4.2%.
+     - Raise the $25 game cap? (2026-12-14, operator "would raising the cap help?"; `tmp/roi/cap_test.py`). **No; not changed.** Paper order
+       list 11-22..12-13 (21 slates, 153 games; 11-26 has no file), books lean Over on, live pick order, trade-tape fills: cap $25
+       140 fills +$42.50 (+6.3%, 95% [-13, +24]); $50 176 fills +$41.30; $75 185 fills +$36.40; none 186 fills +$37.50. Orders past the
+       first $25 fill less (36 of 229 at $25-50, 10 of 147 above, vs 140 of 491) at higher prices and add -$1.20 and about
+       -$3.80; $25-50 by period +$9.70, +$3.80, -$14.70. The cap fills in market-ID order, which takes cheaper Unders first (.564
+       vs .694); random order at $25 gives +$26 (5-95%: -$11 to +$62).
      - Review list by game (2026-12-10, operator after the first large-slate list: "not separated by game, team ... how are
        selections executed?", "next group by game"): per game header (teams, start, $ of $25), numbered orders with team
        codes ("both against" marked), skipped orders and reasons, orders over the game cap (unnumbered). Numbers run in list
