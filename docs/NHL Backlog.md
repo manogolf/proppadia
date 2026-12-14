@@ -4160,6 +4160,17 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
        flag; the against-the-Under (upload and MEM_ROLE), high-volume and weak-D rules stay in code, skip nothing; their inputs
        now also in the order ledger (`opp_sa`, `books_p_under`, `v2_expected_sog`). Per-game review list unchanged. Check at
        the weekly reviews with the would-fill estimate (`tmp/roi/skip_would_fill.py`, `tmp/roi/skip_combos.py`).
+     - Reverse books lean Over? (2026-12-14, operator "look deeper into skipped by the rules. is this something that should be
+       reversed?"; `tmp/roi/lean_reverse.py`, `lean_reverse2.py`, `lean_reverse3.py`). **Evidence says keep it; not changed.** Live skips
+       12-09..12-13 (206 settled) won 70.4% at .655, +$100.70 if all filled, but by the trade-tape fill estimate 46 would have filled,
+       won 54.3% at .628, est -$33.80 (-14.4%); the 160 that would not won 75.0% at .663. Estimate on the same days' sent orders:
+       92.5% agree, caught 75% of fills, est +$6.55 vs actual +$3.65. After the replay that chose the rule (12-10 on): 42 fills, est
+       -$36.30 (-16.9%, 95% [-39, +6]). Replay 11-22..12-08, rule on its own: lean Over 316 fills -$9.30 (-0.5%) vs kept 124 fills
+       +$36.20 (+5.8%), so the rule frees cap room more than it avoids losses (the -$72.78 above was after other rules had taken
+       orders). $25 game cap: skipped stakes $1,349, room in those games $158. Splits by upload model and MEM_ROLE flipped
+       between the periods. Leads, seen after the split: lean over 3 points +5.2% (129 est fills, [-7, +17]) vs 3 or less -6.9%
+       (233); taking these Unders at the best quoted price, before fees, all books +4.4% (436) then +5.5% (202, SE 5.5), four
+       books +1.3% then +4.2%.
      - Review list by game (2026-12-10, operator after the first large-slate list: "not separated by game, team ... how are
        selections executed?", "next group by game"): per game header (teams, start, $ of $25), numbered orders with team
        codes ("both against" marked), skipped orders and reasons, orders over the game cap (unnumbered). Numbers run in list
