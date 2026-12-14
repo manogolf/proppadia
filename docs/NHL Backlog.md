@@ -4336,6 +4336,11 @@ question differs: whether the model can say which of our resting orders are the 
   +7.2% (75); all 6.0 or less +14.9%, 6.5+ +10.6%. High shooters' margin over price falls from +17 to +3 points in 6.5+ games (about
   1.4 SE) but stays positive; others do better in 6.5+. Live too small (high shooters 2-5 in each band). Direction as the operator
   expected, not separated: no rule; recheck at the 12-13 review. Scratch `tmp/roi/sog25_total_shooter.py`.
+  Recheck 2026-12-14 (missed at the 12-13 review; operator: "you didn't check makes"), live 12-04..12-13, all matched. Fills: 6.5+ 29-27,
+  -$14.50 (-4.9%); 6.0 or less 17-19-1, -$34.77 (-17.4%); difference 95% [-22, +47] points. 12-04..12-08 -4.0% vs -32.1%,
+  12-09..12-13 -7.2% vs +16.1%. Sent and skipped orders, settled vs price: high shooters (Under < .50) 6.5+ 41.5% vs .430 (60), 6.0 or
+  less 49.9% vs .421 (44); others 70.8% vs .640 (195), 66.0% vs .643 (206). Both directions match the paper read (dates overlap
+  12-04..12-07). High-shooter fills lost about the same in both (-20.5%, 19; -20.3%, 10). No game-total rule. Scratch `tmp/roi/makes65b.py`.
 - Opponent shots allowed, 2026-12-08 (operator: are the losses making matchups matter more?). The SOG model already takes
   `opp_sa_10`. Same plan orders joined to the slate's `sog_features.csv` (`opp_d10_sf_allowed_per_game`; 373 of 442 paper matched by
   name), split in thirds (cuts 25.9 / 28.4). Paper win minus price: opponent allows few +2.0 pts (127, ROI +0.3%), middle +4.3 (122,
