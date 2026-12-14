@@ -4177,6 +4177,13 @@ Line: SOG 2.5 Under. It is the only line positive in all three sources: the seas
        first $25 fill less (36 of 229 at $25-50, 10 of 147 above, vs 140 of 491) at higher prices and add -$1.20 and about
        -$3.80; $25-50 by period +$9.70, +$3.80, -$14.70. The cap fills in market-ID order, which takes cheaper Unders first (.564
        vs .694); random order at $25 gives +$26 (5-95%: -$11 to +$62).
+     - Which orders get the $25? (2026-12-14, operator "test order"; `tmp/roi/order_test.py`). **No change.** Same orders and fill estimate
+       as the cap test; the cap binds in 81 of 153 games. Bar set first: beat market-ID order in all three periods and 95% of 1,000
+       random orders. None of 13 rules passed. Market ID (now) +$42.50, 77th percentile of random (median +$25, 5-95% -$17 to +$64).
+       Best: cheapest Under first +$57.60 (91st; vs now +$15, 95% [-42, +72]; ahead in the first two periods, -$1.50 vs +$26.00 in 12-10..12-13), most expected
+       SOG first +$54.90, books most Under first +$51.50 (books figure on 46% of orders). Best model edge first was among the worst:
+       MEM_ROLE +$1.90, upload +$3.40, average of both -$1.10. Seen after: fills by price third +22.3% / +9.5% / -12.4% (cheap to dear),
+       but live fills under .50 are -20% (29), so no price rule.
      - Review list by game (2026-12-10, operator after the first large-slate list: "not separated by game, team ... how are
        selections executed?", "next group by game"): per game header (teams, start, $ of $25), numbered orders with team
        codes ("both against" marked), skipped orders and reasons, orders over the game cap (unnumbered). Numbers run in list
