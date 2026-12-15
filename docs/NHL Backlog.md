@@ -3821,6 +3821,17 @@ supported on a last-10 average; he had played 16:39 against about 11:20 the nigh
   TOTALS_PPU_3S_MRL switch vs -17.2% (19) after. The early-season strength was SOG Unders (Oct 2 +19.4%, 69) more than Points Unders.
   Points 0.5 Over improved after 12-06 (-20.1% to -4.9%, 81). Reading: the Points switch did not change the Under return; the SOG Over
   drop is on the same model, so look at what changed in those plays (selection, price, opponent) before another model change.
+  - What changed in the SOG 1.5 Over plays (operator "Yes, check it"; `tmp/roi/sog_over_dec.py`; A = 11-01..12-05, B = 12-06..12-13).
+    Placed: A 243 plays 147-96 (60.5%), B 29 plays 9-20 (31.0%); model p .652 / .639, price p .587 / .565, edge 6.6 / 7.4 pts
+    (station No-Vig equals our fair), 89% / 93% Novig. Not price, edge or book. Profile shifted: plays per slate 7.6 / 4.8, d10 SOG/60
+    7.13 / 6.39, d10 expected SOG 2.28 / 2.01, PP share .087 / .066, away 53% / 72%, back-to-back 14% / 21%. In A, away Overs
+    were already -5.1% (130) vs home +11.7% (113); lower-volume shooters still +2.5% in A. Model as a whole held: all production
+    SOG 1.5 rows with p_over >= .55 hit .662 vs .679 (A, 2,907) and .669 vs .669 (B, 668); league over rate .423 / .429. Four-book
+    priced model Overs (p >= .55, no fee) by edge, A / B: 0-3 pts .610 -7.3% / .750 +15.6% (148); 3-6 .612 -0.2% / .548 -9.5% (84);
+    6-10 .638 +11.1% / .475 -17.0% (59); 10+ .400 -24.8% (40) / 5 rows. Reading: in B the more the model disagreed with the books
+    the worse it did, the reverse of A, and the search band (6-10) is where the plays come from; model calibration and league
+    shooting did not move. Small B sample (8 slates). No rule proposed; 12-20 review checks whether it holds on MATCHUP_SOG (live
+    from 12-13).
 - Weekly review 2026-12-13 (week 12-06..12-12; scratch `tmp/roi/review_1213_*.py`, `books_lag.py`; ROI after a 1.5% fee, shadows 11-16..12-12,
   mostly scored back: MATCHUP_SOG live only from 12-09). Other operator decisions PENDING; proposals in the review register.
   - SOG Over 1.5 search, four / all books: V2 -2.1% (96) / -4.9% (117); MATCHUP_SOG +9.6% (72, SE 7.8) / -1.5% (104); E50 +9.8% (75) / +0.5%
