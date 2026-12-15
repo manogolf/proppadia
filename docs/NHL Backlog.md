@@ -3832,6 +3832,13 @@ supported on a last-10 average; he had played 16:39 against about 11:20 the nigh
     the worse it did, the reverse of A, and the search band (6-10) is where the plays come from; model calibration and league
     shooting did not move. Small B sample (8 slates). No rule proposed; 12-20 review checks whether it holds on MATCHUP_SOG (live
     from 12-13).
+  - Points 0.5 Over vs Under on MATCHUP_SEASON (production from 12-10, scored back from 11-16; operator "is the new model doing
+    better with over or under?"; `tmp/roi/points_side_new.py` on `points_shadow_roi.py` rows through 12-13, 1.5% fee, best price
+    before the prediction, same player-games). Four books EV 5+: Over +10.1% (327, SE 6.2), win 51.7% vs model 51.5%, positive in all
+    four full weeks; Under -0.7% (753), win 51.5% vs model 56.1%. EV 0+: Over +2.6% (857), Under 0.0% (1,531). Production of the day
+    on the same games: Over +5.0% (344), Under -6.0% (1,169). The 12-13 slate alone was negative on both sides (Over -44.8%, 11).
+    The model's Under probabilities still run about 4.6 pts high (the big-Under weakness); Overs are priced right. Bears on the
+    pending Points Over 0.5 minimum EV 5 decision.
 - Weekly review 2026-12-13 (week 12-06..12-12; scratch `tmp/roi/review_1213_*.py`, `books_lag.py`; ROI after a 1.5% fee, shadows 11-16..12-12,
   mostly scored back: MATCHUP_SOG live only from 12-09). Other operator decisions PENDING; proposals in the review register.
   - SOG Over 1.5 search, four / all books: V2 -2.1% (96) / -4.9% (117); MATCHUP_SOG +9.6% (72, SE 7.8) / -1.5% (104); E50 +9.8% (75) / +0.5%
